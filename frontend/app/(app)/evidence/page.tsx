@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { ConfirmAction } from "@/components/ui/Modal";
+import { Modal } from "@/components/ui/Modal";
 import {
   EmptyState,
   ErrorState,
@@ -12,7 +12,7 @@ import {
   StatusBadge,
 } from "@/components/ui/Feedback";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
-import { api, ApiClientError } from "@/lib/api";
+import { api, apiResponse, ApiClientError } from "@/lib/api";
 import { useCallback, useEffect, useState } from "react";
 
 type RecordItem = {
@@ -24,7 +24,46 @@ type RecordItem = {
   original_filename: string | null;
   user_provided_date: string | null;
   hash_limitation: string;
+  retain_until?: string | null;
+  description?: string | null;
+  notes?: string | null;
+  source_url?: string | null;
+  source_reference?: string | null;
 };
+
+type SensitiveAction =
+  | { kind: "zip" | "pdf"; ids: string[] }
+  | { kind: "manifest" }
+  | { kind: "download" | "delete" | "retention"; id: string };
+
+type History = {
+  custody_start_system_recorded_at_utc: string | null;
+  audit_verification: { valid: boolean; checkpoint_verified: boolean | null };
+  events: {
+    event_id: string;
+    event_type: string;
+    operation_result: string;
+    system_recorded_at_utc: string;
+  }[];
+};
+
+const ACTION_TITLES = {
+  zip: "Export evidence ZIP",
+  pdf: "Export verification report",
+  manifest: "Download manifest",
+  download: "Download original",
+  delete: "Delete record",
+  retention: "Save retention preference",
+};
+
+function saveDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function EvidencePage() {
   const [items, setItems] = useState<RecordItem[]>([]);
@@ -34,14 +73,23 @@ export default function EvidencePage() {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("screenshot");
   const [notes, setNotes] = useState("");
+  const [description, setDescription] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [sourceReference, setSourceReference] = useState("");
   const [userDate, setUserDate] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
   const [verifyId, setVerifyId] = useState<string | null>(null);
   const [verifyResult, setVerifyResult] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [sensitiveAction, setSensitiveAction] = useState<"export" | "delete" | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [sensitiveAction, setSensitiveAction] = useState<SensitiveAction | null>(null);
+  const [actionPending, setActionPending] = useState(false);
+  const [retentionDate, setRetentionDate] = useState("");
+  const [success, setSuccess] = useState<string | null>(null);
+  const [history, setHistory] = useState<{ request: symbol; data?: History; error?: string } | null>(null);
+  const [details, setDetails] = useState<RecordItem | null>(null);
   const [password, setPassword] = useState("");
+  const [needsPassword, setNeedsPassword] = useState(false);
   const [reauthError, setReauthError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -64,21 +112,31 @@ export default function EvidencePage() {
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
+    const fileInput = (event.currentTarget as HTMLFormElement).elements.namedItem("file");
     setPending(true);
     setError(null);
+    setSuccess(null);
     try {
       const body = new FormData();
       body.append("title", title);
       body.append("category", category);
       body.append("notes", notes);
+      if (description) body.append("description", description);
+      if (sourceUrl) body.append("source_url", sourceUrl);
+      if (sourceReference) body.append("source_reference", sourceReference);
       if (userDate) body.append("user_provided_date", userDate);
       if (file) body.append("file", file);
       await api("/api/v1/evidence", { method: "POST", body });
       setTitle("");
       setNotes("");
+      setDescription("");
+      setSourceUrl("");
+      setSourceReference("");
       setUserDate("");
       setFile(null);
+      if (fileInput instanceof HTMLInputElement) fileInput.value = "";
       await load();
+      setSuccess("Evidence record saved.");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.body.message : "Could not save that record.");
     } finally {
@@ -103,31 +161,84 @@ export default function EvidencePage() {
     }
   }
 
-  async function confirmSensitive() {
+  function openAction(action: SensitiveAction) {
+    setPassword("");
+    setNeedsPassword(false);
+    setReauthError(null);
+    setSuccess(null);
+    setSensitiveAction(action);
+  }
+
+  async function showHistory(id: string) {
+    const request = Symbol();
+    setHistory({ request });
+    try {
+      const result = await api<{ data: History }>(`/api/v1/evidence/${id}/history`);
+      setHistory((current) => current?.request === request ? { request, data: result.data } : current);
+    } catch {
+      setHistory((current) => current?.request === request ? { request, error: "Could not load custody history." } : current);
+    }
+  }
+
+  async function confirmSensitive(event: React.FormEvent) {
+    event.preventDefault();
+    if (!sensitiveAction || actionPending) return;
+    setActionPending(true);
     setReauthError(null);
     try {
-      await api("/api/v1/auth/reauthenticate", {
-        method: "POST",
-        body: JSON.stringify({ password }),
-      });
-      if (sensitiveAction === "export") {
+      if (needsPassword) {
+        await api("/api/v1/auth/reauthenticate", {
+          method: "POST",
+          body: JSON.stringify({ password }),
+        });
+        setPassword("");
+        setNeedsPassword(false);
+      }
+      if (sensitiveAction.kind === "manifest") {
         const result = await api<{ data: unknown }>("/api/v1/evidence/export/manifest");
-        const blob = new Blob([JSON.stringify(result.data, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = "galini-evidence-manifest.json";
-        anchor.click();
-        URL.revokeObjectURL(url);
-      } else if (sensitiveAction === "delete" && deleteId) {
-        await api(`/api/v1/evidence/${deleteId}`, { method: "DELETE" });
-        setDeleteId(null);
-        await load();
+        saveDownload(new Blob([JSON.stringify(result.data, null, 2)], { type: "application/json" }), "galini-evidence-manifest.json");
+      } else if (sensitiveAction.kind === "zip" || sensitiveAction.kind === "pdf") {
+        const response = await apiResponse(`/api/v1/evidence/export/${sensitiveAction.kind}`, {
+          method: "POST", body: JSON.stringify({ evidence_ids: sensitiveAction.ids }),
+        });
+        saveDownload(await response.blob(), sensitiveAction.kind === "zip" ? "galini-evidence.zip" : "galini-verification-report.pdf");
+      } else if (sensitiveAction.kind === "download") {
+        const response = await apiResponse(`/api/v1/evidence/${sensitiveAction.id}/download`);
+        saveDownload(await response.blob(), "evidence.bin");
+      } else if (sensitiveAction.kind === "delete") {
+        const id = sensitiveAction.id;
+        const result = await api<{ data: { file_cleanup_pending?: boolean } }>(
+          `/api/v1/evidence/${id}`, { method: "DELETE" },
+        );
+        setSelected((current) => current.filter((value) => value !== id));
+        setItems((current) => current.filter((item) => item.id !== id));
+        setSuccess(result.data.file_cleanup_pending ? "Record removed. Private file cleanup is queued for retry." : "Record deleted.");
+      } else if (sensitiveAction.kind === "retention") {
+        const id = sensitiveAction.id;
+        const date = retentionDate || null;
+        await api(`/api/v1/evidence/${id}/retention`, {
+          method: "PATCH", body: JSON.stringify({ retain_until: date }),
+        });
+        setItems((current) => current.map((item) => item.id === id ? { ...item, retain_until: date } : item));
+        setSuccess(date ? "Retention date saved." : "Retention date cleared.");
+      }
+      if (sensitiveAction.kind !== "delete" && sensitiveAction.kind !== "retention") {
+        setSuccess("Download started. Keep the exported data in a private location.");
       }
       setPassword("");
       setSensitiveAction(null);
     } catch (err) {
-      setReauthError(err instanceof ApiClientError ? err.body.message : "Could not confirm this action.");
+      if (err instanceof ApiClientError && err.body.code === "REAUTH_REQUIRED") {
+        setNeedsPassword(true);
+        return;
+      }
+      setReauthError(err instanceof ApiClientError
+        ? err.body.code === "EXPORT_VERIFICATION_FAILED"
+          ? "A record could not be verified. No export was downloaded."
+          : err.body.message
+        : "Could not complete this action.");
+    } finally {
+      setActionPending(false);
     }
   }
 
@@ -149,10 +260,18 @@ export default function EvidencePage() {
         description="Uploads are encrypted at rest and hashed with SHA-256. A matching hash means the bytes match. It does not prove who created a file or that content is legally admissible."
       />
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={() => { setSensitiveAction("export"); setReauthError(null); }}>
+        <Button variant="secondary" disabled={!selected.length} onClick={() => openAction({ kind: "zip", ids: selected })}>
+          Export selected ZIP
+        </Button>
+        <Button variant="secondary" disabled={!selected.length} onClick={() => openAction({ kind: "pdf", ids: selected })}>
+          Export selected PDF
+        </Button>
+        <Button variant="quiet" onClick={() => openAction({ kind: "manifest" })}>
           Download export manifest
         </Button>
+        <p aria-live="polite" className="text-sm text-muted">{selected.length} of 20 selected</p>
       </div>
+      {success ? <p role="status" className="mb-4 text-sm text-muted">{success}</p> : null}
       {error ? (
         <div className="mb-6">
           <ErrorState>{error}</ErrorState>
@@ -164,37 +283,53 @@ export default function EvidencePage() {
           <form className="mt-4 space-y-4" onSubmit={create}>
             <div>
               <FieldLabel htmlFor="title">Title</FieldLabel>
-              <Input id="title" required value={title} onChange={(event) => setTitle(event.target.value)} />
+              <Input id="title" required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
             </div>
             <div>
               <FieldLabel htmlFor="category">Category</FieldLabel>
               <Select id="category" value={category} onChange={(event) => setCategory(event.target.value)}>
-                <option value="screenshot">Screenshot / image</option>
+                <option value="screenshot">Screenshot</option>
+                <option value="image">Image</option>
                 <option value="message">Chat / message</option>
                 <option value="email">Email</option>
                 <option value="audio">Audio</option>
                 <option value="video">Video</option>
-                <option value="url">URL / identifier</option>
+                <option value="url">URL</option>
+                <option value="account">Account identifier</option>
                 <option value="note">Note</option>
                 <option value="physical-reference">Physical evidence reference</option>
               </Select>
             </div>
             <div>
               <FieldLabel htmlFor="user-date">Date you associate with this (optional)</FieldLabel>
-              <Input id="user-date" value={userDate} onChange={(event) => setUserDate(event.target.value)} />
+              <Input id="user-date" type="date" value={userDate} onChange={(event) => setUserDate(event.target.value)} />
               <p className="mt-1 text-xs text-muted">This is your date, not the upload timestamp.</p>
             </div>
             <div>
               <FieldLabel htmlFor="notes">Notes</FieldLabel>
-              <Textarea id="notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
+              <Textarea id="notes" maxLength={10000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="description">Incident description (optional)</FieldLabel>
+              <Textarea id="description" maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="source-url">Source URL (optional)</FieldLabel>
+              <Input id="source-url" type="url" maxLength={500} value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="source-reference">Source reference (optional)</FieldLabel>
+              <Input id="source-reference" maxLength={500} value={sourceReference} onChange={(event) => setSourceReference(event.target.value)} />
             </div>
             <div>
               <FieldLabel htmlFor="file">File (optional, max 15 MB)</FieldLabel>
               <Input
                 id="file"
                 type="file"
+                accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.json,.eml,.mp3,.wav,.m4a,.mp4,.mov,.zip"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               />
+              <p className="mt-1 text-xs text-muted">Images, PDF, text, CSV, JSON, EML, MP3, WAV, M4A, MP4, MOV and ZIP.</p>
             </div>
             <PrivacyNotice>
               Do not upload anything you are not comfortable storing. Intimate images are never required.
@@ -220,8 +355,21 @@ export default function EvidencePage() {
                   </div>
                   <StatusBadge>{item.sha256 ? "Hashed" : "Note only"}</StatusBadge>
                 </div>
+                <label className="mt-3 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(item.id)}
+                    disabled={selected.length >= 20 && !selected.includes(item.id)}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSelected((current) => checked ? [...current, item.id] : current.filter((id) => id !== item.id));
+                    }}
+                    aria-label={`Select ${item.title} for export`}
+                  />
+                  Select for export
+                </label>
                 <p className="mt-3 break-all text-xs text-muted">
-                  Upload time: {item.uploaded_at ?? "—"}
+                  {item.sha256 ? "Upload time" : "Record time"}: {item.uploaded_at ?? "—"}
                   {item.user_provided_date ? ` · Your date: ${item.user_provided_date}` : ""}
                 </p>
                 {item.sha256 ? (
@@ -243,47 +391,102 @@ export default function EvidencePage() {
                 {verifyId === item.id && verifyResult ? (
                   <p className="mt-3 text-sm leading-6 text-muted">{verifyResult}</p>
                 ) : null}
-                <div className="mt-4">
-                  <Button
-                    variant="danger"
-                    onClick={() => {
-                      setDeleteId(item.id);
-                      setSensitiveAction("delete");
-                      setReauthError(null);
-                    }}
-                  >
-                    Delete
-                  </Button>
+                {item.retain_until ? <p className="mt-3 text-sm text-muted">Keep through {item.retain_until} (UTC)</p> : null}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button variant="quiet" onClick={() => setDetails(item)} aria-label={`View details for ${item.title}`}>Details</Button>
+                  {item.sha256 ? <Button variant="secondary" onClick={() => openAction({ kind: "download", id: item.id })}>Download file</Button> : null}
+                  <Button variant="quiet" onClick={() => void showHistory(item.id)}>Custody history</Button>
+                  <Button variant="quiet" onClick={() => {
+                    setRetentionDate(item.retain_until ?? "");
+                    openAction({ kind: "retention", id: item.id });
+                  }}>Retention</Button>
+                  <Button variant="danger" onClick={() => openAction({ kind: "delete", id: item.id })}>Delete</Button>
                 </div>
               </Card>
             ))
           )}
         </div>
       </div>
-      <ConfirmAction
+      <Modal
         open={Boolean(sensitiveAction)}
-        title={sensitiveAction === "delete" ? "Confirm deletion" : "Confirm export"}
-        description="Export and deletion require your password. Galini will not include file contents in the export manifest."
-        confirmLabel={sensitiveAction === "delete" ? "Delete" : "Export"}
-        danger={sensitiveAction === "delete"}
+        title={sensitiveAction ? ACTION_TITLES[sensitiveAction.kind] : ""}
         onClose={() => {
+          if (actionPending) return;
           setSensitiveAction(null);
           setPassword("");
         }}
-        onConfirm={() => void confirmSensitive()}
       >
-        <div className="mb-4">
-          <FieldLabel htmlFor="reauth">Account password</FieldLabel>
-          <Input
-            id="reauth"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          {reauthError ? <p className="mt-2 text-sm text-danger">{reauthError}</p> : null}
-        </div>
-      </ConfirmAction>
+        <form className="space-y-4" onSubmit={confirmSensitive}>
+          <p className="text-sm text-muted">
+            {sensitiveAction?.kind === "delete"
+              ? "This removes access to the record and schedules any private file for removal. Previously downloaded copies and backups may remain."
+              : sensitiveAction?.kind === "retention"
+                ? "Keep this record through the chosen UTC date. It becomes eligible for deletion the following day. Leave the date empty to clear it."
+                : "Downloads may contain sensitive information. Downloaded copies are outside Vault encryption."}
+          </p>
+          {sensitiveAction?.kind === "retention" ? (
+            <div>
+              <FieldLabel htmlFor="retain-until">Keep through (optional)</FieldLabel>
+              <Input id="retain-until" type="date" value={retentionDate} onChange={(event) => setRetentionDate(event.target.value)} disabled={actionPending} />
+            </div>
+          ) : null}
+          {needsPassword ? (
+            <div>
+              <FieldLabel htmlFor="reauth">Account password</FieldLabel>
+              <Input
+                id="reauth"
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                required
+                disabled={actionPending}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+          ) : null}
+          {reauthError ? <ErrorState>{reauthError}</ErrorState> : null}
+          <Button type="submit" variant={sensitiveAction?.kind === "delete" ? "danger" : "primary"} disabled={actionPending}>
+            {actionPending ? "Working…" : sensitiveAction ? ACTION_TITLES[sensitiveAction.kind] : "Confirm"}
+          </Button>
+        </form>
+      </Modal>
+      <Modal open={Boolean(details)} title="Evidence details" onClose={() => setDetails(null)}>
+        {details ? (
+          <dl className="max-h-[60vh] space-y-3 overflow-auto break-words text-sm">
+            {[
+              ["Title", details.title], ["Category", details.category],
+              ["Incident date", details.user_provided_date], ["Incident description", details.description],
+              ["Notes", details.notes], ["Source URL", details.source_url],
+              ["Source reference", details.source_reference],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="font-semibold">{label}</dt>
+                <dd className="whitespace-pre-wrap text-muted">{value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </Modal>
+      <Modal open={Boolean(history)} title="Custody history" onClose={() => setHistory(null)}>
+        {history?.error ? <ErrorState>{history.error}</ErrorState> : null}
+        {history && !history.error && !history.data ? <LoadingState label="Loading custody history" /> : null}
+        {history?.data ? (
+          <div className="max-h-[60vh] space-y-3 overflow-auto text-sm">
+            <p>{history.data.audit_verification.valid ? "The account’s audit chain passed verification." : "The audit chain could not be verified."}</p>
+            <p>{history.data.audit_verification.checkpoint_verified === true ? "The checkpoint passed verification." : history.data.audit_verification.checkpoint_verified === false ? "Checkpoint verification failed." : "No verified checkpoint is available."}</p>
+            <p>{history.data.custody_start_system_recorded_at_utc ? `Recorded custody began ${history.data.custody_start_system_recorded_at_utc}.` : "No verified upload is available to establish custody."}</p>
+            <ul className="divide-y divide-border">
+              {history.data.events.map((entry) => (
+                <li className="py-2" key={entry.event_id}>
+                  <p className="capitalize">{entry.event_type.replaceAll("_", " ")} · {entry.operation_result}</p>
+                  <time dateTime={entry.system_recorded_at_utc}>{entry.system_recorded_at_utc}</time>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

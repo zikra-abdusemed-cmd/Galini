@@ -1,5 +1,4 @@
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +12,7 @@ from app.core import models as _models  # noqa: F401
 from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.router import router as auth_router
 from app.modules.evidence.router import router as evidence_router
+from app.modules.evidence.storage import migrate_evidence, retry_file_deletions, upload_directory
 from app.modules.privacy_mode.router import router as privacy_router
 from app.modules.safety_plan.router import router as safety_plan_router
 from app.modules.support.router import router as support_router
@@ -24,10 +24,12 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
+    upload_directory().mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    migrate_evidence(engine)
     db = SessionLocal()
     try:
+        retry_file_deletions(db)
         seed_reference_data(db)
     finally:
         db.close()

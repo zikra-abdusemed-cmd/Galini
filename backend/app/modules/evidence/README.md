@@ -1,76 +1,47 @@
-# Module B: Cryptographic Evidence Vault
+# Module B – Cryptographic Evidence Vault
 
-This package contains the Vault FastAPI router and Module B services.
-The router uses the shared evidence model, session dependencies, Fernet key
-configuration, and application audit logger. It uses the imported hashing,
-verification, validation, and atomic preservation services for uploads.
-AES-256-GCM, authenticated audit checkpoints, and custody history are available
-as tested services. Live use requires a storage format migration or an approved
-key contract for AES-GCM, and durable ordered events plus a protected checkpoint
-store for custody.
+The Vault uses the shared FastAPI session, owner checks and CSRF enforcement. Run the backend using the team setup and run `python -m pytest -q` from `backend/`. The standalone AES-GCM utility remains available for service tests. The API and upgrade use Fernet. Stage 5 uses ReportLab for local PDF generation.
 
-See the [requirements checklist](REQUIREMENTS.md) for readiness and gaps.
-From the backend directory, run `python -m pytest -q` after installing the
-dependencies in `backend/requirements.txt`.
+See [the local demo runbook](DEMO.md) for isolated startup, checkpoint setup, browser checks, and deployment gates.
 
-## Public module services
+## Database and storage upgrade
 
-- `hashing.py`: SHA-256 for bytes, files, and streams.
-- `encryption.py`: AES-256-GCM with a 12-byte random nonce and externally supplied 32-byte keys.
-- `integrity.py`: Compare current evidence bytes with an originally recorded SHA-256 hash.
-- `validation.py`: Configurable size, extension, declared MIME, and feasible magic-byte validation.
-- `preservation.py`: Atomically write caller-supplied bytes under an opaque filename in a private directory. The router supplies ciphertext.
-- `audit.py`: Structured audit events, canonical SHA-256 chain, and externally keyed HMAC-SHA-256 checkpoints.
-- `custody.py`: Evidence-specific history projection that distinguishes user-reported incident dates from system timestamps and starts custody only at a successful upload event.
+Galini uses SQLAlchemy `create_all` for new tables. On startup, the Vault adds the nullable `evidence_records.encrypted_metadata` column to older databases and backfills existing rows in a transaction. It preserves IDs, categories, timestamps, hashes and stored-file references, and clears the legacy plaintext columns after encrypting their values. The additive schema and locking use SQLite and PostgreSQL SQL. Run the first startup with other application instances stopped, a secured backup, and the existing decryption key available. A rollback to older application code requires a secured pre-upgrade backup to recover metadata. Old database pages, WAL files, snapshots and backups may still contain plaintext.
 
-## Audit and chain-of-custody integration
+Metadata includes title, notes, incident description, source URL and reference, user-supplied date, display filename and retention date. The encrypted payload binds those values to the owner and evidence ID. Category, storage identifiers, hashes, MIME type, sizes and system timestamps stay queryable in the database. The existing Fernet key and file format remain in use. File bytes are hashed before encryption and verified before download. Keep `EVIDENCE_ENCRYPTION_KEY` outside Git and keep `UPLOAD_DIR` private, outside every public web root. The inherited local-demo fallback generates a key file beside the upload directory. Keep that file private and preserve it for old ciphertext. Backups and key rotation need an operating policy.
 
-`AuditLog.record()` accepts only opaque evidence and actor references, a defined
-event type, and an operation result. The event schema intentionally has no
-description, file-content, password, or key fields. Event timestamps are
-generated in UTC by the service. Supported operations include evidence
-creation, upload, access, verification, failed access, download, export,
-retention changes, and deletion.
+## API
 
-The chain uses deterministic JSON serialization (sorted keys, compact
-separators, ASCII escaping) and SHA-256 over each event's canonical fields,
-including its sequence and preceding hash. `verify_audit_chain()` reports
-structural and cryptographic failures without returning event contents.
+Paths below are under `/api/v1/evidence`. Existing list, create, detail, verify, manifest and delete routes retain their response envelopes. Owner-facing metadata fields are returned only after authorization. URLs are stored as data and are never fetched.
 
-Use `create_checkpoint()` with a dedicated integrity key of at least 32 bytes.
-Keep that key separate from encryption keys and store the resulting checkpoint
-in a separately protected trust location (for example, controlled backup or
-key-management infrastructure), not alongside the mutable audit log.
-Pass the trusted checkpoint and the same integrity key to
-`verify_audit_chain()` or `build_chain_of_custody()`. A checkpoint authenticates
-its sequence and head hash; a log shorter than that sequence fails verification.
+| Method and path | Behavior |
+| --- | --- |
+| `POST /` | Multipart upload or text-only record. Accepts `description`, `source_reference`, `source_url`, `notes`, and `user_provided_date` as optional fields. Categories include screenshots, images, messages, email, audio, video, URLs, accounts, notes and physical references. Uploads use the existing size limit and support PNG, JPEG, GIF, WebP, PDF, text, CSV, JSON, EML, MP3, WAV, M4A, MP4, MOV and ZIP with basic content checks. |
+| `GET /{id}/history` | Returns the owned record's events and the owner chain's verification result. A null checkpoint result means no trusted checkpoint was applied. A null custody result means verification failed or was unavailable. Older records have no reconstructed upload event. |
+| `GET /{id}/download` | Requires recent password confirmation. Returns the verified original bytes as an attachment with a generic filename. |
+| `POST /export/zip` | Requires CSRF and recent password confirmation. Accepts `{"evidence_ids":["<uuid>"]}` with 1–20 distinct owned records and at most 64 MiB total original file bytes. Returns verified originals, per-record JSON snapshots, the v1 manifest, a PDF and instructions. |
+| `POST /export/pdf` | Uses the same selection and protections. Verifies available originals before generating a standalone report. |
+| `PATCH /{id}/retention` | Requires CSRF and recent password confirmation. Accepts JSON `{"retain_until":"2030-01-01"}` or a null date. Retains the record through the selected UTC day. |
+| `DELETE /{id}` | Requires CSRF and recent password confirmation. Removes access and records deletion transactionally. Ciphertext cleanup retries on startup and subsequent file deletions. A `file_cleanup_pending` flag indicates a failed unlink queued for retry. Opaque custody events are retained. |
 
-`build_chain_of_custody()` includes the user-reported incident date as a
-separate value and exposes full-log verification status. A successful upload
-event is the earliest point at which the service marks custody as established;
-creation metadata or a failed upload does not establish custody.
+## Export and expiry
 
-## Scope and limitations
+ZIP paths use generated evidence IDs and fixed basenames so repeated or unsafe display filenames cannot overwrite entries. The manifest separates user-reported details from UTC system times and lists SHA-256 hashes of exported payloads. The original file digest was recorded at upload. A text-only record has no original file digest, and its JSON hash refers to the export snapshot. If a selected original is missing, fails decryption, or differs from its recorded hash, the entire ZIP or PDF export fails. The manifest reports audit verification separately from file verification. Selected custody events alone cannot authenticate the full account chain. The PDF renders characters outside its font as Unicode escapes. JSON preserves the original text for independently reviewing those values.
 
-The standalone services rely on their callers for ownership checks and
-re-authentication. The Vault remains a prototype. Key rotation, malware
-scanning, TLS configuration, durable custody storage, protected checkpoints,
-retention, and ZIP export require further integration.
+Exports are unencrypted and may contain private material. Store a trusted copy of the manifest separately if independent verification is required. For byte verification, hash an extracted entry and compare it to the SHA-256 value for that path in the manifest. This detects a mismatch with the manifest. It does not authenticate a package whose files and manifest were replaced together.
 
-Hash chaining alone cannot detect every complete rewrite: an attacker able to
-rewrite the whole log can recalculate unkeyed event hashes. It also cannot
-prove that a suffix was not truncated unless verification has a separately
-trusted checkpoint at or beyond the removed entries. HMAC checkpoints improve
-tamper detection only while the integrity key and trusted checkpoint remain
-protected. Protecting and regularly advancing those references requires later
-database, backup, access-control, key-management, and operational integration.
+From `backend/`, run `python -m app.modules.evidence.retention` to preview expiry counts using the current UTC date. Add `--apply` to remove expired records and retry pending file removal. Before enabling a local schedule, confirm the environment points to the intended database and storage directory. A record is eligible the day after its user-selected UTC retention date. Unset or unreadable dates are skipped. The command records a maintenance actor for expiry and prints aggregate counts. It exits nonzero in apply mode when unreadable records or pending file removals remain.
 
-A SHA-256 match proves byte equality with the recorded hash. It does not prove
-authenticity, truth, identity, creation date, or legal admissibility.
-The module does not modify caller bytes. Preservation uses an opaque `.bin`
-storage name and retains the original filename separately in integration data.
-The caller is responsible for private storage permissions, backups, deletion,
-durable append-only persistence, audit retention, actor authentication, trusted
-checkpoint storage, and keeping encryption and integrity keys separate from
-each other and from stored data. Audit references must be opaque identifiers;
-the module does not independently authenticate the actor.
+Expiry and manual deletion remove Vault access and enqueue ciphertext cleanup. They cannot erase backups, exported copies, old database pages, or replicas. Custody events containing opaque references remain in the audit store. No automatic expiry schedule is configured by default.
+
+## Custody and checkpoints
+
+`evidence_custody_events` stores separate ordered chains for each owner. A transaction-held database lock serializes Evidence Vault operations across processes, and the sequence is unique per owner. Changes and their custody events commit together. The existing shared audit events continue alongside custody events. Custody captures creation, uploads, access, verification, downloads, exports, changes to retention and deletion. An authenticated request for an unavailable record is recorded under the requesting account with a generic reference. Requests rejected by shared authentication never receive an actor identity in the Vault.
+
+For checkpoint authentication, configure both `EVIDENCE_CHECKPOINT_DIR` and `EVIDENCE_AUDIT_INTEGRITY_KEY` (a separate random 32-byte key encoded as 64 hex characters). Create the directory on separately protected private storage. Give the app read access and give the operator write access. From `backend/`, the operator runs `python -m app.modules.evidence.checkpoints <owner-uuid>` to create or advance a checkpoint. Existing checkpoints are verified before advance. Preserve checkpoint files independently of database backups and investigate missing references. An interrupted writer may leave a `.lock` file. Remove it only after confirming that the checkpoint writer is stopped.
+
+Without independent checkpoint protection, chain verification detects inconsistent hashes but cannot reliably detect a full rewrite, rollback or truncation. Even with a trusted checkpoint, later events can be truncated down to that checkpoint. The API never writes or returns checkpoint authentication tags. Hashes establish byte agreement with a recorded digest. They cannot establish authenticity, truth, original creation time or court admissibility.
+
+## Team notes
+
+The shared ignore file now covers environment variants, SQLite files and sidecars, common key files, upload directories and `.evidence-private/`. Safe `.env.example` templates remain tracked. Use ignored or external storage for all custom locations. Coordinate PostgreSQL deployment validation, checkpoint operating permissions, and any future shared authentication changes with the team.

@@ -96,6 +96,7 @@ class EvidenceRecord(Base):
     sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     hash_algorithm: Mapped[str] = mapped_column(String(20), default="SHA-256")
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    encrypted_metadata: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

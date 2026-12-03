@@ -65,6 +65,8 @@ def infer_content_type(data: bytes) -> str:
         if data[8:12] == b"WEBP":
             return "image/webp"
     if len(data) >= 12 and data[4:8] == b"ftyp":
+        if data[8:12] == b"qt  ":
+            return "video/quicktime"
         return "video/mp4"
     if data.startswith(b"OggS"):
         return "audio/ogg"
