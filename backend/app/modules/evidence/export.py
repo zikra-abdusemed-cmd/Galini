@@ -18,7 +18,7 @@ from .checkpoints import checkpoint_configuration, load_checkpoint, owner_checkp
 from .hashing import sha256_bytes
 from .integrity import verify_bytes
 from .metadata import open_metadata
-from .storage import append_event, blob_path, read_events
+from .storage import append_event, read_blob, read_events
 
 MAX_EXPORT_RECORDS = 20
 MAX_EXPORT_BYTES = 64 * 1024 * 1024
@@ -59,8 +59,7 @@ def verified_original(record: EvidenceRecord) -> bytes:
         raise ValueError("No verifiable original file")
     # Fernet base64 expands the payload by less than this bound, including framing.
     encrypted_limit = size * 2 + 128
-    with blob_path(record.stored_filename).open("rb") as source:
-        ciphertext = source.read(encrypted_limit + 1)
+    ciphertext = read_blob(record.stored_filename)
     if len(ciphertext) > encrypted_limit:
         raise ValueError("Unexpected ciphertext size")
     data = decrypt_bytes(ciphertext)

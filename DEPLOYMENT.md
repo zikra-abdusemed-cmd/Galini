@@ -1,0 +1,52 @@
+# Free hackathon deployment
+
+This deployment keeps the existing FastAPI account system. Supabase supplies PostgreSQL and a private object bucket; Render hosts the API; Vercel hosts the Next.js frontend. The browser talks to the API through the Next.js rewrite, so session cookies stay on the frontend origin.
+
+## 1. Create the Supabase project
+
+1. Create a Supabase project and save its database password.
+2. Create a **private** Storage bucket named `evidence-private`.
+3. Keep the bucket private. The backend encrypts evidence before upload and uses the service role key server-side; the browser never receives that key.
+4. Copy the project URL, service role key, and the PostgreSQL **session pooler** connection string from Project Settings. Use the session pooler if the direct database hostname is unreachable from your host.
+5. Change the connection URL scheme to `postgresql+psycopg://` for this SQLAlchemy app.
+
+Supabase Free currently includes 500 MB database space and 1 GB object storage, but projects with low activity may pause after a week. Check the current limits in Supabase before launch.
+
+## 2. Deploy the API on Render
+
+1. Push this repository to a Git provider and create a Render Blueprint from it. Render reads `render.yaml` and sets up the API service.
+2. In the `galini-api` service environment, set the prompted values:
+   - `DATABASE_URL`: the Supabase session-pooler URL, with the password URL-encoded.
+   - `SUPABASE_URL`: the project URL.
+   - `SUPABASE_SERVICE_ROLE_KEY`: the server-side service role key. Never put this in Vercel or browser code.
+   - `EVIDENCE_ENCRYPTION_KEY`: generate once with the command below. Keep a secure backup and do not rotate it while encrypted evidence exists.
+3. Generate the evidence key locally from the backend directory:
+
+   ```bash
+   .venv311/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+
+4. Wait for the service health check at `/api/v1/health` to pass. Copy the service's `https://...onrender.com` URL.
+
+The backend creates the tables on startup. The first deployment starts with a new cloud database; local SQLite accounts and local uploads are not copied automatically.
+
+## 3. Deploy the frontend on Vercel
+
+1. Import the same repository into Vercel and set **Root Directory** to `frontend`.
+2. Add the environment variable `API_PROXY_TARGET` with the Render API URL, without a trailing slash, for Production and Preview.
+3. Deploy or redeploy after setting the variable. The app's existing Next.js rewrite forwards `/api/*` to the API.
+
+## 4. Confirm the deployment
+
+1. Open the Vercel URL and create a test account.
+2. Sign out and sign back in to confirm the database and cookies work.
+3. Upload a **fictional test file**, download it, and remove it. Do not upload real survivor information to this hackathon demo.
+4. Confirm the database and private bucket remain within their free quotas. Keep the Supabase project active during the judging period.
+
+## Free-tier limits to plan around
+
+- Render Free can sleep after 15 minutes without traffic and may take about a minute to wake. Its local filesystem is temporary, so the app is configured to keep database rows in Supabase and encrypted evidence in Supabase Storage.
+- Supabase Free may pause a project after a week of low activity. It has no automatic backups on the free tier. A paused project can be restored, but the site may not be immediately ready if it has been idle.
+- Vercel Hobby is intended for personal, non-commercial use.
+
+These free services are suitable for a small judging demo, but they cannot guarantee always-on service or recovery from every provider failure. For an examiner experience with no cold starts, use a paid always-on API host. For recoverability, export the Supabase database and bucket before and after the judging period.

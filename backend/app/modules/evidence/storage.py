@@ -5,7 +5,9 @@ from base64 import urlsafe_b64decode
 from binascii import Error as Base64Error
 from datetime import datetime
 from pathlib import Path
+from uuid import uuid4
 
+import httpx
 from sqlalchemy import Integer, String, inspect, select, text, update
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -36,6 +38,10 @@ def check_vault_configuration() -> None:
         valid = False
     if not valid:
         raise RuntimeError("Production requires an explicit Fernet evidence encryption key")
+    if settings.evidence_storage_backend == "supabase":
+        _remote_storage_config()
+    elif settings.evidence_storage_backend != "local":
+        raise RuntimeError("EVIDENCE_STORAGE_BACKEND must be 'local' or 'supabase'")
 
 
 class CustodyWriteLock(Base):
@@ -100,6 +106,71 @@ def blob_path(stored_filename: str) -> Path:
     return path
 
 
+def _remote_storage_config() -> tuple[str, str, str]:
+    settings = get_settings()
+    if settings.evidence_storage_backend != "supabase":
+        raise RuntimeError("Remote evidence storage is not configured")
+    if not settings.supabase_url or not settings.supabase_service_role_key:
+        raise RuntimeError("Supabase evidence storage credentials are missing")
+    bucket = settings.supabase_evidence_bucket
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", bucket):
+        raise RuntimeError("Invalid Supabase evidence bucket")
+    return settings.supabase_url.rstrip("/"), settings.supabase_service_role_key, bucket
+
+
+def _storage_headers(key: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {key}", "apikey": key}
+
+
+def store_blob(data: bytes, original_filename: str) -> str:
+    """Save already-encrypted evidence locally or in a private Supabase bucket."""
+    if not data:
+        raise ValueError("Cannot preserve empty evidence")
+    if get_settings().evidence_storage_backend == "supabase":
+        base, key, bucket = _remote_storage_config()
+        filename = f"{uuid4().hex}.bin"
+        response = httpx.post(
+            f"{base}/storage/v1/object/{bucket}/{filename}",
+            content=data,
+            headers={**_storage_headers(key), "Content-Type": "application/octet-stream", "x-upsert": "false"},
+            timeout=45,
+        )
+        response.raise_for_status()
+        return filename
+    from .preservation import preserve_original
+
+    return preserve_original(data, original_filename, upload_directory()).safe_storage_name
+
+
+def read_blob(stored_filename: str) -> bytes:
+    if not re.fullmatch(r"[0-9a-f]{32}\.bin", stored_filename):
+        raise ValueError("Invalid evidence storage reference")
+    if get_settings().evidence_storage_backend == "supabase":
+        base, key, bucket = _remote_storage_config()
+        response = httpx.get(
+            f"{base}/storage/v1/object/{bucket}/{stored_filename}",
+            headers=_storage_headers(key), timeout=45,
+        )
+        response.raise_for_status()
+        return response.content
+    return blob_path(stored_filename).read_bytes()
+
+
+def delete_blob(stored_filename: str) -> None:
+    if not re.fullmatch(r"[0-9a-f]{32}\.bin", stored_filename):
+        raise ValueError("Invalid evidence storage reference")
+    if get_settings().evidence_storage_backend == "supabase":
+        base, key, bucket = _remote_storage_config()
+        response = httpx.delete(
+            f"{base}/storage/v1/object/{bucket}",
+            json={"prefixes": [stored_filename]}, headers=_storage_headers(key), timeout=45,
+        )
+        if response.status_code != 404:
+            response.raise_for_status()
+        return
+    blob_path(stored_filename).unlink(missing_ok=True)
+
+
 def retry_file_deletions(db: Session) -> None:
     lock_vault(db)
     for pending in db.scalars(select(PendingFileDeletion)):
@@ -110,7 +181,7 @@ def retry_file_deletions(db: Session) -> None:
             db.delete(pending)
             continue
         try:
-            blob_path(pending.stored_filename).unlink(missing_ok=True)
+            delete_blob(pending.stored_filename)
         except (OSError, ValueError):
             continue
         db.delete(pending)

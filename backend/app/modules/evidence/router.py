@@ -34,17 +34,17 @@ from .export import (
 from .hashing import sha256_bytes
 from .integrity import verify_bytes
 from .metadata import open_metadata, seal_metadata
-from .preservation import preserve_original
 from .report import render_report
 from .request_limits import EvidenceRequestRoute
 from .storage import (
     PendingFileDeletion,
     append_event,
+    delete_blob,
     lock_vault,
     queue_record_deletion,
     read_events,
+    store_blob,
     retry_file_deletions,
-    upload_directory,
 )
 from .validation import (
     FileValidationConfig,
@@ -181,7 +181,7 @@ def create_evidence(
         "description": description,
         "source_reference": source_reference,
     }
-    stored_path = None
+    stored_filename = None
     data = None
     if file is not None and file.filename:
         data = _read_file(file)
@@ -216,9 +216,8 @@ def create_evidence(
     try:
         seal_metadata(record, metadata)
         if data is not None:
-            stored = preserve_original(encrypt_bytes(data), filename, upload_directory())
-            stored_path = Path(stored.storage_path)
-            record.stored_filename = stored.safe_storage_name
+            stored_filename = store_blob(encrypt_bytes(data), filename)
+            record.stored_filename = stored_filename
         db.add(record)
         append_event(db, ctx.user.id, record.id, Event.EVIDENCE_CREATED)
         if data is not None:
@@ -235,8 +234,8 @@ def create_evidence(
         db.commit()
     except Exception:
         db.rollback()
-        if stored_path is not None:
-            stored_path.unlink(missing_ok=True)
+        if stored_filename is not None:
+            delete_blob(stored_filename)
         raise
     return {"data": result}
 

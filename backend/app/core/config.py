@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     session_cookie_name: str = "galini_session"
     csrf_cookie_name: str = "galini_csrf"
     upload_dir: str = str(BACKEND_ROOT / "data" / "uploads")
+    evidence_storage_backend: str = "local"
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    supabase_evidence_bucket: str = "evidence-private"
     max_upload_bytes: int = 15 * 1024 * 1024
     quick_exit_url: str = "https://www.wikipedia.org/"
 

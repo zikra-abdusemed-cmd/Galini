@@ -54,6 +54,8 @@ For the deadline demo, use the [Evidence Vault runbook](backend/app/modules/evid
 
 See `.env.example`. Defaults work for a local demo (SQLite + generated encryption key under `backend/data/`).
 
+For a hosted hackathon deployment, see [DEPLOYMENT.md](DEPLOYMENT.md). Hosted evidence remains encrypted and private when `EVIDENCE_STORAGE_BACKEND=supabase` is configured.
+
 ## Safety notes for demos
 
 - Do not use real survivor data.
