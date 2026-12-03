@@ -1,0 +1,1 @@
+"""Galini backend application package."""

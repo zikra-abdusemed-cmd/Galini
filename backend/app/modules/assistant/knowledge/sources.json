@@ -1,0 +1,80 @@
+{
+  "disclaimer": "This is general safety information, not legal advice, emergency response, or a promise of confidentiality beyond what this application can technically provide. Galini does not invent or cite specific Ethiopian laws, article numbers, agencies, or phone numbers. Local options should be confirmed with a qualified professional or a trusted organization.",
+  "documents": [
+    {
+      "id": "src-immediate-safety",
+      "title": "Immediate safety considerations",
+      "labels": ["safety", "immediate", "threat", "stalking", "harassment"],
+      "text": "If you are in immediate physical danger, contact local emergency services if it is safe to do so. You do not have to reply to threatening messages. You can choose what feels safe. Consider whether someone nearby can see your screen. Quick exit and session lock reduce accidental on-screen exposure; they do not erase browser history, network records, or monitoring software."
+    },
+    {
+      "id": "src-no-confrontation",
+      "title": "Contact with the other person",
+      "labels": ["confront", "negotiate", "meet", "reply", "blackmail"],
+      "text": "You are not advised to confront, threaten, negotiate with, or meet an alleged abuser. Paying or sending more images does not reliably stop threats. If you choose to communicate, consider doing so only if it feels safe, and preserve copies of messages rather than deleting them solely to hide the situation."
+    },
+    {
+      "id": "src-evidence",
+      "title": "Evidence preservation",
+      "labels": ["evidence", "screenshot", "hash", "messages", "images", "blackmail"],
+      "text": "If it is safe, consider saving copies of messages, profile names, dates, URLs, and screenshots. Record the date you saved them separately from any date shown in the content. A SHA-256 hash can later show that a file's bytes have not changed since hashing. Hashing does not prove who created a file, whether content is true, or that an incident is legally admissible."
+    },
+    {
+      "id": "src-account-security",
+      "title": "Account and device security",
+      "labels": ["account", "password", "compromised", "session", "mfa", "hacked"],
+      "text": "If an account may be compromised, consider reviewing active sessions, recovery email and phone numbers, and password changes when it is safe. Enabling multi-factor authentication can help if the extra factor is not also controlled by someone else. Changing passwords or blocking someone may be visible to a person who already has access."
+    },
+    {
+      "id": "src-intimate-images",
+      "title": "Threats to share intimate images",
+      "labels": ["images", "intimate", "nudes", "publish", "sextortion", "blackmail"],
+      "text": "Threats to publish intimate images are a form of abuse. You do not need to upload intimate images to this assistant. If you later choose to store evidence, that is your decision in the Evidence Vault. Platforms may offer reporting tools for non-consensual image sharing; outcomes are not guaranteed."
+    },
+    {
+      "id": "src-harassment",
+      "title": "Harassment and repeated contact",
+      "labels": ["harassment", "stalking", "messages", "repeated", "unwanted"],
+      "text": "Repeated unwanted contact can be documented with timestamps and usernames. Blocking may reduce contact but can also escalate attention in some situations. You can ignore, mute, or document without responding. You do not have to complete every protective step."
+    },
+    {
+      "id": "src-legal-limits",
+      "title": "Legal information limits",
+      "labels": ["legal", "law", "police", "report", "court", "ethiopia"],
+      "text": "Galini does not provide legal advice and does not list specific statutes, article numbers, law-enforcement phone numbers, or guaranteed reporting outcomes. Laws and procedures vary by place and change over time. A qualified legal professional or a trusted local organization can confirm current options. Reporting is optional."
+    },
+    {
+      "id": "src-support",
+      "title": "Professional support",
+      "labels": ["support", "counseling", "therapy", "organization", "help"],
+      "text": "Legal, psychosocial, and protection organizations may be able to help. Galini's support directory currently includes demonstration listings that are clearly labeled and are not verified referrals. The platform will not contact anyone unless you submit a request after reviewing what would be shared."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "intimate-image-threat",
+      "title": "Someone is threatening to publish private images",
+      "keywords": ["image", "photo", "nude", "intimate", "publish", "share", "sextortion"]
+    },
+    {
+      "id": "money-demand",
+      "title": "Someone is demanding money to keep information private",
+      "keywords": ["money", "pay", "blackmail", "extortion", "bitcoin", "transfer"]
+    },
+    {
+      "id": "harassment-stalking",
+      "title": "Someone is repeatedly harassing or stalking me online",
+      "keywords": ["harass", "stalk", "follow", "repeated", "messages", "unwanted"]
+    },
+    {
+      "id": "account-compromised",
+      "title": "An account may have been compromised",
+      "keywords": ["hack", "compromised", "password", "logged in", "session", "account"]
+    },
+    {
+      "id": "abusive-messages",
+      "title": "Someone has sent threatening or abusive messages",
+      "keywords": ["threat", "abuse", "message", "chat", "insult", "violent"]
+    }
+  ]
+}

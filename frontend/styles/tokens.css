@@ -1,0 +1,32 @@
+:root {
+  --color-background: #fffbfa;
+  --color-surface: #ffffff;
+  --color-pink-50: #fff1f3;
+  --color-pink-100: #fce4e8;
+  --color-pink-200: #f5cdd5;
+  --color-pink-400: #dfa0af;
+  --color-pink-600: #a95770;
+  --color-beige-50: #faf6f0;
+  --color-beige-100: #f1e8dc;
+  --color-beige-300: #d9c7b5;
+  --color-text: #342b2d;
+  --color-text-muted: #75686a;
+  --color-border: #ede3e1;
+  --color-success: #47745c;
+  --color-warning: #94652c;
+  --color-danger: #a33f4b;
+  --shadow-card: 0 10px 30px -18px rgba(52, 43, 45, 0.28);
+  --radius-card: 1.25rem;
+  --focus-ring: 2px solid var(--color-pink-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

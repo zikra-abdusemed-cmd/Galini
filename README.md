@@ -1,0 +1,60 @@
+# Galini
+
+**Protect. Preserve. Respond.**
+
+Privacy-first digital protection for women experiencing technology-facilitated gender-based violence. Galini is **not** an emergency service, law firm, therapist, or guarantee of legal admissibility.
+
+This repository is the hackathon MVP for the BRUH-Enat *Protecting Women Online* track: one product with five modules sharing a pastel pink / beige / ivory theme, session auth, and `/api/v1` contracts.
+
+## Features
+
+1. **Get Guidance** — scenario-based answers from a reviewed knowledge base (no invented statutes).
+2. **Evidence Vault** — encrypted uploads, SHA-256 hashing and verification, export manifest, deletion.
+3. **Find Support** — filterable directory of **demonstration** provider listings.
+4. **Privacy & Security** — quick exit, session lock, hashed PIN, idle timeout, honest limitations.
+5. **Safety Plan** — grouped checklist with complete / incomplete / not applicable, reset.
+
+## Run locally
+
+### Backend
+
+```bash
+cd backend
+python3.11 -m venv .venv311
+source .venv311/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+API docs: http://127.0.0.1:8000/api/v1/docs
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+App: http://localhost:3000
+
+The Next.js dev server proxies `/api/*` to `http://127.0.0.1:8000`.
+
+### Tests
+
+```bash
+cd backend
+python3.11 -m pytest -q
+# or: .venv311/bin/python -m pytest -q
+```
+
+## Environment
+
+See `.env.example`. Defaults work for a local demo (SQLite + generated encryption key under `backend/data/`).
+
+## Safety notes for demos
+
+- Do not use real survivor data.
+- Support listings are labeled demo data.
+- Quick exit opens Wikipedia by default; it does not wipe history.
+- Hash verification only shows that file bytes match.
