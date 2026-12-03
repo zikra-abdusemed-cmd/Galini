@@ -10,7 +10,7 @@ For the API, create an EthioDeploy project from this repository and set **Root D
 - Set Start command to `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers`.
 - Add the EthioDeploy Postgres addon. It injects `DATABASE_URL`; the backend normalizes the addon's `postgresql://` URL to the installed psycopg driver.
 - Set the same production secrets and Supabase Storage variables listed in the Render section below. Set `EVIDENCE_STORAGE_BACKEND=supabase` and create the private bucket first; EthioDeploy app files are temporary between deploys.
-- Deploy the Next.js frontend separately (for example, Vercel with Root Directory `frontend`) and set its `API_PROXY_TARGET` to the EthioDeploy API URL, without a trailing slash.
+- Deploy the Next.js frontend separately on Vercel with Root Directory `frontend`. Production defaults to `https://galini.ethiodeploy.app`; set `API_PROXY_TARGET` in Vercel only if you need to override that URL. Local development defaults to `http://127.0.0.1:8000`.
 
 EthioDeploy Free sleeps after 30 minutes without traffic, so an idle service may take time to wake. Its managed Postgres has 512 MB and daily backups; see [EthioDeploy's free backend plan](https://ethiodeploy.com/free-backend-hosting) and [Python deploy guide](https://ethiodeploy.com/deploy/python) for current details.
 
