@@ -1,9 +1,8 @@
-import hmac
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,23 +10,38 @@ from app.core.auth import AuthContext, require_recent_reauth, require_unlocked
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.models import EvidenceRecord
-from app.core.security import encrypt_bytes, sha256_bytes
+from app.core.security import encrypt_bytes
 from app.shared.audit.logger import append_audit
 
-router = APIRouter(prefix="/evidence", tags=["evidence"])
+from .hashing import sha256_bytes
+from .integrity import verify_bytes
+from .preservation import preserve_original
+from .validation import (
+    FileValidationConfig,
+    InvalidEvidenceFile,
+    infer_content_type,
+    validate_evidence_file,
+)
 
-ALLOWED_MIME = {
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "application/pdf",
-    "text/plain",
-    "audio/mpeg",
-    "audio/wav",
-    "video/mp4",
-    "application/zip",
+
+def prevent_caching(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
+
+
+router = APIRouter(prefix="/evidence", tags=["evidence"], dependencies=[Depends(prevent_caching)])
+
+MIME_BY_EXTENSION = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".pdf": "application/pdf",
+    ".txt": "text/plain",
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".mp4": "video/mp4",
+    ".zip": "application/zip",
 }
-ALLOWED_EXT = {".png", ".jpg", ".jpeg", ".webp", ".pdf", ".txt", ".mp3", ".wav", ".mp4", ".zip"}
 CATEGORIES = {
     "screenshot",
     "message",
@@ -70,6 +84,14 @@ def _owned(db: Session, user_id: str, evidence_id: str) -> EvidenceRecord:
     return record
 
 
+async def _read_file(file: UploadFile) -> bytes:
+    limit = get_settings().max_upload_bytes
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail="FILE_TOO_LARGE")
+    return data
+
+
 @router.get("")
 def list_evidence(ctx: AuthContext = Depends(require_unlocked), db: Session = Depends(get_db)):
     rows = db.scalars(
@@ -95,6 +117,7 @@ async def create_evidence(
         raise HTTPException(status_code=422, detail="INVALID_CATEGORY")
     settings = get_settings()
     record = EvidenceRecord(
+        id=str(uuid.uuid4()),
         user_id=ctx.user.id,
         category=category,
         title=title.strip(),
@@ -102,36 +125,43 @@ async def create_evidence(
         user_provided_date=user_provided_date,
         source_url=source_url,
     )
+    stored_path = None
     if file is not None and file.filename:
-        data = await file.read()
-        if len(data) > settings.max_upload_bytes:
-            raise HTTPException(status_code=413, detail="FILE_TOO_LARGE")
-        suffix = Path(file.filename).suffix.lower()
-        if suffix not in ALLOWED_EXT:
+        data = await _read_file(file)
+        config = FileValidationConfig(settings.max_upload_bytes, frozenset(MIME_BY_EXTENSION))
+        declared_mime = file.content_type
+        if declared_mime == "application/octet-stream":
+            declared_mime = None
+        try:
+            filename = validate_evidence_file(file.filename, data, config, declared_mime)
+        except InvalidEvidenceFile as exc:
+            raise HTTPException(status_code=422, detail="UNSUPPORTED_FILE_TYPE") from exc
+        mime = MIME_BY_EXTENSION[Path(filename).suffix.lower()]
+        if infer_content_type(data) != mime:
             raise HTTPException(status_code=422, detail="UNSUPPORTED_FILE_TYPE")
-        mime = file.content_type or "application/octet-stream"
-        if mime not in ALLOWED_MIME and mime != "application/octet-stream":
-            raise HTTPException(status_code=422, detail="UNSUPPORTED_FILE_TYPE")
-        digest = sha256_bytes(data)
-        stored_name = f"{uuid.uuid4().hex}.bin"
-        upload_dir = Path(settings.upload_dir)
-        upload_dir.mkdir(parents=True, exist_ok=True)
-        (upload_dir / stored_name).write_bytes(encrypt_bytes(data))
-        record.original_filename = Path(file.filename).name
-        record.stored_filename = stored_name
+        record.sha256 = sha256_bytes(data)
+        stored = preserve_original(encrypt_bytes(data), filename, settings.upload_dir)
+        stored_path = Path(stored.storage_path)
+        record.original_filename = stored.original_filename
+        record.stored_filename = stored.safe_storage_name
         record.mime_type = mime
         record.byte_size = len(data)
-        record.sha256 = digest
-    db.add(record)
-    append_audit(
-        db,
-        event_type="evidence.created",
-        user_id=ctx.user.id,
-        resource_type="evidence",
-        resource_id=record.id,
-        details={"has_file": bool(record.sha256), "category": category},
-    )
-    db.commit()
+    try:
+        db.add(record)
+        append_audit(
+            db,
+            event_type="evidence.created",
+            user_id=ctx.user.id,
+            resource_type="evidence",
+            resource_id=record.id,
+            details={"has_file": bool(record.sha256), "category": category},
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        if stored_path is not None:
+            stored_path.unlink(missing_ok=True)
+        raise
     db.refresh(record)
     return {"data": _serialize(record)}
 
@@ -192,9 +222,8 @@ async def verify_evidence(
         raise HTTPException(status_code=400, detail="NO_HASH")
     if file is None or not file.filename:
         raise HTTPException(status_code=400, detail="FILE_REQUIRED")
-    data = await file.read()
-    digest = sha256_bytes(data)
-    matches = hmac_compare(digest, record.sha256)
+    result = verify_bytes(await _read_file(file), record.sha256)
+    matches = result.intact
     append_audit(
         db,
         event_type="evidence.verified",
@@ -209,7 +238,7 @@ async def verify_evidence(
             "evidence_id": record.id,
             "algorithm": "SHA-256",
             "stored_hash": record.sha256,
-            "compared_hash": digest,
+            "compared_hash": result.actual_sha256,
             "matches": matches,
             "explanation": (
                 "The selected file's SHA-256 hash matches the hash recorded at upload."
@@ -222,10 +251,6 @@ async def verify_evidence(
             ),
         }
     }
-
-
-def hmac_compare(left: str, right: str) -> bool:
-    return hmac.compare_digest(left, right)
 
 
 @router.delete("/{evidence_id}")

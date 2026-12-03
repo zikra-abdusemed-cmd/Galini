@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/Feedback";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { api, ApiClientError } from "@/lib/api";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type RecordItem = {
   id: string;
@@ -29,6 +29,7 @@ type RecordItem = {
 export default function EvidencePage() {
   const [items, setItems] = useState<RecordItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [available, setAvailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("screenshot");
@@ -43,16 +44,23 @@ export default function EvidencePage() {
   const [password, setPassword] = useState("");
   const [reauthError, setReauthError] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     const result = await api<{ data: { items: RecordItem[] } }>("/api/v1/evidence");
     setItems(result.data.items);
-  }
+    setAvailable(true);
+  }, []);
 
-  useEffect(() => {
-    load()
+  const checkAccess = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    await load()
       .catch((err) => setError(err instanceof ApiClientError ? err.body.message : "Unable to load records."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [load]);
+
+  useEffect(() => {
+    void checkAccess();
+  }, [checkAccess]);
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
@@ -81,12 +89,18 @@ export default function EvidencePage() {
   async function verify(evidenceId: string, nextFile: File) {
     const body = new FormData();
     body.append("file", nextFile);
-    const result = await api<{ data: { matches: boolean; explanation: string; limitation: string } }>(
-      `/api/v1/evidence/${evidenceId}/verify`,
-      { method: "POST", body },
-    );
-    setVerifyId(evidenceId);
-    setVerifyResult(`${result.data.explanation} ${result.data.limitation}`);
+    setError(null);
+    setVerifyResult(null);
+    try {
+      const result = await api<{ data: { matches: boolean; explanation: string; limitation: string } }>(
+        `/api/v1/evidence/${evidenceId}/verify`,
+        { method: "POST", body },
+      );
+      setVerifyId(evidenceId);
+      setVerifyResult(`${result.data.explanation} ${result.data.limitation}`);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.body.message : "Could not verify that file.");
+    }
   }
 
   async function confirmSensitive() {
@@ -118,6 +132,14 @@ export default function EvidencePage() {
   }
 
   if (loading) return <LoadingState label="Loading evidence records" />;
+  if (!available) {
+    return (
+      <div className="space-y-4">
+        <ErrorState>{error ?? "Unable to load records."}</ErrorState>
+        <Button variant="secondary" onClick={() => void checkAccess()}>Try again</Button>
+      </div>
+    );
+  }
 
   return (
     <div>
