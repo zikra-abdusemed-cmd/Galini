@@ -161,8 +161,9 @@ def reauthenticate(
 
 
 @router.get("/me")
-def me(ctx: AuthContext = Depends(get_auth_context)):
+def me(response: Response, ctx: AuthContext = Depends(get_auth_context)):
     settings = get_settings()
+    response.headers["Cache-Control"] = "private, no-store"
     return {
         "data": {
             **_user_payload(ctx.user, ctx.session.csrf_token),

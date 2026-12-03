@@ -33,6 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [me, setMe] = useState<Me["data"] | null>(null);
+  const [sessionUnavailable, setSessionUnavailable] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -47,11 +48,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     api<Me>("/api/v1/auth/me")
       .then((result) => {
-        if (!cancelled) setMe(result.data);
+        if (!cancelled) {
+          setMe(result.data);
+          setSessionUnavailable(false);
+        }
       })
       .catch((error: unknown) => {
+        if (cancelled) return;
+        setMe(null);
         if (error instanceof ApiClientError && error.status === 401) {
           router.replace("/login");
+        } else {
+          setSessionUnavailable(true);
         }
       });
     return () => {
@@ -59,9 +67,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [router, pathname]);
 
+  const sessionId = me?.id;
+  const locked = me?.locked;
+  const idleMinutes = me?.idle_minutes;
   useEffect(() => {
-    if (!me || me.locked) return;
-    const idleMs = Math.max(me.idle_minutes || 20, 1) * 60 * 1000;
+    if (!sessionId || locked) return;
+    const idleMs = Math.max(idleMinutes || 20, 1) * 60 * 1000;
     let last = Date.now();
     const bump = () => {
       last = Date.now();
@@ -82,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       events.forEach((name) => window.removeEventListener(name, bump));
       window.clearInterval(timer);
     };
-  }, [me?.id, me?.locked, me?.idle_minutes]);
+  }, [sessionId, locked, idleMinutes]);
 
   async function logout() {
     await api("/api/v1/auth/logout", { method: "POST" });
@@ -154,7 +165,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
       </header>
       <main id="main" className="mx-auto max-w-6xl px-4 py-10">
-        {children}
+        {me && !me.locked ? children : null}
+        {!me ? <p role="status">{sessionUnavailable ? "Unable to verify your session. Reload to try again." : "Checking your session…"}</p> : null}
       </main>
       {me?.locked ? <LockScreen hasPin={me.has_pin} onUnlocked={() => setMe({ ...me, locked: false })} /> : null}
     </div>
