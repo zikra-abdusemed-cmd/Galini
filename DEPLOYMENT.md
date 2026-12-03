@@ -2,6 +2,18 @@
 
 This deployment keeps the existing FastAPI account system. Supabase supplies PostgreSQL and a private object bucket; Render hosts the API; Vercel hosts the Next.js frontend. The browser talks to the API through the Next.js rewrite, so session cookies stay on the frontend origin.
 
+## EthioDeploy alternative
+
+For the API, create an EthioDeploy project from this repository and set **Root Directory** to `backend`. The repository is a monorepo; do not build the API from the repository root. Nixpacks will then find `backend/requirements.txt` and `backend/.python-version`.
+
+- Leave the Install and Build commands blank so Nixpacks installs `requirements.txt`.
+- Set Start command to `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers`.
+- Add the EthioDeploy Postgres addon. It injects `DATABASE_URL`; the backend normalizes the addon's `postgresql://` URL to the installed psycopg driver.
+- Set the same production secrets and Supabase Storage variables listed in the Render section below. Set `EVIDENCE_STORAGE_BACKEND=supabase` and create the private bucket first; EthioDeploy app files are temporary between deploys.
+- Deploy the Next.js frontend separately (for example, Vercel with Root Directory `frontend`) and set its `API_PROXY_TARGET` to the EthioDeploy API URL, without a trailing slash.
+
+EthioDeploy Free sleeps after 30 minutes without traffic, so an idle service may take time to wake. Its managed Postgres has 512 MB and daily backups; see [EthioDeploy's free backend plan](https://ethiodeploy.com/free-backend-hosting) and [Python deploy guide](https://ethiodeploy.com/deploy/python) for current details.
+
 ## 1. Create the Supabase project
 
 1. Create a Supabase project and save its database password.
