@@ -36,7 +36,11 @@ export default function RegisterPage() {
       });
       router.replace("/home");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.body.message : "Could not create the account.");
+      if (err instanceof ApiClientError && err.status === 409 && err.body.code === "EMAIL_IN_USE") {
+        setError("This email already has an account. Sign in instead, or use a different email.");
+      } else {
+        setError(err instanceof ApiClientError ? err.body.message : "Could not create the account.");
+      }
     } finally {
       setPending(false);
     }

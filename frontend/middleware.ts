@@ -8,7 +8,11 @@ export async function middleware(request: NextRequest) {
 
   // This is the same trusted backend target as the API rewrite. Never follow a
   // redirect with the incoming credentials or accept a client-supplied target.
-  const backend = process.env.API_PROXY_TARGET || "http://127.0.0.1:8000";
+  const backend = process.env.API_PROXY_TARGET || (
+    process.env.NODE_ENV === "development"
+      ? "http://127.0.0.1:8000"
+      : "https://galini.ethiodeploy.app"
+  );
   try {
     const session = await fetch(new URL("/api/v1/auth/me", backend), {
       headers: { cookie },
