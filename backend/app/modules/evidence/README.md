@@ -4,11 +4,15 @@ The Vault uses the shared FastAPI session, owner checks and CSRF enforcement. Ru
 
 See [the local demo runbook](DEMO.md) for isolated startup, checkpoint setup, browser checks, and deployment gates.
 
+The shared frontend route guard validates sessions against the existing backend `/api/v1/auth/me` endpoint before serving protected routes. The app shell keeps protected content hidden while checking a session or while it is locked. Every evidence API still checks server-side authentication and ownership.
+
 ## Database and storage upgrade
 
 Galini uses SQLAlchemy `create_all` for new tables. On startup, the Vault adds the nullable `evidence_records.encrypted_metadata` column to older databases and backfills existing rows in a transaction. It preserves IDs, categories, timestamps, hashes and stored-file references, and clears the legacy plaintext columns after encrypting their values. The additive schema and locking use SQLite and PostgreSQL SQL. Run the first startup with other application instances stopped, a secured backup, and the existing decryption key available. A rollback to older application code requires a secured pre-upgrade backup to recover metadata. Old database pages, WAL files, snapshots and backups may still contain plaintext.
 
 Metadata includes title, notes, incident description, source URL and reference, user-supplied date, display filename and retention date. The encrypted payload binds those values to the owner and evidence ID. Category, storage identifiers, hashes, MIME type, sizes and system timestamps stay queryable in the database. The existing Fernet key and file format remain in use. File bytes are hashed before encryption and verified before download. Keep `EVIDENCE_ENCRYPTION_KEY` outside Git and keep `UPLOAD_DIR` private, outside every public web root. The inherited local-demo fallback generates a key file beside the upload directory. Keep that file private and preserve it for old ciphertext. Backups and key rotation need an operating policy.
+
+With `ENVIRONMENT=production`, Vault startup requires an explicit Fernet-formatted key. Configure the existing key for a deployment that already holds ciphertext. If an earlier deployment used a passphrase or demo fallback, carry forward the corresponding effective Fernet key through a secure migration. Do not replace the key and expect old evidence to decrypt.
 
 ## API
 
@@ -30,6 +34,8 @@ ZIP paths use generated evidence IDs and fixed basenames so repeated or unsafe d
 
 Exports are unencrypted and may contain private material. Store a trusted copy of the manifest separately if independent verification is required. For byte verification, hash an extracted entry and compare it to the SHA-256 value for that path in the manifest. This detects a mismatch with the manifest. It does not authenticate a package whose files and manifest were replaced together.
 
+Evidence writes cap the request body before FastAPI completes parsing, including streamed requests without a length header. The cap is 256 KiB for JSON or form data without multipart and the upload limit plus 256 KiB for multipart. The original file size limit still applies. Configure ingress limits and connection timeouts as well. Listing and custody verification still process the account's full records or chain, and ZIP generation holds data in memory under its export bounds.
+
 From `backend/`, run `python -m app.modules.evidence.retention` to preview expiry counts using the current UTC date. Add `--apply` to remove expired records and retry pending file removal. Before enabling a local schedule, confirm the environment points to the intended database and storage directory. A record is eligible the day after its user-selected UTC retention date. Unset or unreadable dates are skipped. The command records a maintenance actor for expiry and prints aggregate counts. It exits nonzero in apply mode when unreadable records or pending file removals remain.
 
 Expiry and manual deletion remove Vault access and enqueue ciphertext cleanup. They cannot erase backups, exported copies, old database pages, or replicas. Custody events containing opaque references remain in the audit store. No automatic expiry schedule is configured by default.
@@ -45,3 +51,5 @@ Without independent checkpoint protection, chain verification detects inconsiste
 ## Team notes
 
 The shared ignore file now covers environment variants, SQLite files and sidecars, common key files, upload directories and `.evidence-private/`. Safe `.env.example` templates remain tracked. Use ignored or external storage for all custom locations. Coordinate PostgreSQL deployment validation, checkpoint operating permissions, and any future shared authentication changes with the team.
+
+Team review should cover the shared route guard, durable re-authentication and rate limits for multiple backend workers, and alignment of the browser cookie lifetime with the database idle deadline. A locked session is rejected by evidence APIs. Deployment needs HTTPS, `COOKIE_SECURE=true`, private storage permissions, ingress limits, independently protected checkpoints, and an operator-approved retention schedule.

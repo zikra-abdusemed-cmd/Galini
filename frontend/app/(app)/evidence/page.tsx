@@ -56,6 +56,21 @@ const ACTION_TITLES = {
   retention: "Save retention preference",
 };
 
+const utcFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+});
+
+function Timestamp({ value }: { value: string }) {
+  return <time dateTime={value} title={value}>{utcFormat.format(new Date(value))} UTC</time>;
+}
+
+const fileInputStyle = "file:mr-3 file:rounded-full file:border-0 file:bg-pink-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-pink-600";
+
+type Verification = {
+  status: "checking" | "matched" | "mismatch" | "unavailable";
+  message?: string;
+};
+
 function saveDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -79,8 +94,8 @@ export default function EvidencePage() {
   const [userDate, setUserDate] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
-  const [verifyId, setVerifyId] = useState<string | null>(null);
-  const [verifyResult, setVerifyResult] = useState<string | null>(null);
+  const [verification, setVerification] = useState<Record<string, Verification>>({});
+  const [copyStatus, setCopyStatus] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [sensitiveAction, setSensitiveAction] = useState<SensitiveAction | null>(null);
   const [actionPending, setActionPending] = useState(false);
@@ -147,18 +162,38 @@ export default function EvidencePage() {
   async function verify(evidenceId: string, nextFile: File) {
     const body = new FormData();
     body.append("file", nextFile);
-    setError(null);
-    setVerifyResult(null);
+    setVerification((current) => ({ ...current, [evidenceId]: { status: "checking" } }));
     try {
       const result = await api<{ data: { matches: boolean; explanation: string; limitation: string } }>(
         `/api/v1/evidence/${evidenceId}/verify`,
         { method: "POST", body },
       );
-      setVerifyId(evidenceId);
-      setVerifyResult(`${result.data.explanation} ${result.data.limitation}`);
+      setVerification((current) => ({
+        ...current,
+        [evidenceId]: {
+          status: result.data.matches ? "matched" : "mismatch",
+          message: result.data.explanation,
+        },
+      }));
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.body.message : "Could not verify that file.");
+      setVerification((current) => ({
+        ...current,
+        [evidenceId]: {
+          status: "unavailable",
+          message: err instanceof ApiClientError ? err.body.message : "Could not verify that file.",
+        },
+      }));
     }
+  }
+
+  async function copyHash(id: string, hash: string) {
+    let message = "Hash copied.";
+    try {
+      await navigator.clipboard.writeText(hash);
+    } catch {
+      message = "Copy unavailable. Select the hash and copy it manually.";
+    }
+    setCopyStatus((current) => ({ ...current, [id]: message }));
   }
 
   function openAction(action: SensitiveAction) {
@@ -259,7 +294,7 @@ export default function EvidencePage() {
         title="Keep a private inventory of what you choose to save."
         description="Uploads are encrypted at rest and hashed with SHA-256. A matching hash means the bytes match. It does not prove who created a file or that content is legally admissible."
       />
-      <div className="mb-6 flex flex-wrap items-center gap-3">
+      <div aria-label="Evidence export controls" role="group" className="mb-6 flex flex-wrap items-center gap-3">
         <Button variant="secondary" disabled={!selected.length} onClick={() => openAction({ kind: "zip", ids: selected })}>
           Export selected ZIP
         </Button>
@@ -269,7 +304,8 @@ export default function EvidencePage() {
         <Button variant="quiet" onClick={() => openAction({ kind: "manifest" })}>
           Download export manifest
         </Button>
-        <p aria-live="polite" className="text-sm text-muted">{selected.length} of 20 selected</p>
+        <p aria-live="polite" className="text-sm text-muted">{selected.length} selected, up to 20</p>
+        {selected.length ? <Button variant="quiet" onClick={() => setSelected([])}>Clear selection</Button> : null}
       </div>
       {success ? <p role="status" className="mb-4 text-sm text-muted">{success}</p> : null}
       {error ? (
@@ -277,7 +313,7 @@ export default function EvidencePage() {
           <ErrorState>{error}</ErrorState>
         </div>
       ) : null}
-      <div className="grid gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(380px,0.95fr)_minmax(0,1.2fr)]">
         <Card>
           <h2 className="font-display text-2xl">Add a record</h2>
           <form className="mt-4 space-y-4" onSubmit={create}>
@@ -285,46 +321,52 @@ export default function EvidencePage() {
               <FieldLabel htmlFor="title">Title</FieldLabel>
               <Input id="title" required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
             </div>
-            <div>
-              <FieldLabel htmlFor="category">Category</FieldLabel>
-              <Select id="category" value={category} onChange={(event) => setCategory(event.target.value)}>
-                <option value="screenshot">Screenshot</option>
-                <option value="image">Image</option>
-                <option value="message">Chat / message</option>
-                <option value="email">Email</option>
-                <option value="audio">Audio</option>
-                <option value="video">Video</option>
-                <option value="url">URL</option>
-                <option value="account">Account identifier</option>
-                <option value="note">Note</option>
-                <option value="physical-reference">Physical evidence reference</option>
-              </Select>
-            </div>
-            <div>
-              <FieldLabel htmlFor="user-date">Date you associate with this (optional)</FieldLabel>
-              <Input id="user-date" type="date" value={userDate} onChange={(event) => setUserDate(event.target.value)} />
-              <p className="mt-1 text-xs text-muted">This is your date, not the upload timestamp.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <FieldLabel htmlFor="category">Category</FieldLabel>
+                <Select id="category" value={category} onChange={(event) => setCategory(event.target.value)}>
+                  <option value="screenshot">Screenshot</option>
+                  <option value="image">Image</option>
+                  <option value="message">Chat / message</option>
+                  <option value="email">Email</option>
+                  <option value="audio">Audio</option>
+                  <option value="video">Video</option>
+                  <option value="url">URL</option>
+                  <option value="account">Account identifier</option>
+                  <option value="note">Note</option>
+                  <option value="physical-reference">Physical evidence reference</option>
+                </Select>
+              </div>
+              <div>
+                <FieldLabel htmlFor="user-date">Date you associate with this (optional)</FieldLabel>
+                <Input id="user-date" type="date" value={userDate} onChange={(event) => setUserDate(event.target.value)} />
+                <p className="mt-1 text-xs text-muted">This is your date, not the upload timestamp.</p>
+              </div>
             </div>
             <div>
               <FieldLabel htmlFor="notes">Notes</FieldLabel>
               <Textarea id="notes" maxLength={10000} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </div>
-            <div>
-              <FieldLabel htmlFor="description">Incident description (optional)</FieldLabel>
-              <Textarea id="description" maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} />
-            </div>
-            <div>
-              <FieldLabel htmlFor="source-url">Source URL (optional)</FieldLabel>
-              <Input id="source-url" type="url" maxLength={500} value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} />
-            </div>
-            <div>
-              <FieldLabel htmlFor="source-reference">Source reference (optional)</FieldLabel>
-              <Input id="source-reference" maxLength={500} value={sourceReference} onChange={(event) => setSourceReference(event.target.value)} />
-            </div>
+            <details className="space-y-4 rounded-2xl border border-border p-4">
+              <summary className="cursor-pointer text-sm font-medium">Incident and source details</summary>
+              <div>
+                <FieldLabel htmlFor="description">Incident description (optional)</FieldLabel>
+                <Textarea id="description" maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="source-url">Source URL (optional)</FieldLabel>
+                <Input id="source-url" type="url" maxLength={500} value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="source-reference">Source reference (optional)</FieldLabel>
+                <Input id="source-reference" maxLength={500} value={sourceReference} onChange={(event) => setSourceReference(event.target.value)} />
+              </div>
+            </details>
             <div>
               <FieldLabel htmlFor="file">File (optional, max 15 MB)</FieldLabel>
               <Input
                 id="file"
+                className={fileInputStyle}
                 type="file"
                 accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.json,.eml,.mp3,.wav,.m4a,.mp4,.mov,.zip"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -343,67 +385,86 @@ export default function EvidencePage() {
           {items.length === 0 ? (
             <EmptyState title="No records yet">Add a note or file when it feels safe.</EmptyState>
           ) : (
-            items.map((item) => (
-              <Card key={item.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-display text-xl">{item.title}</h3>
-                    <p className="mt-1 text-sm text-muted">
-                      {item.category}
-                      {item.original_filename ? ` · ${item.original_filename}` : ""}
-                    </p>
+            items.map((item) => {
+              const checked = selected.includes(item.id);
+              const result = verification[item.id];
+              const hash = item.sha256;
+              const statusLabel = result ? {
+                checking: "Checking file…", matched: "Hash match", mismatch: "Hash mismatch", unavailable: "Verification unavailable",
+              }[result.status] : null;
+              return (
+                <Card key={item.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                      <h3 className="font-display text-xl">{item.title}</h3>
+                      <p className="mt-1 text-sm text-muted">
+                        {item.category}
+                        {item.original_filename ? ` · ${item.original_filename}` : ""}
+                      </p>
+                    </div>
+                    <StatusBadge>{item.sha256 ? "File record" : "Text record"}</StatusBadge>
                   </div>
-                  <StatusBadge>{item.sha256 ? "Hashed" : "Note only"}</StatusBadge>
-                </div>
-                <label className="mt-3 flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(item.id)}
-                    disabled={selected.length >= 20 && !selected.includes(item.id)}
-                    onChange={(event) => {
-                      const checked = event.target.checked;
-                      setSelected((current) => checked ? [...current, item.id] : current.filter((id) => id !== item.id));
-                    }}
-                    aria-label={`Select ${item.title} for export`}
-                  />
-                  Select for export
-                </label>
-                <p className="mt-3 break-all text-xs text-muted">
-                  {item.sha256 ? "Upload time" : "Record time"}: {item.uploaded_at ?? "—"}
-                  {item.user_provided_date ? ` · Your date: ${item.user_provided_date}` : ""}
-                </p>
-                {item.sha256 ? (
-                  <p className="mt-2 break-all text-xs text-muted">SHA-256: {item.sha256}</p>
-                ) : null}
-                {item.sha256 ? (
-                  <label className="mt-4 block text-sm">
-                    Verify against a file
-                    <Input
-                      className="mt-2"
-                      type="file"
+                  <label className="mt-3 flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="accent-pink-600"
+                      checked={checked}
+                      disabled={selected.length >= 20 && !checked}
                       onChange={(event) => {
-                        const next = event.target.files?.[0];
-                        if (next) void verify(item.id, next);
+                        const checked = event.target.checked;
+                        setSelected((current) => checked ? [...current, item.id] : current.filter((id) => id !== item.id));
                       }}
+                      aria-label={`Select ${item.title} for export`}
                     />
+                    Select for export
                   </label>
-                ) : null}
-                {verifyId === item.id && verifyResult ? (
-                  <p className="mt-3 text-sm leading-6 text-muted">{verifyResult}</p>
-                ) : null}
-                {item.retain_until ? <p className="mt-3 text-sm text-muted">Keep through {item.retain_until} (UTC)</p> : null}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button variant="quiet" onClick={() => setDetails(item)} aria-label={`View details for ${item.title}`}>Details</Button>
-                  {item.sha256 ? <Button variant="secondary" onClick={() => openAction({ kind: "download", id: item.id })}>Download file</Button> : null}
-                  <Button variant="quiet" onClick={() => void showHistory(item.id)}>Custody history</Button>
-                  <Button variant="quiet" onClick={() => {
-                    setRetentionDate(item.retain_until ?? "");
-                    openAction({ kind: "retention", id: item.id });
-                  }}>Retention</Button>
-                  <Button variant="danger" onClick={() => openAction({ kind: "delete", id: item.id })}>Delete</Button>
-                </div>
-              </Card>
-            ))
+                  <p className="mt-3 break-all text-xs text-muted">
+                    {item.sha256 ? "Uploaded" : "Recorded"}: {item.uploaded_at ? <Timestamp value={item.uploaded_at} /> : "—"}
+                    {item.user_provided_date ? ` · Your date: ${item.user_provided_date}` : ""}
+                  </p>
+                  {hash ? (
+                    <details className="mt-3 rounded-2xl border border-border px-4 py-2">
+                      <summary className="cursor-pointer py-1 text-sm font-medium">SHA-256 hash</summary>
+                      <code className="my-2 block break-all text-xs">{hash}</code>
+                      <Button variant="quiet" onClick={() => void copyHash(item.id, hash)}>Copy hash</Button>
+                      <p role="status" className="text-xs text-muted">{copyStatus[item.id]}</p>
+                    </details>
+                  ) : null}
+                  {item.sha256 ? (
+                    <label className="mt-4 block text-sm">
+                      Verify against a file
+                      <Input
+                        className={`mt-2 ${fileInputStyle}`}
+                        type="file"
+                        disabled={result?.status === "checking"}
+                        onChange={(event) => {
+                          const next = event.target.files?.[0];
+                          event.target.value = "";
+                          if (next) void verify(item.id, next);
+                        }}
+                      />
+                    </label>
+                  ) : null}
+                  {result ? (
+                    <div role="status" className={`mt-3 rounded-xl px-3 py-2 text-sm ${result.status === "mismatch" || result.status === "unavailable" ? "bg-pink-50 text-danger" : "bg-beige-50 text-text"}`}>
+                      <p className="font-semibold">{statusLabel}</p>
+                      {result.message ? <p>{result.message}</p> : null}
+                    </div>
+                  ) : null}
+                  {item.retain_until ? <p className="mt-3 text-sm text-muted">Keep through {item.retain_until} (UTC)</p> : null}
+                  <div role="group" aria-label="Evidence actions" className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
+                    <Button variant="quiet" onClick={() => setDetails(item)} aria-label={`View details for ${item.title}`}>Details</Button>
+                    {item.sha256 ? <Button variant="secondary" onClick={() => openAction({ kind: "download", id: item.id })}>Download file</Button> : null}
+                    <Button variant="quiet" onClick={() => void showHistory(item.id)}>Custody history</Button>
+                    <Button variant="quiet" onClick={() => {
+                      setRetentionDate(item.retain_until ?? "");
+                      openAction({ kind: "retention", id: item.id });
+                    }}>Retention</Button>
+                    <Button variant="danger" onClick={() => openAction({ kind: "delete", id: item.id })}>Delete</Button>
+                  </div>
+                </Card>
+              );
+            })
           )}
         </div>
       </div>
@@ -480,7 +541,7 @@ export default function EvidencePage() {
               {history.data.events.map((entry) => (
                 <li className="py-2" key={entry.event_id}>
                   <p className="capitalize">{entry.event_type.replaceAll("_", " ")} · {entry.operation_result}</p>
-                  <time dateTime={entry.system_recorded_at_utc}>{entry.system_recorded_at_utc}</time>
+                  <Timestamp value={entry.system_recorded_at_utc} />
                 </li>
               ))}
             </ul>

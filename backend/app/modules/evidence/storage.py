@@ -1,6 +1,8 @@
 """Module-owned database schema and durable custody events."""
 
 import re
+from base64 import urlsafe_b64decode
+from binascii import Error as Base64Error
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +23,19 @@ from .audit import (
 from .metadata import LEGACY_FIELDS, seal_metadata
 
 RETENTION_ACTOR = "galini-retention"
+
+
+def check_vault_configuration() -> None:
+    settings = get_settings()
+    if settings.environment.lower() != "production":
+        return
+    key = settings.evidence_encryption_key.strip()
+    try:
+        valid = bool(re.fullmatch(r"[A-Za-z0-9_-]{43}=", key)) and len(urlsafe_b64decode(key)) == 32
+    except Base64Error:
+        valid = False
+    if not valid:
+        raise RuntimeError("Production requires an explicit Fernet evidence encryption key")
 
 
 class CustodyWriteLock(Base):

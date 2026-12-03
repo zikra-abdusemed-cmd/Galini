@@ -36,6 +36,7 @@ from .integrity import verify_bytes
 from .metadata import open_metadata, seal_metadata
 from .preservation import preserve_original
 from .report import render_report
+from .request_limits import EvidenceRequestRoute
 from .storage import (
     PendingFileDeletion,
     append_event,
@@ -57,7 +58,10 @@ def prevent_caching(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
 
 
-router = APIRouter(prefix="/evidence", tags=["evidence"], dependencies=[Depends(prevent_caching)])
+router = APIRouter(
+    prefix="/evidence", tags=["evidence"], dependencies=[Depends(prevent_caching)],
+    route_class=EvidenceRequestRoute,
+)
 
 MIME_BY_EXTENSION = {
     ".png": "image/png",
