@@ -118,6 +118,12 @@ def health():
     return {"data": {"status": "ok", "product": "Galini"}}
 
 
+@app.get("/", include_in_schema=False)
+def root_health():
+    # EthioDeploy's default health check requests GET /.
+    return health()
+
+
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(assistant_router, prefix="/api/v1")
 app.include_router(evidence_router, prefix="/api/v1")
