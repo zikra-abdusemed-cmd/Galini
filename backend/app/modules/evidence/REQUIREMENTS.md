@@ -1,0 +1,12 @@
+# Module B requirements checklist
+
+| Area | Status | Remaining work |
+| --- | --- | --- |
+| Evidence schema and categories | Implemented. Categories are set on creation. The Vault form captures incident descriptions, source URLs, references, dates and notes, and shows those values in record details. SQLite upgrade and persistence are tested. | Validate startup, upgrades and concurrency on a live PostgreSQL installation. |
+| Encryption and private storage | Tested locally. Fernet protects sensitive metadata and original files, and downloads verify the recorded digest. | HTTPS is deployment-dependent. Key rotation, backup protection, migration residue handling, ingress request limits and malware scanning need operating decisions. |
+| Custody | Durable per-owner events with serialized sequence allocation, authenticated actors and owner-only history and verification. Existing deployment history remains in the shared audit log. | Set custody retention and pagination policies and evaluate lock throughput. |
+| Checkpoints | Configuration-dependent. The operator command authenticates and advances an owner-specific checkpoint. Verification was exercised with fictional local data. | Configure independent permissions, monitoring, backups and checkpoint cadence. |
+| Authentication | Shared server-side route guard delegates to `/auth/me`. The Vault verifies ownership, rejects locked and expired sessions, checks CSRF on writes and requires recent password confirmation for sensitive operations. | Review shared guard, worker-local re-authentication and rate limiting, cookie renewal, and deployment HTTPS configuration. |
+| Export | Re-authenticated one or many record export as ZIP or standalone PDF. ZIP includes original bytes, JSON snapshots, a versioned manifest, selected custody events, and verification instructions. Corrupted originals block the export. | Define operational package limits and trusted distribution procedures. PDF text outside its built-in font is escaped. |
+| Retention and deletion | Implemented and tested. Encrypted preferences, dry-run-first local expiry command, audit events, and durable removal retry. | Scheduled expiry is configuration-dependent. Backup deletion and audit-event retention need team policy. |
+| Vault frontend | Selection and clearing, ZIP and PDF exports, original download, metadata details, custody history, retention, deletion, expandable hashes with clipboard copy, UTC timestamps and per-record verification feedback. | Full accessibility audit and browser coverage beyond the local demonstration. |

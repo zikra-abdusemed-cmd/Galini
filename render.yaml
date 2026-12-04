@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: galini-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: GALINI_ENV
+        value: production
+      - key: GALINI_DEMO_AUTH
+        value: "0"
+      - key: GALINI_ALLOWED_ORIGINS
+        value: https://galini.ethiodeploy.app,http://localhost:3000
+      - key: GALINI_CHAT_KEY
+        sync: false
+      - key: EVIDENCE_ENCRYPTION_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: EVIDENCE_STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_EVIDENCE_BUCKET
+        value: evidence-private
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: GALINI_IDLE_TIMEOUT_MINUTES
+        value: "30"
+      - key: GALINI_SESSION_HOURS
+        value: "12"

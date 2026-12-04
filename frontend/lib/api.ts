@@ -22,7 +22,7 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match.split("=").slice(1).join("=")) : null;
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   const method = (init.method || "GET").toUpperCase();
   if (!(init.body instanceof FormData) && !headers.has("Content-Type") && init.body) {
@@ -40,13 +40,18 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     credentials: "include",
   });
 
-  const json = await response.json().catch(() => null);
   if (!response.ok) {
+    const json = await response.json().catch(() => null);
     const error: ApiError = json?.error ?? {
       code: "REQUEST_FAILED",
       message: "Please try again.",
     };
     throw new ApiClientError(response.status, error);
   }
-  return json as T;
+  return response;
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await apiResponse(path, init);
+  return await response.json().catch(() => null) as T;
 }

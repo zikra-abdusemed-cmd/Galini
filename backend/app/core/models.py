@@ -4,40 +4,13 @@ from datetime import datetime
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
-from app.core.security import utcnow
+from app.core.auth import AuthSession, User
+from app.core.database import Base, utcnow
 
 
 def uuid_str() -> str:
     return str(uuid.uuid4())
 
-
-class User(Base):
-    __tablename__ = "users"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
-    email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
-    display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-
-    sessions: Mapped[list["AuthSession"]] = relationship(back_populates="user")
-
-
-class AuthSession(Base):
-    __tablename__ = "auth_sessions"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    csrf_token: Mapped[str] = mapped_column(String(64))
-    locked: Mapped[bool] = mapped_column(Boolean, default=False)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-
-    user: Mapped[User] = relationship(back_populates="sessions")
 
 
 class AuditLog(Base):
@@ -96,6 +69,7 @@ class EvidenceRecord(Base):
     sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     hash_algorithm: Mapped[str] = mapped_column(String(20), default="SHA-256")
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    encrypted_metadata: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -128,24 +102,3 @@ class ConsultationRequest(Base):
     consent_acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-
-class SafetyPlanDefinition(Base):
-    __tablename__ = "safety_plan_definitions"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    group_name: Mapped[str] = mapped_column(String(80))
-    title: Mapped[str] = mapped_column(String(160))
-    why_it_helps: Mapped[str] = mapped_column(Text)
-    caution: Mapped[str] = mapped_column(Text, default="")
-    related_route: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    sort_order: Mapped[int] = mapped_column(Integer, default=0)
-
-
-class SafetyPlanProgress(Base):
-    __tablename__ = "safety_plan_progress"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
-    item_id: Mapped[str] = mapped_column(ForeignKey("safety_plan_definitions.id"))
-    status: Mapped[str] = mapped_column(String(20), default="incomplete")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -1,79 +1,66 @@
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
-from sqlalchemy import select
+"""Module E: Personalized Digital Safety Plan, under /api/v1/safety-plan."""
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthContext, require_unlocked
-from app.core.database import get_db
-from app.core.models import SafetyPlanDefinition, SafetyPlanProgress
-from app.core.security import utcnow
+from app.core.auth import User, current_user, require_csrf_header
+from app.core.database import get_db, iso, utcnow
+from app.modules.safety_plan.content import GROUPS, ITEM_IDS, ITEMS
+from app.modules.safety_plan.models import SafetyPlanProgress
+from app.shared import audit
+from app.shared.errors import AppError
 
-router = APIRouter(prefix="/safety-plan", tags=["safety-plan"])
-ALLOWED_STATUS = {"complete", "incomplete", "not_applicable"}
+router = APIRouter(prefix="/api/v1/safety-plan", tags=["safety plan"], dependencies=[Depends(require_csrf_header)])
 
 
-class ProgressBody(BaseModel):
-    status: str = Field(pattern="^(complete|incomplete|not_applicable)$")
+class ItemPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["complete", "incomplete", "not_applicable"]
+
+
+def _plan(db: Session, user: User) -> dict:
+    marks = {r.item_id: r.status for r in db.scalars(select(SafetyPlanProgress).where(SafetyPlanProgress.user_id == user.id))}
+    groups = []
+    for g in GROUPS:
+        items = [{**{k: v for k, v in i.items() if k != "group"}, "status": marks.get(i["id"], "incomplete")} for i in ITEMS if i["group"] == g["id"]]
+        groups.append({"id": g["id"], "title": g["title"], "items": items})
+    applicable = sum(1 for i in ITEMS if marks.get(i["id"]) != "not_applicable")
+    done = sum(1 for i in ITEMS if marks.get(i["id"]) == "complete")
+    items = [item for group in groups for item in group["items"]]
+    return {"groups": groups, "items": items, "summary": {"applicable": applicable, "complete": done},
+            "status": "complete" if done > 0 else "in_progress"}
 
 
 @router.get("")
-def get_plan(ctx: AuthContext = Depends(require_unlocked), db: Session = Depends(get_db)):
-    definitions = db.scalars(select(SafetyPlanDefinition).order_by(SafetyPlanDefinition.sort_order)).all()
-    progress_rows = db.scalars(
-        select(SafetyPlanProgress).where(SafetyPlanProgress.user_id == ctx.user.id)
-    ).all()
-    progress_map = {row.item_id: row for row in progress_rows}
-    items = []
-    for definition in definitions:
-        progress = progress_map.get(definition.id)
-        items.append(
-            {
-                "id": definition.id,
-                "group_name": definition.group_name,
-                "title": definition.title,
-                "why_it_helps": definition.why_it_helps,
-                "caution": definition.caution,
-                "related_route": definition.related_route,
-                "status": progress.status if progress else "incomplete",
-            }
-        )
-    return {
-        "data": {
-            "items": items,
-            "note": "You do not have to complete every step. Some changes may be visible to someone who already has access to an account.",
-        }
-    }
+def get_plan(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return {"data": _plan(db, user)}
 
 
 @router.patch("/items/{item_id}")
-def update_item(
-    item_id: str,
-    body: ProgressBody,
-    ctx: AuthContext = Depends(require_unlocked),
-    db: Session = Depends(get_db),
-):
-    definition = db.get(SafetyPlanDefinition, item_id)
-    if not definition:
-        raise HTTPException(status_code=404, detail="NOT_FOUND")
-    row = db.scalar(
-        select(SafetyPlanProgress).where(
-            SafetyPlanProgress.user_id == ctx.user.id, SafetyPlanProgress.item_id == item_id
-        )
-    )
-    if row is None:
-        row = SafetyPlanProgress(user_id=ctx.user.id, item_id=item_id, status=body.status)
-        db.add(row)
+def patch_item(item_id: str, body: ItemPatch, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if item_id not in ITEM_IDS:
+        raise AppError(404, "NOT_FOUND", "Step not found.")
+    row = db.get(SafetyPlanProgress, (user.id, item_id))
+    if body.status == "incomplete":
+        if row:
+            db.delete(row)
+    elif row:
+        row.status, row.updated_at = body.status, utcnow()
     else:
-        row.status = body.status
-        row.updated_at = utcnow()
+        db.add(SafetyPlanProgress(user_id=user.id, item_id=item_id, status=body.status, updated_at=utcnow()))
     db.commit()
-    return {"data": {"id": item_id, "status": body.status}}
+    return {"data": _plan(db, user)}
 
 
 @router.delete("/progress")
-def reset_progress(ctx: AuthContext = Depends(require_unlocked), db: Session = Depends(get_db)):
-    rows = db.scalars(select(SafetyPlanProgress).where(SafetyPlanProgress.user_id == ctx.user.id)).all()
-    for row in rows:
-        db.delete(row)
+def reset_progress(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Survivor-controlled reset: removes every mark for this user."""
+    db.execute(delete(SafetyPlanProgress).where(SafetyPlanProgress.user_id == user.id))
+    audit.record(db, user.id, "safety_plan.reset")
     db.commit()
-    return {"data": {"reset": True}}
+    return {"data": _plan(db, user)}

@@ -1,86 +1,89 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+"""Module D: Emergency Privacy Mode API under /api/v1/privacy. Uses the shared session layer for locking."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthContext, get_auth_context, require_unlocked
-from app.core.config import get_settings
+from app.core.auth import Principal, current_user, principal_allow_locked, require_csrf_header, User
 from app.core.database import get_db
-from app.core.security import hash_pin, verify_password, verify_pin
-from app.shared.audit.logger import append_audit
+from app.modules.privacy_mode import schemas, service
+from app.shared import audit
+from app.shared.errors import AppError
 
-router = APIRouter(prefix="/privacy", tags=["privacy"])
-
-
-class PinBody(BaseModel):
-    pin: str = Field(min_length=4, max_length=12, pattern=r"^\d+$")
+router = APIRouter(prefix="/api/v1/privacy", tags=["privacy mode"], dependencies=[Depends(require_csrf_header)])
 
 
-class UnlockBody(BaseModel):
-    pin: str | None = None
-    password: str | None = None
+def ok(d) -> dict:
+    return {"data": d}
 
 
-@router.get("/status")
-def privacy_status(ctx: AuthContext = Depends(get_auth_context)):
-    settings = get_settings()
-    return {
-        "data": {
-            "locked": ctx.session.locked,
-            "has_pin": bool(ctx.user.pin_hash),
-            "idle_minutes": settings.session_idle_minutes,
-            "quick_exit_url": settings.quick_exit_url,
-            "limitations": [
-                "Quick exit opens a neutral destination. It does not delete browser history, downloads, DNS records, screenshots, or monitoring software.",
-                "Session lock hides Galini screens in this browser session until you unlock. It cannot detect every form of surveillance.",
-                "A browser app cannot control all operating-system privacy behavior.",
-            ],
-        }
-    }
+@router.get("/settings")
+def get_settings(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = service.get_or_create(db, user.id)
+    db.commit()
+    return ok(service.view(row))
 
 
 @router.post("/pin")
-def set_pin(
-    body: PinBody,
-    ctx: AuthContext = Depends(require_unlocked),
-    db: Session = Depends(get_db),
-):
-    ctx.user.pin_hash = hash_pin(body.pin)
-    db.add(ctx.user)
-    append_audit(db, event_type="privacy.pin_set", user_id=ctx.user.id, details={})
+@router.put("/pin")
+def set_pin(body: schemas.SetPin, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = service.get_or_create(db, user.id)
+    if row.pin_hash is not None:  # changing requires proving you know the current one
+        if not body.current_pin:
+            raise AppError(422, "CURRENT_PIN_REQUIRED", "Please enter your current PIN.")
+        service.verify_pin(db, user.id, body.current_pin, action="change")
+    service.set_pin(db, user.id, body.pin)
+    audit.record(db, user.id, "privacy.pin_set")
     db.commit()
-    return {"data": {"has_pin": True}}
+    return ok(service.view(row))
+
+
+@router.post("/pin/remove")
+def remove_pin(body: schemas.PinOnly, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    service.verify_pin(db, user.id, body.pin, action="remove")
+    row = service.get_or_create(db, user.id)
+    row.pin_hash = row.pin_salt = None
+    row.idle_lock_minutes = None  # idle lock is meaningless without a PIN
+    audit.record(db, user.id, "privacy.pin_removed")
+    db.commit()
+    return ok(service.view(row))
+
+
+@router.patch("/settings")
+def patch_settings(body: schemas.PatchSettings, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if body.idle_lock_minutes not in service.ALLOWED_IDLE:
+        raise AppError(422, "VALIDATION_ERROR", "Please review the submitted information.")
+    row = service.get_or_create(db, user.id)
+    if body.idle_lock_minutes is not None and row.pin_hash is None:
+        raise AppError(409, "PIN_NOT_SET", "Set a PIN before turning on automatic locking.")
+    row.idle_lock_minutes = body.idle_lock_minutes
+    db.commit()
+    return ok(service.view(row))
 
 
 @router.post("/lock")
-def lock_session(ctx: AuthContext = Depends(get_auth_context), db: Session = Depends(get_db)):
-    ctx.session.locked = True
-    db.add(ctx.session)
-    append_audit(db, event_type="privacy.locked", user_id=ctx.user.id, details={})
+async def lock(request: Request, p: Principal = Depends(principal_allow_locked), db: Session = Depends(get_db)):
+    """Lock THIS login session. Refused if no PIN exists, so nobody is locked out with no way back in."""
+    row = service.get_or_create(db, p.user.id)
+    if row.pin_hash is None:
+        raise AppError(409, "PIN_NOT_SET", "Set a PIN before locking Galini.")
+    if not p.session.locked:
+        p.session.locked = True
+        audit.record(db, p.user.id, "privacy.lock")
     db.commit()
-    return {"data": {"locked": True}}
+    from app.modules.chat.hub import Hub  # live updates stop for this session only
+
+    hub: Hub = request.app.state.hub
+    await hub.close_session(p.session.token_hash, 4423)
+    return ok({"locked": True})
 
 
 @router.post("/unlock")
-def unlock_session(
-    body: UnlockBody,
-    _request: Request,
-    ctx: AuthContext = Depends(get_auth_context),
-    db: Session = Depends(get_db),
-):
-    from app.modules.auth.router import rate_limit
-
-    rate_limit(f"unlock:{ctx.user.id}", limit=8, window_seconds=60)
-    ok = False
-    if body.pin and ctx.user.pin_hash:
-        ok = verify_pin(body.pin, ctx.user.pin_hash)
-    if not ok and body.password:
-        ok = verify_password(body.password, ctx.user.password_hash)
-    if not ok:
-        append_audit(db, event_type="privacy.unlock_failed", user_id=ctx.user.id, details={})
-        db.commit()
-        raise HTTPException(status_code=401, detail="UNLOCK_FAILED")
-    ctx.session.locked = False
-    db.add(ctx.session)
-    append_audit(db, event_type="privacy.unlocked", user_id=ctx.user.id, details={})
+async def unlock(body: schemas.PinOnly, request: Request, p: Principal = Depends(principal_allow_locked), db: Session = Depends(get_db)):
+    request.app.state.limiters["unlock"].check(p.session.token_hash)
+    await run_in_threadpool(service.verify_pin, db, p.user.id, body.pin, action="unlock")
+    p.session.locked = False
+    audit.record(db, p.user.id, "privacy.unlock")
     db.commit()
-    return {"data": {"locked": False}}
+    return ok({"locked": False})

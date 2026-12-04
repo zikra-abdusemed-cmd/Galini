@@ -1,23 +1,74 @@
-from collections.abc import Generator
+"""Database plumbing. The engine/session factory live on app.state so tests can build isolated apps."""
+from __future__ import annotations
 
-from sqlalchemy import create_engine
+from collections.abc import Iterator
+from datetime import datetime, timezone
+
+from fastapi import Request
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-
-from app.core.config import get_settings
 
 
 class Base(DeclarativeBase):
     pass
 
 
-settings = get_settings()
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+def utcnow() -> datetime:
+    """Naive UTC datetime (stored naive for SQLite/Postgres parity; always UTC)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def get_db() -> Generator[Session, None, None]:
-    db = SessionLocal()
+def iso(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def make_engine(url: str) -> Engine:
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False}, future=True)
+    return create_engine(url, pool_pre_ping=True, future=True)
+
+
+def make_session_factory(engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def migrate_legacy_schema(engine: Engine) -> None:
+    """Add columns introduced when the chat and vault auth models were unified.
+
+    Fresh databases are created from metadata; this small additive migration keeps local
+    demo databases and early deployments readable without destructive table changes.
+    """
+    inspector = inspect(engine)
+    additions = {
+        "users": {
+            "email": "VARCHAR(320)", "password_hash": "VARCHAR(255)", "display_name": "VARCHAR(80)",
+            "pin_hash": "VARCHAR(255)",
+        },
+        "auth_sessions": {
+            "id": "VARCHAR(40)", "csrf_token": "VARCHAR(64)", "last_seen_at": "DATETIME", "expires_at": "DATETIME",
+        },
+    }
+    with engine.begin() as connection:
+        for table, columns in additions.items():
+            if not inspector.has_table(table):
+                continue
+            existing = {column["name"] for column in inspector.get_columns(table)}
+            for name, sql_type in columns.items():
+                if name not in existing:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+
+
+def SessionLocal() -> Session:
+    """Compatibility factory for maintenance scripts; requests use app-scoped sessions."""
+    from app.core.config import load_settings
+    return make_session_factory(make_engine(load_settings().database_url))()
+
+
+def get_db(request: Request) -> Iterator[Session]:
+    db = request.app.state.session_factory()
     try:
         yield db
     finally:

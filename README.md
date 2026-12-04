@@ -48,9 +48,13 @@ python3.11 -m pytest -q
 # or: .venv311/bin/python -m pytest -q
 ```
 
+For the deadline demo, use the [Evidence Vault runbook](backend/app/modules/evidence/DEMO.md) to start both services on loopback with a fresh SQLite database, test ZIP and PDF export, and verify an audit checkpoint. The production frontend needs `API_PROXY_TARGET` at build and startup when the backend uses a non-default address.
+
 ## Environment
 
 See `.env.example`. Defaults work for a local demo (SQLite + generated encryption key under `backend/data/`).
+
+For a hosted hackathon deployment, see [DEPLOYMENT.md](DEPLOYMENT.md). Hosted evidence remains encrypted and private when `EVIDENCE_STORAGE_BACKEND=supabase` is configured.
 
 ## Safety notes for demos
 

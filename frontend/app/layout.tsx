@@ -1,27 +1,18 @@
-import type { Metadata } from "next";
-import { Lora, Nunito_Sans } from "next/font/google";
-import "@/styles/globals.css";
+import type { Metadata, Viewport } from "next";
+import { AuthProvider } from "@/lib/auth/AuthContext";
+import { LanguageProvider } from "@/lib/i18n";
+import "./globals.css";
 
-const display = Lora({
-  subsets: ["latin"],
-  variable: "--font-display",
-  style: ["normal", "italic"],
-});
-
-const sans = Nunito_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-export const metadata: Metadata = {
-  title: "Galini",
-  description: "Protect. Preserve. Respond. Privacy-first digital protection.",
-};
+// Neutral title on purpose: never put incident or conversation details in the tab title.
+export const metadata: Metadata = { title: "Galini", description: "Digital protection and support", robots: { index: false, follow: false } };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#FFFBFA" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${display.variable} ${sans.variable} font-sans antialiased`}>{children}</body>
+      <body className="font-sans">
+        <LanguageProvider><AuthProvider>{children}</AuthProvider></LanguageProvider>
+      </body>
     </html>
   );
 }
