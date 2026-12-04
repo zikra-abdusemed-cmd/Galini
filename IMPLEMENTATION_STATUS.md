@@ -182,6 +182,8 @@ The integrated vault includes:
 ### Critical: deploy the frontend
 
 - The frontend build and deployment configuration are ready.
+- Fixed the deployed-site localhost failure by making the chat/auth API client use same-origin `/api/v1/*` requests; Next.js proxies those requests to the live API.
+- Chat WebSocket fallback now derives its URL from the deployed frontend origin instead of defaulting to `localhost:8000` in the browser.
 - The active `frontend/next.config.mjs` now contains the API rewrite, `API_PROXY_TARGET` support, and security headers. The duplicate `next.config.ts` was removed so the deployed build cannot silently ignore the rewrite.
 - The existing public URL is an API service, not a complete frontend deployment.
 - No Vercel, Render, or EthioDeploy deployment token/account credentials are configured in the current environment, so the frontend cannot be published from this session.
@@ -231,7 +233,7 @@ Never commit any of these values.
 - Add email verification if real accounts are used outside the demo.
 - Add stronger login/register rate limiting backed by Redis or the database for multi-worker deployments.
 - Add session revocation for all active sessions after password changes.
-- Add secure password-reset workflows.
+- Added secure password-reset workflows from the deployment branch: generic recovery responses, hashed single-use expiring reset tokens, session revocation after reset, and optional SMTP delivery configuration.
 - Review cookie domain/path behavior once the final frontend host is known.
 
 ### Evidence hardening

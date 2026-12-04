@@ -11,12 +11,15 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 import hashlib
 import hmac
+import os
+import smtplib
 import secrets
+from email.message import EmailMessage
 from typing import NamedTuple
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, select
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, select, delete
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.core.config import get_settings
@@ -60,6 +63,15 @@ class AuthSession(Base):
     locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
 class Principal(NamedTuple):
     user: "User"
     session: AuthSession
@@ -67,7 +79,7 @@ class Principal(NamedTuple):
 
 def require_csrf_header(request: Request) -> None:
     """Require the session-bound CSRF token, while accepting the demo test marker."""
-    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login")):
+    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password")):
         return
     header = request.headers.get("x-galini-csrf") or request.headers.get("x-csrf-token")
     token = request.cookies.get("galini_csrf")
@@ -189,6 +201,55 @@ class LoginBody(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class ForgotPasswordBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=5, max_length=320)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if "@" not in value or value.startswith("@") or value.endswith("@"):
+            raise ValueError("A valid email address is required.")
+        return value
+
+
+class ResetPasswordBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=32, max_length=128)
+    password: str = Field(min_length=10, max_length=128)
+
+
+def _send_password_reset(email: str, token: str) -> None:
+    """Send via configured SMTP. Never log or expose the bearer token."""
+    host = os.environ.get("GALINI_SMTP_HOST", "").strip()
+    if not host:
+        return
+    from_addr = os.environ.get("GALINI_SMTP_FROM", "").strip()
+    frontend = os.environ.get("GALINI_PUBLIC_URL", "").strip().rstrip("/")
+    if not from_addr or not frontend:
+        return
+    port = int(os.environ.get("GALINI_SMTP_PORT", "587"))
+    msg = EmailMessage()
+    msg["Subject"] = "Reset your Galini password"
+    msg["From"] = from_addr
+    msg["To"] = email
+    msg.set_content(
+        "A password reset was requested for your Galini account. "
+        "If you requested this, open this link within 30 minutes:\n\n"
+        f"{frontend}/reset-password?token={token}\n\n"
+        "If you did not request this, you can ignore this message."
+    )
+    with smtplib.SMTP(host, port, timeout=10) as smtp:
+        if os.environ.get("GALINI_SMTP_STARTTLS", "1") == "1":
+            smtp.starttls()
+        username = os.environ.get("GALINI_SMTP_USER", "")
+        password = os.environ.get("GALINI_SMTP_PASSWORD", "")
+        if username:
+            smtp.login(username, password)
+        smtp.send_message(msg)
+
+
 def _set_session_cookies(response: Response, raw_token: str, csrf_token: str, settings) -> None:
     response.set_cookie(COOKIE_NAME, raw_token, httponly=True, secure=settings.cookie_secure,
                         samesite="lax", max_age=settings.absolute_session_hours * 3600, path="/")
@@ -238,6 +299,64 @@ def login(body: LoginBody, request: Request, response: Response, db: Session = D
     db.commit()
     _set_session_cookies(response, raw, session.csrf_token, get_settings())
     return {"data": _account_payload(user, session.csrf_token)}
+
+
+@router.post("/forgot-password")
+def forgot_password(body: ForgotPasswordBody, db: Session = Depends(get_db)):
+    # Uniform response for existing and unknown addresses prevents account enumeration.
+    user = db.scalar(select(User).where(User.email == body.email))
+    if user and not user.is_demo and user.password_hash:
+        now = utcnow()
+        recent = db.scalar(select(PasswordResetToken).where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.created_at > now - timedelta(minutes=2),
+        ))
+        if recent:
+            return {"data": {"message": "If an account exists for that email, password reset instructions will be sent."}}
+        db.execute(delete(PasswordResetToken).where(
+            (PasswordResetToken.user_id == user.id) | (PasswordResetToken.expires_at < now)
+        ))
+        raw = secrets.token_urlsafe(32)
+        db.add(PasswordResetToken(token_hash=hashlib.sha256(raw.encode()).hexdigest(),
+                                  user_id=user.id, expires_at=now + timedelta(minutes=30)))
+        db.commit()
+        try:
+            _send_password_reset(user.email, raw)
+        except Exception:
+            # Do not return a different response or leak SMTP details to the requester.
+            pass
+    return {"data": {"message": "If an account exists for that email, password reset instructions will be sent."}}
+
+
+@router.post("/reset-password")
+def reset_password(body: ResetPasswordBody, db: Session = Depends(get_db)):
+    token_hash = hashlib.sha256(body.token.encode()).hexdigest()
+    record = db.get(PasswordResetToken, token_hash)
+    now = utcnow()
+    if record is None or record.expires_at < now:
+        if record is not None:
+            db.delete(record)
+            db.commit()
+        raise AppError(400, "RESET_LINK_INVALID", "This password reset link is invalid or expired. Request a new one.")
+    user = db.get(User, record.user_id)
+    if user is None or user.is_demo:
+        db.delete(record)
+        db.commit()
+        raise AppError(400, "RESET_LINK_INVALID", "This password reset link is invalid or expired. Request a new one.")
+    # Conditional deletion makes the token single-use even for concurrent submissions.
+    consumed = db.execute(delete(PasswordResetToken).where(
+        PasswordResetToken.token_hash == token_hash,
+        PasswordResetToken.expires_at >= now,
+    ))
+    if consumed.rowcount != 1:
+        db.rollback()
+        raise AppError(400, "RESET_LINK_INVALID", "This password reset link is invalid or expired. Request a new one.")
+    user.password_hash = hash_password(body.password)
+    db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id))
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+    audit.record(db, user.id, "auth.password_reset")
+    db.commit()
+    return {"data": {"password_reset": True}}
 
 
 class ReauthBody(BaseModel):

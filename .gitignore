@@ -6,5 +6,7 @@
 __pycache__/
 .pytest_cache/
 .venv/
+.venv*/
+backend/.venv311/
 node_modules/
 .next/

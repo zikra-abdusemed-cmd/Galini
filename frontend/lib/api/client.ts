@@ -1,5 +1,5 @@
-// The one API client: cookies, CSRF header, and the shared error envelope.
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+// Keep browser requests same-origin. Next.js proxies /api/* to the backend,
+// which keeps auth cookies on the frontend origin in local and deployed setups.
 
 let lockListener: (() => void) | null = null;
 /** The auth provider registers here so ANY request answered with "locked" flips the app to the lock screen. */
@@ -19,7 +19,7 @@ export class ApiError extends Error {
 export async function api<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, opts?: { keepalive?: boolean }): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api/v1${path}`, {
+    res = await fetch(`/api/v1${path}`, {
       method,
       credentials: "include",
       cache: "no-store",
