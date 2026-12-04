@@ -29,6 +29,33 @@ class FakeTranslator:
         return f"[{target}] {text}"
 
 
+@pytest.fixture(autouse=True)
+def reset_legacy_global_app(tmp_path):
+    """Keep legacy tests that import app.main.app isolated from one another.
+
+    New tests should use the app fixture below. This compatibility reset prevents the
+    historical module-level SQLite app and upload directory from leaking state.
+    """
+    from app.core.database import Base
+    from app.main import app as global_app
+
+    engine = global_app.state.session_factory.kw["bind"]
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    from app.modules.evidence.storage import CustodyWriteLock
+    with global_app.state.session_factory() as db:
+        db.add(CustodyWriteLock(id=1))
+        db.commit()
+    upload_dir = global_app.state.settings.upload_dir
+    from pathlib import Path
+    directory = Path(upload_dir)
+    if directory.exists():
+        for item in directory.iterdir():
+            if item.is_file():
+                item.unlink()
+    yield
+
+
 @pytest.fixture()
 def translator():
     return FakeTranslator()

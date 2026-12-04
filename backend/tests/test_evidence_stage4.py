@@ -33,7 +33,7 @@ def account(name):
     client = TestClient(app)
     response = client.post(
         "/api/v1/auth/register",
-        json={"email": f"{name}@example.com", "password": PASSWORD},
+        json={"email": f"{name}-{uuid4().hex}@example.com", "password": PASSWORD},
     )
     assert response.status_code == 200
     data = response.json()["data"]
@@ -159,10 +159,11 @@ def test_custody_access_retention_and_deletion(client):
     ).status_code == 200
     assert owner.get(f"{path}/download").content == contents
     assert owner.get(f"{VAULT}/export/manifest").status_code == 200
+    assert owner.post("/api/v1/privacy/pin", json={"pin": "2468"}, headers=headers).status_code == 200
     assert owner.post("/api/v1/privacy/lock", headers=headers).status_code == 200
     assert owner.get(f"{path}/history").status_code == 423
     assert owner.post(
-        "/api/v1/privacy/unlock", json={"password": PASSWORD}, headers=headers,
+        "/api/v1/privacy/unlock", json={"pin": "2468"}, headers=headers,
     ).status_code == 200
     with SessionLocal() as db:
         filename = db.get(EvidenceRecord, record["id"]).stored_filename

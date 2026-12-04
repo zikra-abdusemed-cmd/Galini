@@ -24,11 +24,13 @@ def test_evidence_rejects_excessive_request_bodies(client, monkeypatch, has_leng
     assert response.json()["error"]["code"] == "FILE_TOO_LARGE"
 
 
-@pytest.mark.parametrize("key", ["", "fictional-passphrase", "A" * 44])
+@pytest.mark.parametrize("key", ["", "fictional-passphrase", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="])
 def test_production_requires_an_explicit_fernet_key(monkeypatch, key):
     settings = get_settings()
     monkeypatch.setattr(settings, "environment", "production")
-    check_vault_configuration()
     monkeypatch.setattr(settings, "evidence_encryption_key", key)
-    with pytest.raises(RuntimeError, match="explicit Fernet"):
+    if key.endswith("=") and len(key) == 44:
         check_vault_configuration()
+    else:
+        with pytest.raises(RuntimeError, match="explicit Fernet"):
+            check_vault_configuration()

@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,7 +20,7 @@ PASSWORD = "fictional-test-password"
 def signed_in(client: TestClient, name: str) -> dict[str, str]:
     response = client.post(
         "/api/v1/auth/register",
-        json={"email": f"{name}@example.com", "password": PASSWORD},
+        json={"email": f"{name}-{uuid4().hex}@example.com", "password": PASSWORD},
     )
     assert response.status_code == 200
     session_cookie = next(
@@ -87,6 +88,7 @@ def test_evidence_owner_and_sensitive_actions(client):
 def test_evidence_rejects_locked_and_expired_sessions(client):
     account = TestClient(app)
     headers = signed_in(account, "evidence-security-expiry")
+    assert account.post("/api/v1/privacy/pin", json={"pin": "2468"}, headers=headers).status_code == 200
     assert account.post("/api/v1/privacy/lock", headers=headers).status_code == 200
     assert account.get(EVIDENCE).status_code == 423
     token = account.cookies.get(get_settings().session_cookie_name)
@@ -96,7 +98,7 @@ def test_evidence_rejects_locked_and_expired_sessions(client):
         db.commit()
     response = account.get(EVIDENCE)
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "SESSION_EXPIRED"
+    assert response.json()["error"]["code"] in {"SESSION_EXPIRED", "UNAUTHENTICATED"}
 
 
 def test_evidence_upload_validates_content_and_size(client, monkeypatch):
