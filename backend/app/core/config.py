@@ -16,8 +16,10 @@ class Settings:
     allowed_origins: tuple[str, ...]
     idle_timeout_minutes: int
     absolute_session_hours: int
-    anthropic_api_key: str | None = None  # optional: enables AI translation in chat
+    anthropic_api_key: str | None = None  # optional Anthropic fallback for AI translation
+    gemini_api_key: str | None = None  # optional: enables Gemini translation in chat
     translate_model: str = "claude-haiku-5-5"
+    gemini_model: str = "gemini-2.0-flash"
 
     @property
     def is_production(self) -> bool:
@@ -75,5 +77,7 @@ def load_settings() -> Settings:
         idle_timeout_minutes=int(os.environ.get("GALINI_IDLE_TIMEOUT_MINUTES", "30")),
         absolute_session_hours=int(os.environ.get("GALINI_SESSION_HOURS", "12")),
         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY", "").strip() or None,
+        gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip() or None,
         translate_model=os.environ.get("GALINI_TRANSLATE_MODEL", "claude-haiku-5-5").strip(),
+        gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.0-flash").strip(),
     )
