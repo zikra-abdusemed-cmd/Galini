@@ -56,16 +56,57 @@ The backend creates the tables on startup. The first deployment starts with a ne
 
 ## 3. Deploy the frontend on Vercel
 
-1. Import the same repository into Vercel and set **Root Directory** to `frontend`.
-2. Add the environment variable `API_PROXY_TARGET` with the Render API URL, without a trailing slash, for Production and Preview.
-3. Deploy or redeploy after setting the variable. The app's existing Next.js rewrite forwards `/api/*` to the API.
+The frontend is a Next.js application in the `frontend` directory. The active configuration is `frontend/next.config.mjs`; it contains the `/api/*` rewrite and security headers. Do not add a second `next.config.*` file because duplicate configuration files can cause the rewrite to be ignored.
+
+### Vercel dashboard deployment
+
+1. Sign in to [Vercel](https://vercel.com) with GitHub.
+2. Select **Add New -> Project** and import `zikra-abdusemed-cmd/Galini`.
+3. Select the branch to deploy, normally `integration/all-branches` for the integrated MVP.
+4. Set these project options:
+   - **Framework Preset:** Next.js
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm run build`
+   - **Install Command:** `npm install`
+   - **Output Directory:** leave the default
+5. Add this environment variable for Production, Preview, and Development:
+
+   ```text
+   API_PROXY_TARGET=https://galini.ethiodeploy.app
+   ```
+
+6. Click **Deploy**. Vercel will install the frontend dependencies and build the Next.js application.
+
+### Vercel CLI alternative
+
+From the repository root, authenticate and deploy interactively:
+
+```powershell
+cd C:\Users\PC\Desktop\galini
+npx vercel login
+npx vercel --cwd frontend
+npx vercel --cwd frontend --prod
+```
+
+When prompted, link the project to the existing Vercel team/project or create a new project. Configure `API_PROXY_TARGET` in the Vercel dashboard; do not place API keys or backend service-role credentials in the frontend environment.
+
+### After Vercel creates a domain
+
+1. Copy the final Vercel origin, for example `https://galini-example.vercel.app`.
+2. Add that exact origin, without a trailing slash, to the API's `GALINI_ALLOWED_ORIGINS` environment variable.
+3. Restart/redeploy the API so the CORS configuration is loaded.
+4. Keep `API_PROXY_TARGET` pointed at the live API, not at the Vercel domain. The browser should call `/api/...` on the Vercel origin and Next.js should proxy those requests to EthioDeploy.
 
 ## 4. Confirm the deployment
 
-1. Open the Vercel URL and create a test account.
+1. Open the Vercel URL and create a fictional test account.
 2. Sign out and sign back in to confirm the database and cookies work.
-3. Upload a **fictional test file**, download it, and remove it. Do not upload real survivor information to this hackathon demo.
-4. Confirm the database and private bucket remain within their free quotas. Keep the Supabase project active during the judging period.
+3. Confirm `/api/v1/health` is reachable through the Vercel origin.
+4. Test the assistant, evidence upload/hash/verification, support directory, safety plan, chat, privacy PIN lock/unlock, and quick exit.
+5. Upload a **fictional test file**, download it, verify it, and remove it. Do not upload real survivor information or intimate content to this hackathon demo.
+6. Confirm the database and private bucket remain within their free quotas. Keep the Supabase project active during the judging period.
+
+The frontend is not considered deployed until the Vercel deployment URL is reachable and the API's `GALINI_ALLOWED_ORIGINS` contains that URL.
 
 ## Free-tier limits to plan around
 
