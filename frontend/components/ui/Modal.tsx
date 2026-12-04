@@ -1,82 +1,31 @@
 "use client";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useI18n } from "@/lib/i18n";
 
-import { Button } from "@/components/ui/Button";
-import { useEffect } from "react";
-
-export function Modal({
-  open,
-  title,
-  children,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  children: React.ReactNode;
-  onClose: () => void;
-}) {
+/** Native <dialog>: focus trapping, Escape-to-close and aria-modal come from the browser. */
+export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { t } = useI18n();
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#342b2d]/40 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-title"
-        className="w-full max-w-lg rounded-card bg-surface p-6 shadow-card"
-      >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id="modal-title" className="font-display text-2xl">
-            {title}
-          </h2>
-          <Button variant="quiet" onClick={onClose} aria-label="Close">
-            Close
-          </Button>
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      aria-labelledby="modal-title"
+      className="w-[min(32rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-0 text-ink shadow-soft"
+    >
+      {open && (
+        <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-6">
+          <button onClick={onClose} aria-label={t("common.dismiss")} className="float-right -mr-2 -mt-2 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-pink-50">✕</button>
+          <h2 id="modal-title" className="text-lg font-semibold">{title}</h2>
+          <div className="mt-3">{children}</div>
         </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export function ConfirmAction({
-  open,
-  title,
-  description,
-  confirmLabel,
-  onConfirm,
-  onClose,
-  danger = false,
-  children,
-}: {
-  open: boolean;
-  title: string;
-  description: string;
-  confirmLabel: string;
-  onConfirm: () => void;
-  onClose: () => void;
-  danger?: boolean;
-  children?: React.ReactNode;
-}) {
-  return (
-    <Modal open={open} title={title} onClose={onClose}>
-      <p className="mb-6 text-sm leading-6 text-muted">{description}</p>
-      {children}
-      <div className="flex justify-end gap-3">
-        <Button variant="quiet" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button variant={danger ? "danger" : "primary"} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
-      </div>
-    </Modal>
+      )}
+    </dialog>
   );
 }

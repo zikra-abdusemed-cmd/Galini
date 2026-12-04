@@ -1,0 +1,17 @@
+@import "../styles/tokens.css";
+@import "@fontsource/noto-sans-ethiopic/400.css";
+@import "@fontsource/noto-sans-ethiopic/600.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; }
+body { background: var(--color-background); color: var(--color-text); -webkit-font-smoothing: antialiased; }
+
+:focus-visible { outline: 2px solid var(--color-pink-600); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+dialog::backdrop { background: rgba(52, 43, 45, 0.4); }

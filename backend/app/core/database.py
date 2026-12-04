@@ -1,30 +1,42 @@
-from collections.abc import Generator
+"""Database plumbing. The engine/session factory live on app.state so tests can build isolated apps."""
+from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import datetime, timezone
+
+from fastapi import Request
 from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-
-from app.core.config import get_settings
 
 
 class Base(DeclarativeBase):
     pass
 
 
-settings = get_settings()
-database_url = settings.database_url
-# EthioDeploy's Postgres addon provides a postgresql:// URL. This project pins
-# psycopg 3, so select that SQLAlchemy driver explicitly when using Postgres.
-if database_url.startswith("postgres://"):
-    database_url = "postgresql+psycopg://" + database_url.removeprefix("postgres://")
-elif database_url.startswith("postgresql://"):
-    database_url = "postgresql+psycopg://" + database_url.removeprefix("postgresql://")
-connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
-engine = create_engine(database_url, connect_args=connect_args)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+def utcnow() -> datetime:
+    """Naive UTC datetime (stored naive for SQLite/Postgres parity; always UTC)."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def get_db() -> Generator[Session, None, None]:
-    db = SessionLocal()
+def iso(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def make_engine(url: str) -> Engine:
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False}, future=True)
+    return create_engine(url, pool_pre_ping=True, future=True)
+
+
+def make_session_factory(engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def get_db(request: Request) -> Iterator[Session]:
+    db = request.app.state.session_factory()
     try:
         yield db
     finally:

@@ -1,132 +1,106 @@
+"""Galini API (modular monolith). `create_app` builds an isolated app so tests can run in parallel."""
+from __future__ import annotations
+
+import asyncio
+import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
-from app.core.auth import AuthError
-from app.core.config import get_settings
-from app.core.database import Base, SessionLocal, engine
-from app.core import models as _models  # noqa: F401
-from app.modules.assistant.router import router as assistant_router
-from app.modules.auth.router import router as auth_router
-from app.modules.evidence.router import router as evidence_router
-from app.modules.evidence.storage import (
-    check_vault_configuration,
-    migrate_evidence,
-    retry_file_deletions,
-    upload_directory,
-)
+from app.core import auth
+from app.core.config import Settings, load_settings
+from app.core.database import Base, make_engine, make_session_factory
+from app.core.security import MessageCipher
+from app.modules.chat import models as _chat_models  # noqa: F401  (register tables)
+from app.modules.chat.hub import Hub
+from app.modules.chat.router import make_limiters
+from app.modules.chat.router import router as chat_router
+from app.modules.chat.router import ws_router as chat_ws_router
+from app.modules.chat.service import ChatService
+from app.modules.chat.translate import AnthropicTranslator, Translator
+from app.modules.chat.translation_router import router as translation_router
+from app.modules.safety_plan import models as _plan_models  # noqa: F401  (register tables)
+from app.modules.safety_plan.router import router as plan_router
+from app.modules.privacy_mode import models as _privacy_models  # noqa: F401  (register tables)
 from app.modules.privacy_mode.router import router as privacy_router
-from app.modules.safety_plan.router import router as safety_plan_router
-from app.modules.support.router import router as support_router
-from app.seed import seed_reference_data
-from app.shared.http import error_payload, request_id_for
-
-settings = get_settings()
+from app.shared import audit as _audit  # noqa: F401  (register tables)
+from app.shared.errors import register_error_handlers
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    check_vault_configuration()
-    upload_directory().mkdir(parents=True, exist_ok=True)
-    Base.metadata.create_all(bind=engine)
-    migrate_evidence(engine)
-    db = SessionLocal()
-    try:
-        retry_file_deletions(db)
-        seed_reference_data(db)
-    finally:
-        db.close()
-    yield
+def create_app(settings: Settings | None = None, translator: Translator | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    engine = make_engine(settings.database_url)
+    session_factory = make_session_factory(engine)
+    Base.metadata.create_all(engine)  # MVP only; use Alembic migrations before production
 
+    service = ChatService(MessageCipher(settings.chat_key))
 
-app = FastAPI(
-    title="Galini API",
-    version="0.1.0",
-    description="Privacy-first digital protection platform API. Not an emergency service.",
-    openapi_url="/api/v1/openapi.json",
-    docs_url="/api/v1/docs",
-    lifespan=lifespan,
-)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if settings.demo_auth:
+            db = session_factory()
+            try:
+                auth.seed_demo(db)
+            finally:
+                db.close()
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-CSRF-Token", "X-Request-Id"],
-)
+        async def purge_loop() -> None:
+            while True:
+                await asyncio.sleep(60)
+                db = session_factory()
+                try:
+                    await run_in_threadpool(service.purge_expired, db)
+                finally:
+                    db.close()
 
+        task = asyncio.create_task(purge_loop())
+        yield
+        task.cancel()
 
-@app.middleware("http")
-async def attach_request_id(request: Request, call_next):
-    request_id = request_id_for(request)
-    request.state.request_id = request_id
-    response = await call_next(request)
-    response.headers["X-Request-Id"] = request_id
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["X-Frame-Options"] = "DENY"
-    return response
-
-
-@app.exception_handler(AuthError)
-async def auth_error_handler(request: Request, exc: AuthError):
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=error_payload(exc.code, exc.message, request_id_for(request)),
+    app = FastAPI(title="Galini API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.session_factory = session_factory
+    app.state.chat_service = service
+    app.state.hub = Hub()
+    app.state.limiters = make_limiters()
+    # Translation is off unless an API key is configured (or a translator is injected, e.g. in tests).
+    app.state.translator = translator or (
+        AnthropicTranslator(settings.anthropic_api_key, settings.translate_model) if settings.anthropic_api_key else None
     )
 
-
-@app.exception_handler(HTTPException)
-async def http_error_handler(request: Request, exc: HTTPException):
-    mapping = {
-        401: ("UNAUTHENTICATED", "Please sign in to continue."),
-        403: ("FORBIDDEN", "You cannot take this action."),
-        404: ("NOT_FOUND", "That information is not available."),
-        409: ("CONFLICT", "Please review the submitted information."),
-        413: ("FILE_TOO_LARGE", "That file is larger than the allowed size."),
-        422: ("VALIDATION_ERROR", "Please review the submitted information."),
-        423: ("SESSION_LOCKED", "This session is locked."),
-        429: ("RATE_LIMITED", "Please wait a moment and try again."),
-    }
-    code, message = mapping.get(exc.status_code, ("REQUEST_FAILED", "Please try again."))
-    if isinstance(exc.detail, str) and exc.detail.isupper():
-        code = exc.detail
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=error_payload(code, message, request_id_for(request)),
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.allowed_origins),
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["content-type", "x-galini-csrf"],
     )
 
+    @app.middleware("http")
+    async def request_context(request: Request, call_next):
+        request.state.request_id = uuid.uuid4().hex[:12]
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"  # never cache private data
+        return response
 
-@app.exception_handler(RequestValidationError)
-async def validation_handler(request: Request, exc: RequestValidationError):
-    return JSONResponse(
-        status_code=422,
-        content=error_payload(
-            "VALIDATION_ERROR",
-            "Please review the submitted information.",
-            request_id_for(request),
-        ),
-    )
+    register_error_handlers(app)
+    app.include_router(auth.router)
+    app.include_router(privacy_router)
+    app.include_router(plan_router)
+    app.include_router(translation_router)
+    app.include_router(chat_router)
+    app.include_router(chat_ws_router)
+
+    @app.get("/healthz", include_in_schema=False)
+    def healthz() -> dict:
+        return {"status": "ok"}
+
+    return app
 
 
-@app.get("/api/v1/health")
-def health():
-    return {"data": {"status": "ok", "product": "Galini"}}
-
-
-@app.get("/", include_in_schema=False)
-def root_health():
-    # EthioDeploy's default health check requests GET /.
-    return health()
-
-
-app.include_router(auth_router, prefix="/api/v1")
-app.include_router(assistant_router, prefix="/api/v1")
-app.include_router(evidence_router, prefix="/api/v1")
-app.include_router(support_router, prefix="/api/v1")
-app.include_router(safety_plan_router, prefix="/api/v1")
-app.include_router(privacy_router, prefix="/api/v1")
+# Run with:  uvicorn app.main:create_app --factory --reload
