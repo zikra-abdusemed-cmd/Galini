@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { ConfirmAction } from "@/components/ui/Modal";
+import { ConfirmAction } from "@/components/shared/ConfirmAction";
 import { Alert, LoadingState, PageHeader, StatusBadge } from "@/components/ui/Feedback";
 import { api, ApiClientError } from "@/lib/api";
 import Link from "next/link";
@@ -121,17 +121,17 @@ export default function SafetyPlanPage() {
         ))}
       </div>
       <ConfirmAction
-        open={resetOpen}
-        title="Reset progress?"
-        description="All checklist marks for this account will return to incomplete."
-        confirmLabel="Reset"
-        danger
+        spec={resetOpen ? {
+          title: "Reset progress?",
+          body: "All checklist marks for this account will return to incomplete.",
+          confirmLabel: "Reset",
+          danger: true,
+          run: async () => {
+            await api("/api/v1/safety-plan/progress", { method: "DELETE" });
+            await load();
+          },
+        } : null}
         onClose={() => setResetOpen(false)}
-        onConfirm={async () => {
-          await api("/api/v1/safety-plan/progress", { method: "DELETE" });
-          setResetOpen(false);
-          await load();
-        }}
       />
     </div>
   );
