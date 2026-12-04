@@ -4,10 +4,11 @@ from __future__ import annotations
 import base64
 import os
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 
-@dataclass(frozen=True)
+@dataclass
 class Settings:
     env: str
     database_url: str
@@ -20,14 +21,37 @@ class Settings:
     gemini_api_key: str | None = None  # optional: enables Gemini translation in chat
     translate_model: str = "claude-haiku-5-5"
     gemini_model: str = "gemini-2.0-flash"
+    evidence_encryption_key: str = ""
+    evidence_storage_backend: str = "local"
+    environment: str | None = None
+    upload_dir: str = "./.galini_uploads"
+    max_upload_bytes: int = 15 * 1024 * 1024
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    supabase_evidence_bucket: str = "evidence-private"
 
     @property
     def is_production(self) -> bool:
         return self.env == "production"
 
+    cookie_secure: bool = False
+
+
     @property
-    def cookie_secure(self) -> bool:
-        return self.is_production
+    def session_idle_minutes(self) -> int:
+        return self.idle_timeout_minutes
+
+    @property
+    def session_cookie_name(self) -> str:
+        return "galini_session"
+
+    @property
+    def csrf_cookie_name(self) -> str:
+        return "galini_csrf"
+
+    @property
+    def cookie_samesite(self) -> str:
+        return "lax"
 
 
 def _decode_key(raw: str) -> bytes:
@@ -68,9 +92,14 @@ def load_settings() -> Settings:
         for o in os.environ.get("GALINI_ALLOWED_ORIGINS", "http://localhost:3000").split(",")
         if o.strip()
     )
+    database_url = os.environ.get("DATABASE_URL", "sqlite:///./galini_dev.db").strip()
+    if database_url.startswith("postgres://"):
+        database_url = "postgresql+psycopg://" + database_url.removeprefix("postgres://")
+    elif database_url.startswith("postgresql://"):
+        database_url = "postgresql+psycopg://" + database_url.removeprefix("postgresql://")
     return Settings(
         env=env,
-        database_url=os.environ.get("DATABASE_URL", "sqlite:///./galini_dev.db"),
+        database_url=database_url,
         chat_key=_load_chat_key(env),
         demo_auth=demo_auth,
         allowed_origins=origins,
@@ -80,4 +109,19 @@ def load_settings() -> Settings:
         gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip() or None,
         translate_model=os.environ.get("GALINI_TRANSLATE_MODEL", "claude-haiku-5-5").strip(),
         gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.0-flash").strip(),
+        evidence_encryption_key=os.environ.get("EVIDENCE_ENCRYPTION_KEY", "").strip(),
+        environment=env,
+        cookie_secure=env == "production",
+        evidence_storage_backend=os.environ.get("EVIDENCE_STORAGE_BACKEND", "local").strip().lower(),
+        upload_dir=os.environ.get("GALINI_UPLOAD_DIR", ".galini_uploads").strip(),
+        max_upload_bytes=int(os.environ.get("GALINI_MAX_UPLOAD_BYTES", str(15 * 1024 * 1024))),
+        supabase_url=os.environ.get("SUPABASE_URL", "").strip(),
+        supabase_service_role_key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
+        supabase_evidence_bucket=os.environ.get("SUPABASE_EVIDENCE_BUCKET", "evidence-private").strip(),
     )
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Compatibility accessor for maintenance/evidence modules."""
+    return load_settings()

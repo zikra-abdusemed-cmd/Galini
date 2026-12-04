@@ -11,9 +11,11 @@ import { useIdleLock } from "@/features/privacy-mode/useIdleLock";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useI18n, type Key } from "@/lib/i18n";
 
-// Only modules that exist today. No decorative links to unbuilt features.
 const NAV: { href: string; label: Key }[] = [
-  { href: "/support/chat", label: "nav.support" },
+  { href: "/home", label: "nav.home" },
+  { href: "/assistant", label: "nav.guidance" },
+  { href: "/evidence", label: "nav.evidence" },
+  { href: "/support", label: "nav.support" },
   { href: "/safety-plan", label: "nav.safetyPlan" },
   { href: "/privacy", label: "nav.privacy" },
 ];

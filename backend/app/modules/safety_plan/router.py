@@ -31,7 +31,9 @@ def _plan(db: Session, user: User) -> dict:
         groups.append({"id": g["id"], "title": g["title"], "items": items})
     applicable = sum(1 for i in ITEMS if marks.get(i["id"]) != "not_applicable")
     done = sum(1 for i in ITEMS if marks.get(i["id"]) == "complete")
-    return {"groups": groups, "summary": {"applicable": applicable, "complete": done}}
+    items = [item for group in groups for item in group["items"]]
+    return {"groups": groups, "items": items, "summary": {"applicable": applicable, "complete": done},
+            "status": "complete" if done > 0 else "in_progress"}
 
 
 @router.get("")

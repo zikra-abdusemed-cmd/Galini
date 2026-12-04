@@ -56,6 +56,22 @@ def record(db: Session, actor_id: str | None, action: str, target: str | None = 
     db.flush()
 
 
+def append_audit(
+    db: Session,
+    *,
+    event_type: str,
+    user_id: str | None = None,
+    resource_type: str | None = None,
+    resource_id: str | None = None,
+    details: dict | None = None,
+) -> AuditEvent:
+    meta = dict(details or {})
+    if resource_type:
+        meta["resource_type"] = resource_type
+    record(db, user_id, event_type, resource_id, meta)
+    return db.scalars(select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(1)).first()
+
+
 def verify_chain(db: Session) -> int | None:
     """Return None if the chain is intact, else the seq of the first inconsistent event."""
     prev = GENESIS

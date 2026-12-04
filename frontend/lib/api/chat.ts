@@ -7,6 +7,8 @@ export const authApi = {
   me: () => api<Me>("GET", "/auth/me"),
   personas: () => api<Me[]>("GET", "/auth/demo/personas"),
   login: (persona_id: string) => api<Me>("POST", "/auth/demo/login", { persona_id }),
+  passwordLogin: (email: string, password: string) => api<Me>("POST", "/auth/login", { email, password }),
+  register: (email: string, password: string, display_name?: string) => api<Me>("POST", "/auth/register", { email, password, display_name }),
   logout: () => api<{ signed_out: boolean }>("POST", "/auth/logout"),
 };
 

@@ -16,6 +16,9 @@ export const am: Dict = {
   "common.unverified": "ያልተረጋገጠ",
 
   "nav.label": "ዋና ማውጫ",
+  "nav.home": "መነሻ",
+  "nav.guidance": "መመሪያ",
+  "nav.evidence": "የማስረጃ ማከማቻ",
   "nav.support": "ድጋፍ ያግኙ",
   "nav.safetyPlan": "የደህንነት እቅድ",
   "nav.privacy": "ግላዊነትና ደህንነት",

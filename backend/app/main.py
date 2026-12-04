@@ -11,7 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core import auth
 from app.core.config import Settings, load_settings
-from app.core.database import Base, make_engine, make_session_factory
+from app.core.database import Base, make_engine, make_session_factory, migrate_legacy_schema
+from app.core import models as _core_models  # noqa: F401 (register shared tables)
 from app.core.security import MessageCipher
 from app.modules.chat import models as _chat_models  # noqa: F401  (register tables)
 from app.modules.chat.hub import Hub
@@ -21,6 +22,10 @@ from app.modules.chat.router import ws_router as chat_ws_router
 from app.modules.chat.service import ChatService
 from app.modules.chat.translate import AnthropicTranslator, GeminiTranslator, Translator
 from app.modules.chat.translation_router import router as translation_router
+from app.modules.assistant.router import router as assistant_router
+from app.modules.evidence.router import router as evidence_router
+from app.modules.evidence.storage import CustodyWriteLock, check_vault_configuration, migrate_evidence, upload_directory
+from app.modules.support.router import router as support_router
 from app.modules.safety_plan import models as _plan_models  # noqa: F401  (register tables)
 from app.modules.safety_plan.router import router as plan_router
 from app.modules.privacy_mode import models as _privacy_models  # noqa: F401  (register tables)
@@ -33,18 +38,25 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     settings = settings or load_settings()
     engine = make_engine(settings.database_url)
     session_factory = make_session_factory(engine)
+    migrate_legacy_schema(engine)
     Base.metadata.create_all(engine)  # MVP only; use Alembic migrations before production
 
     service = ChatService(MessageCipher(settings.chat_key))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if settings.demo_auth:
-            db = session_factory()
-            try:
+        check_vault_configuration()
+        upload_directory().mkdir(parents=True, exist_ok=True)
+        migrate_evidence(engine)
+        db = session_factory()
+        try:
+            if db.get(CustodyWriteLock, 1) is None:
+                db.add(CustodyWriteLock(id=1))
+                db.commit()
+            if settings.demo_auth:
                 auth.seed_demo(db)
-            finally:
-                db.close()
+        finally:
+            db.close()
 
         async def purge_loop() -> None:
             while True:
@@ -92,11 +104,18 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
 
     register_error_handlers(app)
     app.include_router(auth.router)
+    app.include_router(assistant_router, prefix="/api/v1")
+    app.include_router(evidence_router, prefix="/api/v1")
+    app.include_router(support_router, prefix="/api/v1")
     app.include_router(privacy_router)
     app.include_router(plan_router)
     app.include_router(translation_router)
     app.include_router(chat_router)
     app.include_router(chat_ws_router)
+
+    @app.get("/api/v1/health")
+    def health() -> dict:
+        return {"data": {"status": "ok", "product": "Galini"}}
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict:
@@ -105,4 +124,7 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     return app
 
 
-# Run with:  uvicorn app.main:create_app --factory --reload
+# Render and simple deployments use the module-level application; tests may use create_app().
+app = create_app()
+
+# Run with:  uvicorn app.main:app --reload

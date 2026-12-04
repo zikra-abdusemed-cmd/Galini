@@ -14,6 +14,9 @@ export const en = {
   "common.unverified": "Unverified",
 
   "nav.label": "Main navigation",
+  "nav.home": "Home",
+  "nav.guidance": "Guidance",
+  "nav.evidence": "Evidence Vault",
   "nav.support": "Find Support",
   "nav.safetyPlan": "Safety Plan",
   "nav.privacy": "Privacy & Security",

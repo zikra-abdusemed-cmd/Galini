@@ -1,2 +1,2 @@
 import { redirect } from "next/navigation";
-export default function Home() { redirect("/support/chat"); }
+export default function Home() { redirect("/home"); }

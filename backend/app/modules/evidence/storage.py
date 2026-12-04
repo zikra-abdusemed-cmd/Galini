@@ -14,7 +14,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from app.core.config import get_settings
 from app.core.database import Base
 from app.core.models import EvidenceRecord
-from app.shared.audit.logger import append_audit
+from app.shared.audit import append_audit
 
 from .audit import (
     GENESIS_HASH,
@@ -29,7 +29,7 @@ RETENTION_ACTOR = "galini-retention"
 
 def check_vault_configuration() -> None:
     settings = get_settings()
-    if settings.environment.lower() != "production":
+    if (settings.environment or settings.env).lower() != "production":
         return
     key = settings.evidence_encryption_key.strip()
     try:

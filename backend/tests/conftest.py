@@ -49,6 +49,12 @@ def app(tmp_path, translator):
 
 
 @pytest.fixture()
+def client(app):
+    with TestClient(app, base_url="http://testserver", headers={"origin": ORIGIN}) as c:
+        yield c
+
+
+@pytest.fixture()
 def make_client(app):
     """Factory: make_client('usr_demo_lawyer') -> signed-in TestClient with its own cookie jar."""
     clients: list[TestClient] = []

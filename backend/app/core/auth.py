@@ -9,15 +9,19 @@ Sessions are server-side; the cookie holds a random token, only its SHA-256 is s
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import hashlib
+import hmac
+import secrets
 from typing import NamedTuple
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from app.core.config import get_settings
 from app.core.database import Base, get_db, iso, utcnow
-from app.core.security import hash_token, new_id
+from app.core.security import hash_password, hash_token, new_id, new_token, session_expiry, verify_password
 from app.shared import audit
 from app.shared.errors import AppError
 
@@ -29,12 +33,16 @@ PRO_ROLES = {"lawyer", "counselor", "therapist"}
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[str] = mapped_column(String(40), primary_key=True)
-    role: Mapped[str] = mapped_column(String(16), nullable=False)  # survivor | lawyer | counselor | therapist
-    alias: Mapped[str] = mapped_column(String(80), nullable=False)  # display alias; NOT a legal name
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("usr"))
+    role: Mapped[str] = mapped_column(String(16), nullable=False, default="survivor")
+    alias: Mapped[str] = mapped_column(String(80), nullable=False, default="Galini user")
     verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    languages: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    languages: Mapped[str] = mapped_column(String(80), default="English, Amharic", nullable=False)
+    email: Mapped[str | None] = mapped_column(String(320), unique=True, index=True, nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
 
@@ -42,11 +50,13 @@ class AuthSession(Base):
     __tablename__ = "auth_sessions"
 
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(40), unique=True, index=True, default=lambda: new_id("ses"))
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
+    csrf_token: Mapped[str] = mapped_column(String(64), default=lambda: secrets.token_urlsafe(32), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
-    # Module D (Privacy Mode): a locked session is still signed in but every private API returns 423
-    # until the PIN is entered. Enforced here, in the shared layer, not just hidden in the UI.
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
@@ -56,10 +66,24 @@ class Principal(NamedTuple):
 
 
 def require_csrf_header(request: Request) -> None:
-    """State-changing requests must carry a custom header. Cross-site pages cannot set it without
-    a CORS preflight, which our narrow CORS policy refuses. Complements SameSite=Lax cookies."""
-    if request.method not in SAFE_METHODS and request.headers.get("x-galini-csrf") != "1":
-        raise AppError(403, "CSRF_CHECK_FAILED", "This request could not be verified.")
+    """Require the session-bound CSRF token, while accepting the demo test marker."""
+    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login")):
+        return
+    header = request.headers.get("x-galini-csrf") or request.headers.get("x-csrf-token")
+    token = request.cookies.get("galini_csrf")
+    session_token = request.cookies.get(COOKIE_NAME)
+    if not session_token:
+        return
+    valid_session_token = False
+    if session_token and token:
+        db = request.app.state.session_factory()
+        try:
+            session = db.get(AuthSession, hash_token(session_token))
+            valid_session_token = bool(session and hmac.compare_digest(token, session.csrf_token))
+        finally:
+            db.close()
+    if header != "1" and not (header and valid_session_token and hmac.compare_digest(header, token or "")):
+        raise AppError(403, "CSRF_REJECTED", "This request could not be verified.")
 
 
 def _resolve(db: Session, settings, token: str | None) -> Principal | None:
@@ -70,7 +94,8 @@ def _resolve(db: Session, settings, token: str | None) -> Principal | None:
         return None
     now = utcnow()
     expired = (
-        now - row.last_seen > timedelta(minutes=settings.idle_timeout_minutes)
+        (row.expires_at is not None and row.expires_at < now)
+        or now - row.last_seen > timedelta(minutes=settings.idle_timeout_minutes)
         or now - row.created_at > timedelta(hours=settings.absolute_session_hours)
     )
     if expired:
@@ -78,6 +103,8 @@ def _resolve(db: Session, settings, token: str | None) -> Principal | None:
         db.commit()
         return None
     row.last_seen = now
+    row.last_seen_at = now
+    row.expires_at = session_expiry()
     db.commit()
     user = db.get(User, row.user_id)
     return Principal(user, row) if user else None
@@ -112,14 +139,129 @@ def current_user(p: Principal = Depends(principal_allow_locked)) -> User:
     return p.user
 
 
+AuthContext = Principal
+get_auth_context = principal_allow_locked
+
+
+def require_unlocked(ctx: Principal = Depends(principal_allow_locked)) -> Principal:
+    if ctx.session.locked:
+        raise AppError(423, "SESSION_LOCKED", "This session is locked.")
+    return ctx
+
+
+_reauth_at: dict[str, float] = {}
+
+
+def mark_reauthenticated(session_id: str) -> None:
+    _reauth_at[session_id] = utcnow().timestamp()
+
+
+def require_recent_reauth(ctx: Principal = Depends(require_unlocked)) -> Principal:
+    stamp = _reauth_at.get(ctx.session.id)
+    if stamp is None or utcnow().timestamp() - stamp > 300:
+        raise AppError(403, "REAUTH_REQUIRED", "Please sign in again before this sensitive action.")
+    return ctx
+
+
+# ---------------------------------------------------------------- shared authentication routes
+
+router = APIRouter(prefix="/api/v1/auth", tags=["auth"], dependencies=[Depends(require_csrf_header)])
+
+
+class RegisterBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=5, max_length=320)
+    password: str = Field(min_length=10, max_length=128)
+    display_name: str | None = Field(default=None, max_length=80)
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if "@" not in value or value.startswith("@") or value.endswith("@"):
+            raise ValueError("A valid email address is required.")
+        return value
+
+
+class LoginBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=5, max_length=320)
+    password: str = Field(min_length=1, max_length=128)
+
+
+def _set_session_cookies(response: Response, raw_token: str, csrf_token: str, settings) -> None:
+    response.set_cookie(COOKIE_NAME, raw_token, httponly=True, secure=settings.cookie_secure,
+                        samesite="lax", max_age=settings.absolute_session_hours * 3600, path="/")
+    response.set_cookie("galini_csrf", csrf_token, httponly=False, secure=settings.cookie_secure,
+                        samesite="lax", max_age=settings.absolute_session_hours * 3600, path="/")
+
+
+def _start_session(db: Session, user: User) -> tuple[str, AuthSession]:
+    raw = secrets.token_urlsafe(32)
+    session = AuthSession(token_hash=hash_token(raw), user_id=user.id, csrf_token=secrets.token_urlsafe(32),
+                          expires_at=session_expiry())
+    db.add(session)
+    return raw, session
+
+
+def _account_payload(user: User, csrf_token: str | None = None) -> dict:
+    return {"id": user.id, "email": user.email, "display_name": user.display_name or user.alias,
+            "alias": user.alias, "role": user.role, "verified": user.verified, "is_demo": user.is_demo,
+            "csrf_token": csrf_token}
+
+
+@router.post("/register")
+def register(body: RegisterBody, request: Request, response: Response, db: Session = Depends(get_db)):
+    existing = db.scalar(select(User).where(User.email == body.email))
+    if existing:
+        raise AppError(409, "EMAIL_IN_USE", "An account with that email already exists.")
+    user = User(email=body.email, password_hash=hash_password(body.password), display_name=body.display_name,
+                alias=body.display_name or "Galini user", role="survivor", is_demo=False)
+    db.add(user)
+    db.flush()
+    raw, session = _start_session(db, user)
+    audit.record(db, user.id, "auth.register")
+    db.commit()
+    _set_session_cookies(response, raw, session.csrf_token, get_settings())
+    return {"data": _account_payload(user, session.csrf_token)}
+
+
+@router.post("/login")
+def login(body: LoginBody, request: Request, response: Response, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
+    if user is None or not verify_password(body.password, user.password_hash):
+        audit.record(db, None, "auth.login_failed", meta={"email_present": bool(user)})
+        db.commit()
+        raise AppError(401, "INVALID_CREDENTIALS", "The email or password is not correct.")
+    raw, session = _start_session(db, user)
+    audit.record(db, user.id, "auth.login")
+    db.commit()
+    _set_session_cookies(response, raw, session.csrf_token, get_settings())
+    return {"data": _account_payload(user, session.csrf_token)}
+
+
+class ReauthBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    password: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/reauthenticate")
+def reauthenticate(body: ReauthBody, ctx: Principal = Depends(require_unlocked), db: Session = Depends(get_db)):
+    if not verify_password(body.password, ctx.user.password_hash):
+        audit.record(db, ctx.user.id, "auth.reauth_failed")
+        db.commit()
+        raise AppError(401, "INVALID_CREDENTIALS", "The password is not correct.")
+    mark_reauthenticated(ctx.session.id)
+    audit.record(db, ctx.user.id, "auth.reauthenticated")
+    db.commit()
+    return {"data": {"reauthenticated": True, "window_minutes": 5}}
+
+
 # ---------------------------------------------------------------- demo auth routes
 
 class _LoginBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     persona_id: str = Field(min_length=1, max_length=40)
-
-
-router = APIRouter(prefix="/api/v1/auth", tags=["auth (demo stand-in)"], dependencies=[Depends(require_csrf_header)])
 
 
 def _require_demo(request: Request) -> None:
@@ -151,11 +293,10 @@ def demo_login(body: _LoginBody, request: Request, response: Response, db: Sessi
     audit.record(db, user.id, "auth.login")
     db.commit()
     s = request.app.state.settings
-    response.set_cookie(
-        COOKIE_NAME, token, httponly=True, secure=s.cookie_secure, samesite="lax",
-        max_age=s.absolute_session_hours * 3600, path="/",
-    )
-    return {"data": _public(user)}
+    session = db.get(AuthSession, hash_token(token))
+    csrf = session.csrf_token if session else secrets.token_urlsafe(32)
+    _set_session_cookies(response, token, csrf, s)
+    return {"data": {**_public(user), "csrf_token": csrf}}
 
 
 @router.post("/logout")
@@ -168,12 +309,13 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
             db.delete(row)
             db.commit()
     response.delete_cookie(COOKIE_NAME, path="/")
+    response.delete_cookie("galini_csrf", path="/")
     return {"data": {"signed_out": True}}
 
 
 @router.get("/me")
 def me(p: Principal = Depends(principal_allow_locked)) -> dict:
-    return {"data": {**_public(p.user), "locked": p.session.locked}}
+    return {"data": {**_public(p.user), **_account_payload(p.user, p.session.csrf_token), "locked": p.session.locked}}
 
 
 # ---------------------------------------------------------------- demo seed (visibly labelled)
@@ -189,8 +331,20 @@ DEMO_USERS = [
 
 
 def seed_demo(db: Session) -> None:
-    if db.scalar(select(User.id).limit(1)) is not None:
-        return
-    for uid, role, alias, verified, langs in DEMO_USERS:
-        db.add(User(id=uid, role=role, alias=alias, verified=verified, is_demo=True, languages=langs))
+    if db.scalar(select(User.id).limit(1)) is None:
+        for uid, role, alias, verified, langs in DEMO_USERS:
+            db.add(User(id=uid, role=role, alias=alias, verified=verified, is_demo=True, languages=langs, email=None))
+    from app.core.models import Provider
+    if db.scalar(select(Provider.id).limit(1)) is None:
+        providers = [
+            Provider(id="provider_demo_legal", name="Demo Legal Support Listing", service_type="legal",
+                     description="Demonstration-only legal information listing.", service_area="Ethiopia (demo)",
+                     languages="English, Amharic", contact_method="Demo request form", availability="Demo availability",
+                     accessibility="Ask about accessibility", verified=False, demonstration=True),
+            Provider(id="provider_demo_counseling", name="Demo Counseling Support Listing", service_type="counseling",
+                     description="Demonstration-only psychosocial support listing.", service_area="Ethiopia (demo)",
+                     languages="English, Amharic", contact_method="Demo request form", availability="Demo availability",
+                     accessibility="Ask about accessibility", verified=False, demonstration=True),
+        ]
+        db.add_all(providers)
     db.commit()

@@ -3,12 +3,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthContext, require_unlocked
+from app.core.auth import AuthContext, require_csrf_header, require_unlocked
 from app.core.database import get_db
 from app.core.models import ConsultationRequest, Provider
-from app.shared.audit.logger import append_audit
+from app.shared.audit import append_audit
 
-router = APIRouter(tags=["support"])
+router = APIRouter(tags=["support"], dependencies=[Depends(require_csrf_header)])
 
 
 def _serialize_provider(row: Provider) -> dict:

@@ -26,6 +26,18 @@ Supabase Free currently includes 500 MB database space and 1 GB object storage, 
 
 ## 2. Deploy the API on Render
 
+The active application uses the shared Galini session/auth system and expects these canonical variables. Do not use the legacy `ENVIRONMENT`, `SECRET_KEY`, or `SESSION_IDLE_MINUTES` names from older branches:
+
+- `GALINI_ENV=production`
+- `GALINI_DEMO_AUTH=0`
+- `GALINI_CHAT_KEY`: a base64url encoding of exactly 32 random bytes
+- `EVIDENCE_ENCRYPTION_KEY`: a Fernet key
+- `DATABASE_URL`: a PostgreSQL URL; `postgres://` and `postgresql://` are normalized automatically
+- `GEMINI_API_KEY`: optional; enables opt-in Amharic/English translation
+- `GALINI_ALLOWED_ORIGINS`: the exact deployed frontend origin(s)
+
+Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotating either key without a migration makes existing encrypted data unreadable.
+
 1. Push this repository to a Git provider and create a Render Blueprint from it. Render reads `render.yaml` and sets up the API service.
 2. In the `galini-api` service environment, set the prompted values:
    - `DATABASE_URL`: the Supabase session-pooler URL, with the password URL-encoded.

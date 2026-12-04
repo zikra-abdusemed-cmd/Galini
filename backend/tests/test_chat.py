@@ -176,7 +176,7 @@ def test_unauthenticated_is_401(make_client):
 
 def test_csrf_header_required_on_state_change(survivor):
     r = survivor.post(f"{B}/conversations", json={"professional_id": "usr_demo_lawyer", "consent": True})
-    assert r.status_code == 403 and r.json()["error"]["code"] == "CSRF_CHECK_FAILED"
+    assert r.status_code == 403 and r.json()["error"]["code"] == "CSRF_REJECTED"
 
 
 def test_errors_do_not_echo_input(survivor, active_conv):

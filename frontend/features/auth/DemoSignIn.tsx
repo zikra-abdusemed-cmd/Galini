@@ -14,7 +14,22 @@ export function DemoSignIn() {
   const { signedIn } = useAuth();
   const [personas, setPersonas] = useState<Me[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
   useEffect(() => { authApi.personas().then(setPersonas).catch((e) => setErr(errorText(e, t))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function submitAccount(event: React.FormEvent) {
+    event.preventDefault();
+    setErr(null);
+    try {
+      const account = mode === "login"
+        ? await authApi.passwordLogin(email, password)
+        : await authApi.register(email, password, displayName || undefined);
+      signedIn(account);
+    } catch (e) { setErr(errorText(e, t)); }
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-10">
@@ -23,6 +38,14 @@ export function DemoSignIn() {
       <p className="mt-1 text-muted">{t("app.tagline")}</p>
       <div className="mt-6"><InlineNotice tone="warning">{t("signin.demoNotice")}</InlineNotice></div>
       {err && <p role="alert" className="mt-4 text-sm text-danger">{err}</p>}
+      <form onSubmit={submitAccount} className="mt-5 grid gap-3 rounded-card border border-line bg-surface p-4">
+        <h2 className="font-medium">{mode === "login" ? "Sign in to your account" : "Create a private account"}</h2>
+        {mode === "register" && <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Display name (optional)" maxLength={80} className="rounded-xl border border-line p-3" />}
+        <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" className="rounded-xl border border-line p-3" />
+        <input required type="password" minLength={mode === "register" ? 10 : 1} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={mode === "register" ? "Password (at least 10 characters)" : "Password"} className="rounded-xl border border-line p-3" />
+        <button className="min-h-11 rounded-xl bg-pink-600 px-4 font-medium text-white" type="submit">{mode === "login" ? "Sign in" : "Create account"}</button>
+        <button type="button" className="text-sm text-pink-700" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "Create an account instead" : "I already have an account"}</button>
+      </form>
       {!personas && !err && <p className="mt-4 text-sm text-muted">{t("common.loading")}</p>}
       <h2 className="mt-6 text-sm font-medium text-muted">{t("signin.choose")}</h2>
       <ul className="mt-2 grid gap-2">

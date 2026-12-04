@@ -1,175 +1,70 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { Card, Panel } from "@/components/ui/Card";
-import { FeatureLayout } from "@/components/ui/FeatureLayout";
-import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/Feedback";
-import { Textarea } from "@/components/ui/Input";
-import { api, ApiClientError } from "@/lib/api";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Textarea } from "@/components/ui/Input";
+import { PageHeader, ErrorState, LoadingState, PrivacyNotice } from "@/components/ui/Feedback";
+import { api, ApiClientError } from "@/lib/api";
 
-type Scenario = { id: string; title: string };
+type Scenario = { id: string; title: string; description?: string };
 type Section = { id: string; title: string; body: string };
-type Message = {
-  id?: string;
-  role: string;
-  content: string;
-  intro?: string;
-  sections?: Section[];
-  sources?: { id: string; title: string }[];
-};
+type Guidance = { content: string; sections: Section[]; sources: { id: string; title: string }[]; disclaimer: string };
 
 export default function AssistantPage() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [disclaimer, setDisclaimer] = useState("");
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [scenarioId, setScenarioId] = useState("");
+  const [content, setContent] = useState("");
   const [text, setText] = useState("");
-  const [scenarioId, setScenarioId] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api<{ data: { scenarios: Scenario[]; disclaimer: string } }>("/api/v1/assistant/scenarios")
-      .then((result) => {
-        setScenarios(result.data.scenarios);
-        setDisclaimer(result.data.disclaimer);
-      })
+      .then((response) => { setScenarios(response.data.scenarios); setDisclaimer(response.data.disclaimer); })
       .catch((err) => setError(err instanceof ApiClientError ? err.body.message : "Unable to load guidance."))
       .finally(() => setLoading(false));
   }, []);
 
-  async function ensureSession() {
-    if (sessionId) return sessionId;
-    const created = await api<{ data: { id: string } }>("/api/v1/assistant/sessions", {
-      method: "POST",
-      body: JSON.stringify({ title: "Guidance session" }),
-    });
-    setSessionId(created.data.id);
-    return created.data.id;
-  }
-
-  async function send() {
-    if (!text.trim() && !scenarioId) return;
-    setPending(true);
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!text.trim()) return;
+    setSending(true);
     setError(null);
     try {
-      const id = await ensureSession();
-      const content = text.trim() || "Please share guidance for the selected scenario.";
-      setMessages((current) => [...current, { role: "user", content }]);
-      const response = await api<{
-        data: Message;
-      }>(`/api/v1/assistant/sessions/${id}/messages`, {
+      const session = await api<{ data: { id: string } }>("/api/v1/assistant/sessions", { method: "POST", body: JSON.stringify({ title: "Guidance session" }) });
+      const response = await api<{ data: Guidance }>(`/api/v1/assistant/sessions/${session.data.id}/messages`, {
         method: "POST",
-        body: JSON.stringify({ content, scenario_id: scenarioId }),
+        body: JSON.stringify({ content: text.trim(), scenario_id: scenarioId || null }),
       });
-      setMessages((current) => [...current, response.data]);
-      setText("");
+      setContent(response.data.content);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.body.message : "The assistant could not respond.");
+      setError(err instanceof ApiClientError ? err.body.message : "Unable to prepare guidance.");
     } finally {
-      setPending(false);
+      setSending(false);
     }
   }
 
-  if (loading) return <LoadingState label="Loading guidance" />;
+  if (loading) return <LoadingState label="Loading safety guidance" />;
 
   return (
-    <FeatureLayout
-      sidebar={
-        <>
-          <Card>
-            <h2 className="font-display text-xl">Limits</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{disclaimer}</p>
-          </Card>
-          <Card>
-            <h2 className="font-display text-xl">Related steps</h2>
-            <div className="mt-3 flex flex-col gap-2 text-sm">
-              <Link className="text-pink-600" href="/evidence">
-                Open Evidence Vault
-              </Link>
-              <Link className="text-pink-600" href="/safety-plan">
-                Open Safety Plan
-              </Link>
-              <Link className="text-pink-600" href="/support">
-                Find support
-              </Link>
-            </div>
-          </Card>
-        </>
-      }
-    >
-      <PageHeader
-        eyebrow="Get Guidance"
-        title="Describe what is happening, or choose a scenario."
-        description="Answers are grounded in a small reviewed knowledge base. Galini will not ask you to upload intimate images here."
-      />
-      {error ? <ErrorState>{error}</ErrorState> : null}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {scenarios.map((scenario) => (
-          <button
-            key={scenario.id}
-            type="button"
-            aria-pressed={scenarioId === scenario.id}
-            onClick={() => setScenarioId(scenario.id === scenarioId ? null : scenario.id)}
-            className={`min-h-11 cursor-pointer rounded-full border px-4 text-left text-sm ${
-              scenarioId === scenario.id
-                ? "border-pink-600 bg-pink-50 text-pink-600"
-                : "border-border bg-surface text-text"
-            }`}
-          >
-            {scenario.title}
-          </button>
-        ))}
-      </div>
-      {messages.length === 0 ? (
-        <EmptyState title="No messages yet">
-          Choose a scenario or write in your own words. You can stop at any time.
-        </EmptyState>
-      ) : (
-        <div className="space-y-4">
-          {messages.map((message, index) => (
-            <Card key={message.id ?? index} className={message.role === "user" ? "bg-pink-50" : ""}>
-              <p className="text-xs text-muted">{message.role === "user" ? "You" : "Galini guidance"}</p>
-              {message.role === "assistant" && message.sections?.length ? (
-                <div className="mt-3 space-y-3">
-                  {message.intro ? <p className="text-sm leading-7">{message.intro}</p> : null}
-                  {message.sections.map((section, sectionIndex) => (
-                    <Panel key={section.id}>
-                      <p className="text-xs font-medium text-pink-600">
-                        {sectionIndex + 1}. {section.title}
-                      </p>
-                      <p className="mt-2 text-sm leading-7">{section.body}</p>
-                    </Panel>
-                  ))}
-                </div>
-              ) : (
-                <div className="mt-2 whitespace-pre-wrap text-sm leading-7">{message.content}</div>
-              )}
-              {message.sources?.length ? (
-                <p className="mt-3 text-xs text-muted">
-                  Sources: {message.sources.map((source) => source.title).join(" · ")}
-                </p>
-              ) : null}
-            </Card>
-          ))}
-        </div>
-      )}
-      <div className="mt-6 space-y-3">
-        <Textarea
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Share only what you want to share."
-          aria-label="Describe the situation"
-        />
-        <div className="flex justify-end">
-          <Button onClick={send} disabled={pending}>
-            {pending ? "Preparing guidance…" : "Get guidance"}
-          </Button>
-        </div>
-      </div>
-    </FeatureLayout>
+    <div className="mx-auto max-w-4xl p-4 sm:p-6">
+      <PageHeader eyebrow="Guidance" title="Understand what you can consider next" description="Galini uses a small reviewed knowledge set to provide general safety information. You remain in control." />
+      <PrivacyNotice>Do not include names, passwords, intimate images, or details that are not needed for your question.</PrivacyNotice>
+      {error && <div className="mt-4"><ErrorState>{error}</ErrorState></div>}
+      <form onSubmit={submit} className="mt-6 grid gap-4">
+        <label className="grid gap-1 text-sm font-medium" htmlFor="scenario">Choose a situation (optional)
+          <select id="scenario" value={scenarioId} onChange={(event) => setScenarioId(event.target.value)} className="rounded-xl border border-line bg-surface p-3 font-normal">
+            <option value="">Let me describe it</option>
+            {scenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.title}</option>)}
+          </select>
+        </label>
+        <Textarea value={text} onChange={(event) => setText(event.target.value)} maxLength={4000} rows={5} placeholder="Describe what is happening in general terms…" aria-label="Describe your situation" />
+        <Button type="submit" loading={sending}>Show options</Button>
+      </form>
+      {content && <Card className="mt-8"><h2 className="text-xl font-semibold">Guidance</h2><div className="mt-4 whitespace-pre-wrap text-sm leading-7">{content}</div><p className="mt-5 text-xs text-muted">{disclaimer}</p></Card>}
+    </div>
   );
 }

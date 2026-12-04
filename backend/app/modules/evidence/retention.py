@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from cryptography.fernet import InvalidToken
 
 from app.core.database import SessionLocal
 from app.core.models import EvidenceRecord
@@ -23,7 +24,7 @@ def process_retention(db: Session, today: date, *, apply: bool = False) -> tuple
             try:
                 value = open_metadata(record).get("retain_until")
                 deadline = date.fromisoformat(value) if value is not None else None
-            except (ValueError, TypeError, KeyError, AttributeError):
+            except (ValueError, TypeError, KeyError, AttributeError, InvalidToken):
                 unreadable += 1
                 continue
             # The chosen day is inclusive. Expiry starts the following UTC day.

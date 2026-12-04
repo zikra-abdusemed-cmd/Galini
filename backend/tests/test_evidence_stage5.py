@@ -17,7 +17,7 @@ from app.modules.evidence.checkpoints import write_checkpoint
 from app.modules.evidence.metadata import open_metadata, seal_metadata
 from app.modules.evidence.retention import process_retention
 from app.modules.evidence.storage import PendingFileDeletion, RETENTION_ACTOR, blob_path, read_events
-from test_evidence_stage4 import VAULT, account, create, reauthenticate
+from tests.test_evidence_stage4 import VAULT, account, create, reauthenticate
 
 
 def export(client, headers, records, format="zip"):

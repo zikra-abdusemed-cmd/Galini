@@ -1,6 +1,7 @@
 """Operator-managed checkpoints stored outside the evidence database."""
 
 import argparse
+import hashlib
 import hmac
 import json
 import os
@@ -8,7 +9,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from uuid import UUID
+
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -49,11 +50,11 @@ def checkpoint_configuration() -> tuple[Path | None, bytes | None]:
 
 
 def owner_checkpoint_key(key: bytes, owner_id: str) -> bytes:
-    return hmac.digest(key, b"galini-evidence-checkpoint-v1:" + UUID(owner_id).bytes, "sha256")
+    return hmac.digest(key, b"galini-evidence-checkpoint-v1:" + owner_id.encode("utf-8"), "sha256")
 
 
 def load_checkpoint(directory: Path, owner_id: str) -> AuditCheckpoint | None:
-    path = directory / f"{UUID(owner_id)}.json"
+    path = directory / f"{hashlib.sha256(owner_id.encode('utf-8')).hexdigest()}.json"
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -68,7 +69,7 @@ def load_checkpoint(directory: Path, owner_id: str) -> AuditCheckpoint | None:
 
 def write_checkpoint(directory: Path, owner_id: str, events, key: bytes) -> None:
     """Advance a trusted checkpoint from a consistent committed snapshot."""
-    destination = directory / f"{UUID(owner_id)}.json"
+    destination = directory / f"{hashlib.sha256(owner_id.encode('utf-8')).hexdigest()}.json"
     lock = destination.with_suffix(".lock")
     with lock.open("x"):
         pass
@@ -103,7 +104,7 @@ def _advance_checkpoint(destination: Path, owner_id: str, events, key: bytes) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Advance one owner's Vault checkpoint")
-    parser.add_argument("owner_id", type=lambda value: str(UUID(value)))
+    parser.add_argument("owner_id")
     args = parser.parse_args()
     try:
         directory, key = checkpoint_configuration()

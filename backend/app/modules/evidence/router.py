@@ -12,12 +12,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthContext, require_recent_reauth, require_unlocked
+from app.core.auth import AuthContext, require_csrf_header, require_recent_reauth, require_unlocked
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.models import EvidenceRecord
 from app.core.security import encrypt_bytes
-from app.shared.audit.logger import append_audit
+from app.shared.audit import append_audit
 
 from .audit import AuditEventType as Event, OperationResult
 from .checkpoints import checkpoint_configuration, load_checkpoint, owner_checkpoint_key
@@ -59,7 +59,7 @@ def prevent_caching(response: Response) -> None:
 
 
 router = APIRouter(
-    prefix="/evidence", tags=["evidence"], dependencies=[Depends(prevent_caching)],
+    prefix="/evidence", tags=["evidence"], dependencies=[Depends(prevent_caching), Depends(require_csrf_header)],
     route_class=EvidenceRequestRoute,
 )
 

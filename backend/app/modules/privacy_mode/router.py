@@ -25,6 +25,7 @@ def get_settings(user: User = Depends(current_user), db: Session = Depends(get_d
     return ok(service.view(row))
 
 
+@router.post("/pin")
 @router.put("/pin")
 def set_pin(body: schemas.SetPin, user: User = Depends(current_user), db: Session = Depends(get_db)):
     row = service.get_or_create(db, user.id)

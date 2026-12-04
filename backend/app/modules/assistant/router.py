@@ -5,12 +5,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthContext, require_unlocked
+from app.core.auth import AuthContext, require_csrf_header, require_unlocked
 from app.core.database import get_db
 from app.core.models import AssistantMessage, AssistantSession
 from app.modules.assistant.engine import build_response, load_knowledge
 
-router = APIRouter(prefix="/assistant", tags=["assistant"])
+router = APIRouter(prefix="/assistant", tags=["assistant"], dependencies=[Depends(require_csrf_header)])
 
 
 class CreateSessionBody(BaseModel):
