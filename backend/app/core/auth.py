@@ -314,7 +314,8 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
 
 
 @router.get("/me")
-def me(p: Principal = Depends(principal_allow_locked)) -> dict:
+def me(response: Response, p: Principal = Depends(principal_allow_locked)) -> dict:
+    response.headers["Cache-Control"] = "private, no-store"
     return {"data": {**_public(p.user), **_account_payload(p.user, p.session.csrf_token), "locked": p.session.locked}}
 
 

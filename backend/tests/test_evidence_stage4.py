@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 from pathlib import Path
 from uuid import uuid4
 
@@ -17,6 +18,7 @@ from app.modules.evidence.audit import AuditEventType, verify_audit_chain
 from app.modules.evidence.checkpoints import write_checkpoint
 from app.modules.evidence.metadata import open_metadata
 from app.modules.evidence.storage import (
+    blob_path,
     CustodyEventRow,
     CustodyWriteLock,
     PendingFileDeletion,
@@ -193,7 +195,9 @@ def test_authenticated_checkpoints_and_persistent_tamper_detection(client, tmp_p
     status = browser.get(history_path).json()["data"]
     assert status["checkpoint_sequence"] == 1
     assert status["audit_verification"]["checkpoint_verified"] is True
-    (tmp_path / f"{other_owner}.json").write_bytes((tmp_path / f"{owner}.json").read_bytes())
+    owner_checkpoint = tmp_path / f"{hashlib.sha256(owner.encode()).hexdigest()}.json"
+    other_checkpoint = tmp_path / f"{hashlib.sha256(other_owner.encode()).hexdigest()}.json"
+    other_checkpoint.write_bytes(owner_checkpoint.read_bytes())
     assert other_browser.get(
         f"{VAULT}/{other_record['id']}/history"
     ).json()["data"]["audit_verification"]["checkpoint_verified"] is False
@@ -230,7 +234,7 @@ def test_deleted_file_is_retried_after_storage_failure(client, monkeypatch):
     record = create(browser, headers, "message", ("test.txt", b"Fictional bytes", "text/plain"))
     with SessionLocal() as db:
         filename = db.get(EvidenceRecord, record["id"]).stored_filename
-    path = Path(get_settings().upload_dir) / filename
+    path = blob_path(filename)
     unlink = Path.unlink
 
     def deny_once(candidate, *args, **kwargs):

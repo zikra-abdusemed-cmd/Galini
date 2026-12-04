@@ -18,6 +18,7 @@ from app.core.database import get_db
 from app.core.models import EvidenceRecord
 from app.core.security import encrypt_bytes
 from app.shared.audit import append_audit
+from app.shared.errors import AppError
 
 from .audit import AuditEventType as Event, OperationResult
 from .checkpoints import checkpoint_configuration, load_checkpoint, owner_checkpoint_key
@@ -309,7 +310,7 @@ def export_selected(
         for record in records:
             append_event(db, owner, record.id, Event.EXPORT, OperationResult.FAILURE)
         db.commit()
-        raise HTTPException(status_code=409, detail="EXPORT_VERIFICATION_FAILED") from None
+        raise AppError(409, "EXPORT_VERIFICATION_FAILED", "The evidence could not be verified for export.") from None
 
     manifest = export_manifest_with_custody(db, owner, items)
     report = render_report(manifest)

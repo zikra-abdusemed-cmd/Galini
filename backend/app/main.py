@@ -99,7 +99,7 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"  # never cache private data
+            response.headers.setdefault("Cache-Control", "no-store")  # never cache private data
         return response
 
     register_error_handlers(app)

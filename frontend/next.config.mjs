@@ -2,7 +2,15 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // Chat pages hold private data: never let a CDN or the browser cache them.
+  outputFileTracingRoot: process.cwd(),
+  async rewrites() {
+    const localApi = "http://127.0.0.1:8000";
+    const deployedApi = "https://galini.ethiodeploy.app";
+    const api = process.env.API_PROXY_TARGET || (
+      process.env.NODE_ENV === "development" ? localApi : deployedApi
+    );
+    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+  },
   async headers() {
     return [
       {

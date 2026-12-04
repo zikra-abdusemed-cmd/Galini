@@ -1,6 +1,6 @@
 # Galini Implementation Status
 
-Last reviewed: 2026-12-04 (continued implementation work)
+Last reviewed: 2026-12-04 (backend tests and frontend configuration completed)
 
 This document records the current implementation state of the Galini integration branch and should be updated before presenting the project as production-ready.
 
@@ -181,9 +181,11 @@ The integrated vault includes:
 
 ### Critical: deploy the frontend
 
+- The frontend build and deployment configuration are ready.
+- The active `frontend/next.config.mjs` now contains the API rewrite, `API_PROXY_TARGET` support, and security headers. The duplicate `next.config.ts` was removed so the deployed build cannot silently ignore the rewrite.
 - The existing public URL is an API service, not a complete frontend deployment.
-- No Vercel, Render, or EthioDeploy deployment token is configured in the current environment.
-- The frontend still needs to be deployed separately, preferably with:
+- No Vercel, Render, or EthioDeploy deployment token/account credentials are configured in the current environment, so the frontend cannot be published from this session.
+- Deploy separately with:
   - Root directory: `frontend`
   - `API_PROXY_TARGET=https://galini.ethiodeploy.app`
 - The final frontend URL must then be added to `GALINI_ALLOWED_ORIGINS` on the API.
@@ -211,8 +213,9 @@ Never commit any of these values.
 - Most tests now use isolated app/database fixtures. A compatibility autouse fixture resets the historical module-level app and upload directory for legacy evidence tests.
 - Duplicate-email leakage and the stale production-encryption-key expectation were corrected in the tests.
 - Legacy tests that assumed locking without a PIN were updated to the final secure PIN contract.
-- Four focused evidence paths still need cleanup: checkpoint tests use a cached settings object, one simulated deletion test expects a response shape after an injected filesystem failure, and one corrupted-export test receives the generic HTTP error envelope instead of the domain-specific code.
-- The full backend suite should be rerun with a longer timeout after those legacy assertions are corrected.
+- The legacy evidence tests were corrected to use hashed checkpoint filenames and resolved storage paths.
+- Evidence export now preserves the domain-specific `EXPORT_VERIFICATION_FAILED` error envelope.
+- The full backend suite passes: 170 tests passed, with one existing Starlette/httpx deprecation warning.
 - Add a dedicated integrated end-to-end test suite rather than relying on branch-specific legacy fixtures.
 
 ### Database migrations
@@ -273,9 +276,9 @@ Before presenting:
 11. Test chat and opt-in Gemini translation with a harmless sentence.
 12. Confirm no secret, real survivor information, or real intimate content appears in screenshots or logs.
 
-## Recommended release statement
+### Recommended release statement
 
-Until the remaining build, frontend deployment, migration, and full isolated-test work is complete, describe Galini as:
+Until the frontend is published and the production migration/secrets/storage configuration is verified, describe Galini as:
 
 > A unified hackathon MVP prototype with integrated digital-abuse guidance, evidence preservation, support discovery, privacy controls, safety planning, chat, and opt-in English/Amharic translation.
 
