@@ -1,0 +1,303 @@
+"""Chat business logic. No HTTP/WebSocket concerns here; routers call into this class.
+
+Safety rules encoded here:
+- A survivor can only open a conversation with a VERIFIED professional, and only with explicit consent.
+- Survivors control deletion; professionals can decline/end but cannot delete the survivor's copy.
+- Non-participants always get 404 (existence is not revealed) and the attempt is audited.
+- Message bodies are AES-GCM encrypted, bound to (conversation, message) ids; never logged or audited.
+"""
+from __future__ import annotations
+
+from datetime import timedelta
+
+from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.core.auth import PRO_ROLES, User
+from app.core.database import iso, utcnow
+from app.core.security import DecryptionError, MessageCipher, new_id
+from app.modules.chat.models import Conversation, Message
+from app.shared import audit
+from app.shared.errors import AppError
+
+MAX_PENDING_MESSAGES = 1  # survivor's intro before the professional accepts
+MAX_PENDING_CONVERSATIONS = 5  # anti-spam: open requests per survivor
+ALLOWED_DISAPPEARING = {None, 3600, 86400, 604800}  # off, 1h, 24h, 7d
+PAGE_MAX = 100
+
+
+class ChatService:
+    def __init__(self, cipher: MessageCipher) -> None:
+        self.cipher = cipher
+
+    # ------------------------------------------------------------ helpers
+    @staticmethod
+    def _role_in(conv: Conversation, user: User) -> str | None:
+        if user.id == conv.survivor_id:
+            return "survivor"
+        if user.id == conv.professional_id:
+            return "professional"
+        return None
+
+    @staticmethod
+    def counterpart_id(conv: Conversation, user_id: str) -> str:
+        return conv.professional_id if user_id == conv.survivor_id else conv.survivor_id
+
+    def participants(self, conv: Conversation) -> list[str]:
+        return [conv.survivor_id, conv.professional_id]
+
+    def get_conversation(self, db: Session, user: User, conv_id: str) -> Conversation:
+        conv = db.scalar(select(Conversation).where(Conversation.id == conv_id))
+        if conv is None or self._role_in(conv, user) is None:
+            if conv is not None:
+                audit.record(db, user.id, "access.denied", conv.id, {"area": "chat"})
+                db.commit()
+            raise AppError(404, "NOT_FOUND", "Conversation not found.")
+        return conv
+
+    def purge_expired(self, db: Session) -> int:
+        res = db.execute(delete(Message).where(Message.expires_at.is_not(None), Message.expires_at <= utcnow()))
+        db.commit()
+        return res.rowcount or 0
+
+    def message_view(self, msg: Message, viewer_id: str, body: str) -> dict:
+        return {
+            "id": msg.id,
+            "conversation_id": msg.conversation_id,
+            "from_me": msg.sender_id == viewer_id,
+            "body": body,
+            "created_at": iso(msg.created_at),
+            "expires_at": iso(msg.expires_at),
+            "read": msg.read_at is not None,
+        }
+
+    def _decrypt(self, msg: Message) -> str:
+        try:
+            return self.cipher.decrypt(msg.ciphertext, f"{msg.conversation_id}:{msg.id}")
+        except DecryptionError:
+            return "[This message can no longer be read.]"
+
+    def conversation_view(self, db: Session, conv: Conversation, viewer: User) -> dict:
+        other = db.get(User, self.counterpart_id(conv, viewer.id))
+        unread = db.scalar(
+            select(func.count()).select_from(Message).where(
+                Message.conversation_id == conv.id,
+                Message.sender_id != viewer.id,
+                Message.read_at.is_(None),
+            )
+        ) or 0
+        # Deliberately NO message preview: nothing sensitive in list views, notifications or titles.
+        return {
+            "id": conv.id,
+            "my_role": self._role_in(conv, viewer),
+            "counterpart": {
+                "alias": other.alias if other else "Unknown",
+                "role": other.role if other else "unknown",
+                "verified": bool(other and other.verified),
+                "is_demo": bool(other and other.is_demo),
+            },
+            "status": conv.status,
+            "unread_count": unread,
+            "disappearing_seconds": conv.disappearing_seconds,
+            "created_at": iso(conv.created_at),
+            "last_activity_at": iso(conv.updated_at),
+        }
+
+    # ------------------------------------------------------------ directory (temporary contract)
+    def available_professionals(self, db: Session, user: User) -> list[dict]:
+        if user.role != "survivor":
+            raise AppError(403, "FORBIDDEN", "Only people seeking support can browse professionals here.")
+        pros = db.scalars(
+            select(User).where(User.role.in_(PRO_ROLES), User.verified.is_(True)).order_by(User.role, User.alias)
+        ).all()
+        return [
+            {"id": p.id, "alias": p.alias, "role": p.role, "languages": p.languages, "is_demo": p.is_demo, "verified": True}
+            for p in pros
+        ]
+
+    # ------------------------------------------------------------ conversations
+    def list_conversations(self, db: Session, user: User) -> list[dict]:
+        self.purge_expired(db)
+        convs = db.scalars(
+            select(Conversation)
+            .where(or_(Conversation.survivor_id == user.id, Conversation.professional_id == user.id))
+            .order_by(Conversation.updated_at.desc())
+        ).all()
+        # A professional should not see requests the survivor already withdrew/blocked.
+        convs = [c for c in convs if not (c.status == "blocked" and user.id == c.professional_id)]
+        return [self.conversation_view(db, c, user) for c in convs]
+
+    def start_conversation(self, db: Session, user: User, professional_id: str, consent: bool) -> tuple[Conversation, bool]:
+        if user.role != "survivor":
+            raise AppError(403, "FORBIDDEN", "Only people seeking support can start a conversation.")
+        if not consent:
+            raise AppError(422, "CONSENT_REQUIRED", "Please confirm you understand what will be shared before continuing.")
+        pro = db.get(User, professional_id)
+        if pro is None or pro.role not in PRO_ROLES or not pro.verified:
+            raise AppError(404, "NOT_FOUND", "This professional is not available.")
+        existing = db.scalar(
+            select(Conversation).where(
+                Conversation.survivor_id == user.id,
+                Conversation.professional_id == pro.id,
+                Conversation.status.in_(("pending", "active")),
+            )
+        )
+        if existing is not None:
+            return existing, False
+        open_requests = db.scalar(
+            select(func.count()).select_from(Conversation).where(
+                Conversation.survivor_id == user.id, Conversation.status == "pending"
+            )
+        ) or 0
+        if open_requests >= MAX_PENDING_CONVERSATIONS:
+            raise AppError(429, "TOO_MANY_REQUESTS", "You have several requests waiting. Please wait for a reply first.")
+        now = utcnow()
+        conv = Conversation(
+            id=new_id("cnv"), survivor_id=user.id, professional_id=pro.id,
+            status="pending", consent_at=now, created_at=now, updated_at=now,
+        )
+        db.add(conv)
+        audit.record(db, user.id, "chat.conversation.start", conv.id)
+        db.commit()
+        return conv, True
+
+    def respond(self, db: Session, user: User, conv: Conversation, action: str) -> Conversation:
+        if self._role_in(conv, user) != "professional":
+            raise AppError(403, "FORBIDDEN", "Only the professional can respond to a request.")
+        if conv.status != "pending":
+            raise AppError(409, "INVALID_STATE", "This request has already been answered.")
+        conv.status = "active" if action == "accept" else "declined"
+        conv.updated_at = utcnow()
+        if action == "decline":
+            conv.ended_at = conv.updated_at
+        audit.record(db, user.id, f"chat.conversation.{action}", conv.id)
+        db.commit()
+        return conv
+
+    def end(self, db: Session, user: User, conv: Conversation) -> Conversation:
+        if conv.status in ("ended", "declined", "blocked"):
+            return conv
+        conv.status = "ended"
+        conv.ended_at = conv.updated_at = utcnow()
+        audit.record(db, user.id, "chat.conversation.end", conv.id)
+        db.commit()
+        return conv
+
+    def block(self, db: Session, user: User, conv: Conversation) -> Conversation:
+        if self._role_in(conv, user) != "survivor":
+            raise AppError(403, "FORBIDDEN", "Only the person seeking support can block a professional.")
+        conv.status = "blocked"
+        conv.ended_at = conv.updated_at = utcnow()
+        audit.record(db, user.id, "chat.conversation.block", conv.id)
+        db.commit()
+        return conv
+
+    def delete(self, db: Session, user: User, conv: Conversation) -> None:
+        """Survivor-controlled erasure of the conversation and all its messages from Galini storage."""
+        if self._role_in(conv, user) != "survivor":
+            raise AppError(403, "FORBIDDEN", "Only the person seeking support can delete a conversation.")
+        db.execute(delete(Message).where(Message.conversation_id == conv.id))
+        db.delete(conv)
+        audit.record(db, user.id, "chat.conversation.delete", conv.id)
+        db.commit()
+
+    def set_disappearing(self, db: Session, user: User, conv: Conversation, seconds: int | None) -> Conversation:
+        if self._role_in(conv, user) != "survivor":
+            raise AppError(403, "FORBIDDEN", "Only the person seeking support can change this setting.")
+        if seconds not in ALLOWED_DISAPPEARING:
+            raise AppError(422, "VALIDATION_ERROR", "Please choose one of the available timer options.")
+        conv.disappearing_seconds = seconds
+        conv.updated_at = utcnow()
+        audit.record(db, user.id, "chat.conversation.timer", conv.id, {"seconds": seconds})
+        db.commit()
+        return conv
+
+    # ------------------------------------------------------------ messages
+    def send_message(
+        self, db: Session, user: User, conv: Conversation, body: str, client_msg_id: str | None
+    ) -> tuple[dict, bool, Message]:
+        role = self._role_in(conv, user)
+        text = body.strip()
+        if not text:
+            raise AppError(422, "VALIDATION_ERROR", "Please review the submitted information.")
+        if conv.status == "pending":
+            if role == "professional":
+                raise AppError(409, "CONVERSATION_PENDING", "Accept the request before replying.")
+            sent = db.scalar(
+                select(func.count()).select_from(Message).where(
+                    Message.conversation_id == conv.id, Message.sender_id == user.id
+                )
+            ) or 0
+            if sent >= MAX_PENDING_MESSAGES:
+                raise AppError(409, "AWAITING_REPLY", "Your first message has been sent. Please wait for a reply.")
+        elif conv.status != "active":
+            raise AppError(409, "CONVERSATION_CLOSED", "This conversation is closed.")
+
+        if client_msg_id:
+            dup = db.scalar(
+                select(Message).where(
+                    Message.conversation_id == conv.id,
+                    Message.sender_id == user.id,
+                    Message.client_msg_id == client_msg_id,
+                )
+            )
+            if dup is not None:  # idempotent retry
+                return self.message_view(dup, user.id, self._decrypt(dup)), False, dup
+
+        now = utcnow()
+        mid = new_id("msg")
+        msg = Message(
+            id=mid, conversation_id=conv.id, sender_id=user.id, client_msg_id=client_msg_id,
+            ciphertext=self.cipher.encrypt(text, f"{conv.id}:{mid}"),
+            created_at=now,
+            expires_at=now + timedelta(seconds=conv.disappearing_seconds) if conv.disappearing_seconds else None,
+        )
+        db.add(msg)
+        conv.updated_at = now
+        db.commit()
+        return self.message_view(msg, user.id, text), True, msg
+
+    def list_messages(self, db: Session, user: User, conv: Conversation, before_id: str | None, limit: int) -> dict:
+        self.purge_expired(db)
+        limit = max(1, min(limit, PAGE_MAX))
+        q = select(Message).where(Message.conversation_id == conv.id)
+        if before_id:
+            cursor = db.scalar(
+                select(Message.seq).where(Message.id == before_id, Message.conversation_id == conv.id)
+            )
+            if cursor is None:
+                raise AppError(422, "VALIDATION_ERROR", "Please review the submitted information.")
+            q = q.where(Message.seq < cursor)
+        rows = db.scalars(q.order_by(Message.seq.desc()).limit(limit + 1)).all()
+        has_more = len(rows) > limit
+        rows = list(reversed(rows[:limit]))
+        return {
+            "messages": [self.message_view(m, user.id, self._decrypt(m)) for m in rows],
+            "has_more": has_more,
+        }
+
+    def get_message_text(self, db: Session, conv: Conversation, message_id: str) -> str:
+        """Plaintext of one message in a conversation the caller already proved membership of."""
+        msg = db.scalar(select(Message).where(Message.id == message_id, Message.conversation_id == conv.id))
+        if msg is None:
+            raise AppError(404, "NOT_FOUND", "Message not found.")
+        return self._decrypt(msg)
+
+    def mark_read(self, db: Session, user: User, conv: Conversation, up_to_id: str) -> int:
+        target = db.scalar(select(Message.seq).where(Message.id == up_to_id, Message.conversation_id == conv.id))
+        if target is None:
+            raise AppError(422, "VALIDATION_ERROR", "Please review the submitted information.")
+        res = db.execute(
+            Message.__table__.update()
+            .where(
+                and_(
+                    Message.conversation_id == conv.id,
+                    Message.sender_id != user.id,
+                    Message.read_at.is_(None),
+                    Message.seq <= target,
+                )
+            )
+            .values(read_at=utcnow())
+        )
+        db.commit()
+        return res.rowcount or 0

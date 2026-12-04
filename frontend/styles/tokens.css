@@ -1,0 +1,20 @@
+/* Galini design tokens (from the master prompt). The single source of color truth. */
+:root {
+  --color-background: #fffbfa;
+  --color-surface: #ffffff;
+  --color-pink-50: #fff1f3;
+  --color-pink-100: #fce4e8;
+  --color-pink-200: #f5cdd5;
+  --color-pink-400: #dfa0af;
+  --color-pink-600: #a95770;
+  --color-pink-700: #8f4660; /* hover/pressed; derived, darker than pink-600 */
+  --color-beige-50: #faf6f0;
+  --color-beige-100: #f1e8dc;
+  --color-beige-300: #d9c7b5;
+  --color-text: #342b2d;
+  --color-text-muted: #75686a;
+  --color-border: #ede3e1;
+  --color-success: #47745c;
+  --color-warning: #94652c;
+  --color-danger: #a33f4b;
+}
