@@ -1,5 +1,6 @@
 """Module-owned database schema and durable custody events."""
 
+import logging
 import re
 from base64 import urlsafe_b64decode
 from binascii import Error as Base64Error
@@ -106,6 +107,40 @@ def blob_path(stored_filename: str) -> Path:
     return path
 
 
+logger = logging.getLogger("galini.evidence.storage")
+
+
+class EvidenceStorageUnavailable(OSError):
+    """Remote evidence storage refused or could not be reached. The message never contains file data or keys."""
+
+
+def _storage_failure(action: str, exc: Exception) -> EvidenceStorageUnavailable:
+    if isinstance(exc, httpx.HTTPStatusError):
+        # Supabase explains itself in a small JSON body, e.g. {"error": "Bucket not found"}; it never echoes the file.
+        reason = f"HTTP {exc.response.status_code}: {exc.response.text[:200]}"
+    elif isinstance(exc, httpx.HTTPError):
+        reason = f"{type(exc).__name__} (network)"
+    else:
+        reason = str(exc)
+    logger.error("Evidence storage %s failed: %s", action, reason)
+    return EvidenceStorageUnavailable(f"Evidence storage {action} failed: {reason}")
+
+
+def check_remote_storage() -> str | None:
+    """Startup self-check: None when the private bucket is reachable, otherwise a human-readable problem."""
+    if get_settings().evidence_storage_backend != "supabase":
+        return None
+    try:
+        base, key, bucket = _remote_storage_config()
+        response = httpx.get(f"{base}/storage/v1/bucket/{bucket}", headers=_storage_headers(key), timeout=15)
+        response.raise_for_status()
+        if response.json().get("public"):
+            return f"Supabase bucket '{bucket}' is PUBLIC; evidence buckets must be private"
+        return None
+    except Exception as exc:  # noqa: BLE001 - report any configuration problem, never crash startup
+        return str(_storage_failure("self-check", exc))
+
+
 def _remote_storage_config() -> tuple[str, str, str]:
     settings = get_settings()
     if settings.evidence_storage_backend != "supabase":
@@ -127,15 +162,21 @@ def store_blob(data: bytes, original_filename: str) -> str:
     if not data:
         raise ValueError("Cannot preserve empty evidence")
     if get_settings().evidence_storage_backend == "supabase":
-        base, key, bucket = _remote_storage_config()
+        try:
+            base, key, bucket = _remote_storage_config()
+        except RuntimeError as exc:
+            raise _storage_failure("upload", exc) from exc
         filename = f"{uuid4().hex}.bin"
-        response = httpx.post(
-            f"{base}/storage/v1/object/{bucket}/{filename}",
-            content=data,
-            headers={**_storage_headers(key), "Content-Type": "application/octet-stream", "x-upsert": "false"},
-            timeout=45,
-        )
-        response.raise_for_status()
+        try:
+            response = httpx.post(
+                f"{base}/storage/v1/object/{bucket}/{filename}",
+                content=data,
+                headers={**_storage_headers(key), "Content-Type": "application/octet-stream", "x-upsert": "false"},
+                timeout=45,
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise _storage_failure("upload", exc) from exc
         return filename
     from .preservation import preserve_original
 
@@ -146,12 +187,15 @@ def read_blob(stored_filename: str) -> bytes:
     if not re.fullmatch(r"[0-9a-f]{32}\.bin", stored_filename):
         raise ValueError("Invalid evidence storage reference")
     if get_settings().evidence_storage_backend == "supabase":
-        base, key, bucket = _remote_storage_config()
-        response = httpx.get(
-            f"{base}/storage/v1/object/{bucket}/{stored_filename}",
-            headers=_storage_headers(key), timeout=45,
-        )
-        response.raise_for_status()
+        try:
+            base, key, bucket = _remote_storage_config()
+            response = httpx.get(
+                f"{base}/storage/v1/object/{bucket}/{stored_filename}",
+                headers=_storage_headers(key), timeout=45,
+            )
+            response.raise_for_status()
+        except (RuntimeError, httpx.HTTPError) as exc:
+            raise _storage_failure("download", exc) from exc
         return response.content
     return blob_path(stored_filename).read_bytes()
 
@@ -160,13 +204,16 @@ def delete_blob(stored_filename: str) -> None:
     if not re.fullmatch(r"[0-9a-f]{32}\.bin", stored_filename):
         raise ValueError("Invalid evidence storage reference")
     if get_settings().evidence_storage_backend == "supabase":
-        base, key, bucket = _remote_storage_config()
-        response = httpx.delete(
-            f"{base}/storage/v1/object/{bucket}",
-            json={"prefixes": [stored_filename]}, headers=_storage_headers(key), timeout=45,
-        )
-        if response.status_code != 404:
-            response.raise_for_status()
+        try:
+            base, key, bucket = _remote_storage_config()
+            response = httpx.delete(
+                f"{base}/storage/v1/object/{bucket}",
+                json={"prefixes": [stored_filename]}, headers=_storage_headers(key), timeout=45,
+            )
+            if response.status_code != 404:
+                response.raise_for_status()
+        except (RuntimeError, httpx.HTTPError) as exc:
+            raise _storage_failure("delete", exc) from exc
         return
     blob_path(stored_filename).unlink(missing_ok=True)
 

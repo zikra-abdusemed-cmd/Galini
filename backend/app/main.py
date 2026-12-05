@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
@@ -34,6 +35,7 @@ from app.modules.safety_plan.router import router as plan_router
 from app.modules.privacy_mode import models as _privacy_models  # noqa: F401  (register tables)
 from app.modules.privacy_mode.router import router as privacy_router
 from app.shared import audit as _audit  # noqa: F401  (register tables)
+from app.modules.evidence.storage import check_remote_storage
 from app.seed import seed_demo_providers
 from app.shared.errors import register_error_handlers
 
@@ -72,7 +74,16 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
                 finally:
                     db.close()
 
-        tasks = [asyncio.create_task(purge_loop())]
+        async def storage_self_check() -> None:
+            # Reports a missing bucket or wrong key in the logs at startup instead of at the first upload.
+            app.state.storage_status = "checking"
+            problem = await run_in_threadpool(check_remote_storage)
+            if problem:
+                logging.getLogger("galini.evidence.storage").error("STORAGE MISCONFIGURED: %s", problem)
+            app.state.storage_status = "unavailable" if problem else (
+                "ok" if settings.evidence_storage_backend == "supabase" else "local")
+
+        tasks = [asyncio.create_task(purge_loop()), asyncio.create_task(storage_self_check())]
         if settings.telegram_bot_token:
             # Removes Telegram chat files after their time limit and registers the bot's command menu.
             tasks.append(asyncio.create_task(telegram_maintenance_loop(session_factory, settings)))
@@ -127,7 +138,8 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     def health() -> dict:
         # The deployed commit lets you confirm the website and the Telegram webhook use the same API.
         version = (os.environ.get("RENDER_GIT_COMMIT") or os.environ.get("GALINI_VERSION") or "")[:7]
-        return {"data": {"status": "ok", "product": "Galini", "version": version or None}}
+        storage = getattr(app.state, "storage_status", "checking")  # ok | local | unavailable | checking
+        return {"data": {"status": "ok", "product": "Galini", "version": version or None, "storage": storage}}
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict:
