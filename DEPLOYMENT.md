@@ -52,6 +52,25 @@ Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotatin
 
 The Blueprint connects the API to Render Postgres using its internal connection string. The backend creates tables on startup. The first deployment starts with a new cloud database; local SQLite accounts and local uploads are not copied automatically. Render Postgres plan availability, storage, expiry, and backup features vary by plan, so confirm the current terms in the Render dashboard before creating the database.
 
+### Optional Telegram evidence delivery
+
+Telegram delivery is disabled unless configured. To enable it:
+
+1. Create a bot with Telegram's official BotFather and keep its bot token private.
+2. In the Render `galini-api` environment, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), and `TELEGRAM_WEBHOOK_SECRET` (a random 32-character-or-longer value containing only letters, digits, `_` or `-`). Never add these values to Vercel or frontend variables.
+3. After the Render API is deployed, configure the Telegram webhook once from a trusted terminal, replacing the placeholders. The webhook URL is `https://YOUR-RENDER-HOST/api/v1/telegram/webhook`; Telegram needs the secret token header to match `TELEGRAM_WEBHOOK_SECRET`:
+
+   ```bash
+   curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+     -d "url=https://YOUR-RENDER-HOST/api/v1/telegram/webhook" \
+     -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+   ```
+
+4. In Galini’s Evidence Vault, choose **Link my Telegram chat**, open the bot, and send the one-time `/link CODE` shown by Galini. The code expires after 10 minutes and links only a private chat. Refresh the link status in Galini after the bot confirms it.
+5. For any file, choose **Send to Telegram** and confirm with your Galini password when prompted. Galini keeps its encrypted copy; Telegram receives a separate decrypted copy. Telegram’s retention and deletion controls apply to that copy. The current Telegram Bot API upload limit is 50 MB; Galini file uploads remain governed by the existing Vault limit.
+
+To unlink a Telegram chat, remove the row for that user from `telegram_account_links` in the database. The feature does not run unless Telegram credentials are present, so the existing Vault upload and download paths are unaffected.
+
 ## 3. Deploy the frontend on Vercel
 
 The frontend is a Next.js application in the `frontend` directory. The active configuration is `frontend/next.config.mjs`; it contains the `/api/*` rewrite and security headers. Do not add a second `next.config.*` file because duplicate configuration files can cause the rewrite to be ignored.

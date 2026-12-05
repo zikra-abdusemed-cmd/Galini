@@ -34,7 +34,7 @@ type RecordItem = {
 type SensitiveAction =
   | { kind: "zip" | "pdf"; ids: string[] }
   | { kind: "manifest" }
-  | { kind: "download" | "delete" | "retention"; id: string };
+  | { kind: "download" | "delete" | "retention" | "telegram"; id: string };
 
 type History = {
   custody_start_system_recorded_at_utc: string | null;
@@ -52,6 +52,7 @@ const ACTION_TITLES = {
   pdf: "Export verification report",
   manifest: "Download manifest",
   download: "Download original",
+  telegram: "Send to my Telegram chat",
   delete: "Delete record",
   retention: "Save retention preference",
 };
@@ -106,11 +107,15 @@ export default function EvidencePage() {
   const [password, setPassword] = useState("");
   const [needsPassword, setNeedsPassword] = useState(false);
   const [reauthError, setReauthError] = useState<string | null>(null);
+  const [telegram, setTelegram] = useState<{ configured: boolean; linked: boolean; bot_username?: string } | null>(null);
+  const [telegramCode, setTelegramCode] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await api<{ data: { items: RecordItem[] } }>("/api/v1/evidence");
     setItems(result.data.items);
     setAvailable(true);
+    void api<{ data: { configured: boolean; linked: boolean; bot_username?: string } }>("/api/v1/telegram/status")
+      .then((status) => setTelegram(status.data)).catch(() => setTelegram(null));
   }, []);
 
   const checkAccess = useCallback(async () => {
@@ -240,6 +245,11 @@ export default function EvidencePage() {
       } else if (sensitiveAction.kind === "download") {
         const response = await apiResponse(`/api/v1/evidence/${sensitiveAction.id}/download`);
         saveDownload(await response.blob(), "evidence.bin");
+      } else if (sensitiveAction.kind === "telegram") {
+        await api("/api/v1/telegram/send", {
+          method: "POST", body: JSON.stringify({ evidence_id: sensitiveAction.id }),
+        });
+        setSuccess("Evidence file sent to your linked Telegram chat. A separate copy is now stored by Telegram.");
       } else if (sensitiveAction.kind === "delete") {
         const id = sensitiveAction.id;
         const result = await api<{ data: { file_cleanup_pending?: boolean } }>(
@@ -257,7 +267,7 @@ export default function EvidencePage() {
         setItems((current) => current.map((item) => item.id === id ? { ...item, retain_until: date } : item));
         setSuccess(date ? "Retention date saved." : "Retention date cleared.");
       }
-      if (sensitiveAction.kind !== "delete" && sensitiveAction.kind !== "retention") {
+      if (sensitiveAction.kind !== "delete" && sensitiveAction.kind !== "retention" && sensitiveAction.kind !== "telegram") {
         setSuccess("Download started. Keep the exported data in a private location.");
       }
       setPassword("");
@@ -274,6 +284,16 @@ export default function EvidencePage() {
         : "Could not complete this action.");
     } finally {
       setActionPending(false);
+    }
+  }
+
+  async function linkTelegram() {
+    setError(null);
+    try {
+      const result = await api<{ data: { code: string } }>("/api/v1/telegram/link-code", { method: "POST" });
+      setTelegramCode(result.data.code);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.body.message : "Could not prepare Telegram linking.");
     }
   }
 
@@ -307,6 +327,25 @@ export default function EvidencePage() {
         <p aria-live="polite" className="text-sm text-muted">{selected.length} selected, up to 20</p>
         {selected.length ? <Button variant="quiet" onClick={() => setSelected([])}>Clear selection</Button> : null}
       </div>
+      {telegram?.configured ? (
+        <Card className="mb-6">
+          <h2 className="font-semibold">Telegram delivery</h2>
+          <p className="mt-1 text-sm text-muted">{telegram.linked ? "Your private Telegram chat is linked." : "Link your own private chat with the Galini bot before sending evidence."} Telegram receives a separate copy outside Galini.</p>
+          {telegramCode ? (
+            <div className="mt-3 space-y-2 text-sm">
+              <p>Open the bot and send this one-time code within 10 minutes:</p>
+              <code className="block break-all rounded bg-beige-50 p-3">/link {telegramCode}</code>
+              {telegram.bot_username ? <a className="text-pink-700 underline" href={`https://t.me/${telegram.bot_username}`} target="_blank" rel="noreferrer">Open Galini bot</a> : null}
+              <Button variant="quiet" onClick={() => {
+                void api<{ data: { configured: boolean; linked: boolean; bot_username?: string } }>("/api/v1/telegram/status")
+                  .then((status) => { setTelegram(status.data); if (status.data.linked) setTelegramCode(null); });
+              }}>I sent it — refresh link status</Button>
+              <Button variant="quiet" onClick={() => setTelegramCode(null)}>Hide code</Button>
+            </div>
+          ) : null}
+          <Button className="mt-3" variant="secondary" onClick={() => void linkTelegram()}>{telegram.linked ? "Relink Telegram chat" : "Link my Telegram chat"}</Button>
+        </Card>
+      ) : null}
       {success ? <p role="status" className="mb-4 text-sm text-muted">{success}</p> : null}
       {error ? (
         <div className="mb-6">
@@ -455,6 +494,7 @@ export default function EvidencePage() {
                   <div role="group" aria-label="Evidence actions" className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
                     <Button variant="quiet" onClick={() => setDetails(item)} aria-label={`View details for ${item.title}`}>Details</Button>
                     {item.sha256 ? <Button variant="secondary" onClick={() => openAction({ kind: "download", id: item.id })}>Download file</Button> : null}
+                    {item.sha256 && telegram?.configured && telegram.linked ? <Button variant="secondary" onClick={() => openAction({ kind: "telegram", id: item.id })}>Send to Telegram</Button> : null}
                     <Button variant="quiet" onClick={() => void showHistory(item.id)}>Custody history</Button>
                     <Button variant="quiet" onClick={() => {
                       setRetentionDate(item.retain_until ?? "");
@@ -479,7 +519,9 @@ export default function EvidencePage() {
       >
         <form className="space-y-4" onSubmit={confirmSensitive}>
           <p className="text-sm text-muted">
-            {sensitiveAction?.kind === "delete"
+            {sensitiveAction?.kind === "telegram"
+              ? "This sends a decrypted copy of the selected file to your linked private Telegram chat. The copy will be governed by Telegram’s storage and deletion controls."
+              : sensitiveAction?.kind === "delete"
               ? "This removes access to the record and schedules any private file for removal. Previously downloaded copies and backups may remain."
               : sensitiveAction?.kind === "retention"
                 ? "Keep this record through the chosen UTC date. It becomes eligible for deletion the following day. Leave the date empty to clear it."
