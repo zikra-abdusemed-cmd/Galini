@@ -1,4 +1,5 @@
 import json
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -20,6 +21,7 @@ class CreateSessionBody(BaseModel):
 class MessageBody(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     scenario_id: str | None = Field(default=None, max_length=80)
+    lang: Literal["en", "am"] = "en"
 
 
 def _serialize_message(message: AssistantMessage) -> dict:
@@ -49,6 +51,7 @@ def list_scenarios(_: AuthContext = Depends(require_unlocked)):
     return {
         "data": {
             "disclaimer": knowledge["disclaimer"],
+            "disclaimer_am": knowledge.get("disclaimer_am", knowledge["disclaimer"]),
             "scenarios": knowledge["scenarios"],
         }
     }
@@ -121,7 +124,7 @@ def post_message(
 
         raise HTTPException(status_code=404, detail="NOT_FOUND")
     user_message = AssistantMessage(session_id=session.id, role="user", content=body.content)
-    result = build_response(body.content, body.scenario_id)
+    result = build_response(body.content, body.scenario_id, body.lang)
     assistant_message = AssistantMessage(
         session_id=session.id,
         role="assistant",

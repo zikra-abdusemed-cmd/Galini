@@ -3,13 +3,15 @@
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PrivacyNotice } from "@/components/ui/Feedback";
-import { QuickExitButton } from "@/components/layout/QuickExit";
-import { api, ApiClientError } from "@/lib/api";
+import { PublicHeader } from "@/components/layout/QuickExit";
+import { api } from "@/lib/api";
+import { errorText, useI18n } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function RegisterPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +22,7 @@ export default function RegisterPage() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (password.length < 10) {
-      setError("Use at least 10 characters.");
+      setError(t("auth.passwordShort"));
       return;
     }
     setPending(true);
@@ -36,11 +38,7 @@ export default function RegisterPage() {
       });
       router.replace("/home");
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 409 && err.body.code === "EMAIL_IN_USE") {
-        setError("This email already has an account. Sign in instead, or use a different email.");
-      } else {
-        setError(err instanceof ApiClientError ? err.body.message : "Could not create the account.");
-      }
+      setError(errorText(err, t));
     } finally {
       setPending(false);
     }
@@ -48,21 +46,16 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/" className="font-display text-2xl italic text-pink-600">
-          Galini
-        </Link>
-        <QuickExitButton />
-      </div>
-      <h1 className="font-display text-4xl">Create an account</h1>
-      <p className="mt-2 text-sm text-muted">A legal name is not required. Choose any email you control.</p>
+      <PublicHeader />
+      <h1 className="font-display text-4xl">{t("auth.createTitle")}</h1>
+      <p className="mt-2 text-sm text-muted">{t("auth.createIntro")}</p>
       <form className="mt-8 space-y-4" onSubmit={onSubmit}>
         <div>
-          <FieldLabel htmlFor="display">What should we call you? (optional)</FieldLabel>
+          <FieldLabel htmlFor="display">{t("auth.displayName")}</FieldLabel>
           <Input id="display" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
         </div>
         <div>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <FieldLabel htmlFor="email">{t("auth.email")}</FieldLabel>
           <Input
             id="email"
             type="email"
@@ -73,7 +66,7 @@ export default function RegisterPage() {
           />
         </div>
         <div>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <FieldLabel htmlFor="password">{t("auth.password")}</FieldLabel>
           <Input
             id="password"
             type="password"
@@ -85,18 +78,15 @@ export default function RegisterPage() {
           />
         </div>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
-        <PrivacyNotice>
-          Galini stores your email, password hash, and the information you later choose to save in
-          each module. You can delete evidence records and safety-plan progress from those screens.
-        </PrivacyNotice>
+        <PrivacyNotice>{t("auth.registerPrivacy")}</PrivacyNotice>
         <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "Creating…" : "Create account"}
+          {pending ? t("auth.creating") : t("auth.createAccount")}
         </Button>
       </form>
       <p className="mt-6 text-sm text-muted">
-        Already have an account?{" "}
+        {t("auth.haveAccount")}{" "}
         <Link href="/login" className="text-pink-600">
-          Sign in
+          {t("auth.signIn")}
         </Link>
       </p>
     </div>

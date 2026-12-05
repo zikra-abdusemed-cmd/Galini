@@ -54,6 +54,25 @@ def test_assistant_returns_disclaimer_and_sources(client: TestClient):
     assert sections[0]["id"] == "immediate_safety"
 
 
+
+def test_assistant_answers_in_amharic(client: TestClient):
+    user = register(client, "guide-am@example.com")
+    headers = auth_headers(user["csrf_token"])
+    session_id = client.post("/api/v1/assistant/sessions", json={"title": "Guidance"}, headers=headers).json()["data"]["id"]
+    message = client.post(
+        f"/api/v1/assistant/sessions/{session_id}/messages",
+        json={"content": "አንድ ሰው ገንዘብ እየጠየቀ ነው", "lang": "am"},
+        headers=headers,
+    )
+    assert message.status_code == 200
+    data = message.json()["data"]
+    assert "የሕግ ምክር አይደለም" in data["content"]
+    assert "ገንዘብ እየጠየቀ" in data["content"]  # the Amharic keywords matched the money-demand scenario
+    assert data["sections"][0]["title"] == "አፋጣኝ የደህንነት ጉዳዮች"
+    scenarios = client.get("/api/v1/assistant/scenarios", headers=headers).json()["data"]
+    assert all(item["title_am"] for item in scenarios["scenarios"])
+    assert scenarios["disclaimer_am"]
+
 def test_evidence_hash_and_isolation(client: TestClient):
     first = register(client, "owner@example.com")
     files = {"file": ("note.txt", io.BytesIO(b"sample-evidence-bytes"), "text/plain")}

@@ -54,7 +54,9 @@ export function useI18n(): Ctx {
 
 /** Turn any error into text in the user's language, keyed by the backend's stable error code. */
 export function errorText(e: unknown, t: Ctx["t"]): string {
-  const code = (e as { code?: string } | null)?.code;
+  // Feature clients throw { code }; lib/api's ApiClientError carries { body: { code } }.
+  const err = e as { code?: string; body?: { code?: string } } | null;
+  const code = err?.code ?? err?.body?.code;
   const key = `err.${code}` as Key;
   return code && key in en ? t(key) : t("err.generic");
 }

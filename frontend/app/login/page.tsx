@@ -2,13 +2,15 @@
 
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
-import { QuickExitButton } from "@/components/layout/QuickExit";
-import { api, ApiClientError } from "@/lib/api";
+import { PublicHeader } from "@/components/layout/QuickExit";
+import { api } from "@/lib/api";
+import { errorText, useI18n } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function LoginPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +28,7 @@ export default function LoginPage() {
       });
       router.replace("/home");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.body.message : "Sign-in failed.");
+      setError(errorText(err, t));
     } finally {
       setPending(false);
     }
@@ -34,17 +36,12 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/" className="font-display text-2xl italic text-pink-600">
-          Galini
-        </Link>
-        <QuickExitButton />
-      </div>
-      <h1 className="font-display text-4xl">Sign in</h1>
-      <p className="mt-2 text-sm text-muted">Use the email you chose when creating your account.</p>
+      <PublicHeader />
+      <h1 className="font-display text-4xl">{t("auth.signIn")}</h1>
+      <p className="mt-2 text-sm text-muted">{t("auth.signInIntro")}</p>
       <form className="mt-8 space-y-4" onSubmit={onSubmit}>
         <div>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <FieldLabel htmlFor="email">{t("auth.email")}</FieldLabel>
           <Input
             id="email"
             type="email"
@@ -52,13 +49,13 @@ export default function LoginPage() {
             required
             value={email}
             onBlur={() => {
-              if (email && !email.includes("@")) setError("Enter a valid email.");
+              if (email && !email.includes("@")) setError(t("auth.invalidEmail"));
             }}
             onChange={(event) => setEmail(event.target.value)}
           />
         </div>
         <div>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <FieldLabel htmlFor="password">{t("auth.password")}</FieldLabel>
           <Input
             id="password"
             type="password"
@@ -70,16 +67,16 @@ export default function LoginPage() {
         </div>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         <Button type="submit" disabled={pending} className="w-full">
-          {pending ? "Signing in…" : "Sign in"}
+          {pending ? t("auth.signingIn") : t("auth.signIn")}
         </Button>
       </form>
       <p className="mt-6 text-sm text-muted">
-        <Link href="/forgot-password" className="text-pink-600">Forgot your password?</Link>
+        <Link href="/forgot-password" className="text-pink-600">{t("auth.forgot")}</Link>
       </p>
       <p className="mt-3 text-sm text-muted">
-        Need an account?{" "}
+        {t("auth.needAccount")}{" "}
         <Link href="/register" className="text-pink-600">
-          Create one
+          {t("auth.createOne")}
         </Link>
       </p>
     </div>

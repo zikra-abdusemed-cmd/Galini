@@ -4,77 +4,280 @@
     {
       "id": "src-immediate-safety",
       "title": "Immediate safety considerations",
-      "labels": ["safety", "immediate", "threat", "stalking", "harassment"],
-      "text": "If you are in immediate physical danger, contact local emergency services if it is safe to do so. You do not have to reply to threatening messages. You can choose what feels safe. Consider whether someone nearby can see your screen. Quick exit and session lock reduce accidental on-screen exposure; they do not erase browser history, network records, or monitoring software."
+      "labels": [
+        "safety",
+        "immediate",
+        "threat",
+        "stalking",
+        "harassment"
+      ],
+      "text": "If you are in immediate physical danger, contact local emergency services if it is safe to do so. You do not have to reply to threatening messages. You can choose what feels safe. Consider whether someone nearby can see your screen. Quick exit and session lock reduce accidental on-screen exposure; they do not erase browser history, network records, or monitoring software.",
+      "title_am": "አፋጣኝ የደህንነት ጉዳዮች",
+      "text_am": "በአካል አፋጣኝ አደጋ ላይ ከሆኑ፣ ደህንነቱ የተጠበቀ ከሆነ የአካባቢውን የአደጋ ጊዜ አገልግሎት ያግኙ። ለዛቻ መልዕክቶች መልስ መስጠት አይጠበቅብዎትም። ለእርስዎ ደህንነቱ የተጠበቀ የሚመስለውን መምረጥ ይችላሉ። በአጠገብዎ ያለ ሰው ስክሪንዎን ማየት ይችል እንደሆነ ያስቡ። ፈጥኖ መውጫና የክፍለ ጊዜ መቆለፊያ ድንገተኛ መታየትን ይቀንሳሉ፤ የአሳሽ ታሪክን፣ የኔትወርክ መዛግብትን ወይም የክትትል ሶፍትዌርን ግን አያጠፉም።",
+      "labels_am": [
+        "አደጋ",
+        "ዛቻ",
+        "ደህንነት",
+        "ፍርሃት",
+        "ክትትል"
+      ]
     },
     {
       "id": "src-no-confrontation",
       "title": "Contact with the other person",
-      "labels": ["confront", "negotiate", "meet", "reply", "blackmail"],
-      "text": "You are not advised to confront, threaten, negotiate with, or meet an alleged abuser. Paying or sending more images does not reliably stop threats. If you choose to communicate, consider doing so only if it feels safe, and preserve copies of messages rather than deleting them solely to hide the situation."
+      "labels": [
+        "confront",
+        "negotiate",
+        "meet",
+        "reply",
+        "blackmail"
+      ],
+      "text": "You are not advised to confront, threaten, negotiate with, or meet an alleged abuser. Paying or sending more images does not reliably stop threats. If you choose to communicate, consider doing so only if it feels safe, and preserve copies of messages rather than deleting them solely to hide the situation.",
+      "title_am": "ከሌላው ሰው ጋር ስለመገናኘት",
+      "text_am": "ጥቃት አድርሷል ከሚባለው ሰው ጋር እንዲጋፈጡ፣ እንዲያስፈራሩ፣ እንዲደራደሩ ወይም እንዲገናኙ አይመከርም። ገንዘብ መክፈል ወይም ተጨማሪ ምስሎችን መላክ ዛቻውን በአስተማማኝ ሁኔታ አያስቆምም። ለመነጋገር ከመረጡ፣ ደህንነት ሲሰማዎት ብቻ ያድርጉት፤ ሁኔታውን ለመደበቅ ብቻ መልዕክቶችን ከመሰረዝ ይልቅ ቅጂዎቻቸውን ያቆዩ።",
+      "labels_am": [
+        "ገንዘብ",
+        "ክፍያ",
+        "ብር",
+        "መደራደር",
+        "መገናኘት"
+      ]
     },
     {
       "id": "src-evidence",
       "title": "Evidence preservation",
-      "labels": ["evidence", "screenshot", "hash", "messages", "images", "blackmail"],
-      "text": "If it is safe, consider saving copies of messages, profile names, dates, URLs, and screenshots. Record the date you saved them separately from any date shown in the content. A SHA-256 hash can later show that a file's bytes have not changed since hashing. Hashing does not prove who created a file, whether content is true, or that an incident is legally admissible."
+      "labels": [
+        "evidence",
+        "screenshot",
+        "hash",
+        "messages",
+        "images",
+        "blackmail"
+      ],
+      "text": "If it is safe, consider saving copies of messages, profile names, dates, URLs, and screenshots. Record the date you saved them separately from any date shown in the content. A SHA-256 hash can later show that a file's bytes have not changed since hashing. Hashing does not prove who created a file, whether content is true, or that an incident is legally admissible.",
+      "title_am": "ማስረጃን መጠበቅ",
+      "text_am": "ደህንነቱ የተጠበቀ ከሆነ የመልዕክቶችን፣ የመገለጫ ስሞችን፣ ቀኖችን፣ URLዎችንና ስክሪንሾቶችን ቅጂዎች ለማስቀመጥ ያስቡ። ያስቀመጧቸውን ቀን በይዘቱ ላይ ከሚታየው ቀን ለይተው ይመዝግቡ። የSHA-256 hash ፋይሉ hash ከተደረገበት ጊዜ ጀምሮ እንዳልተቀየረ በኋላ ሊያሳይ ይችላል። hash ፋይሉን ማን እንደፈጠረው፣ ይዘቱ እውነት መሆኑን ወይም ጉዳዩ በሕግ ተቀባይነት እንዳለው አያረጋግጥም።",
+      "labels_am": [
+        "ማስረጃ",
+        "ስክሪንሾት",
+        "መልዕክት",
+        "ማስቀመጥ"
+      ]
     },
     {
       "id": "src-account-security",
       "title": "Account and device security",
-      "labels": ["account", "password", "compromised", "session", "mfa", "hacked"],
-      "text": "If an account may be compromised, consider reviewing active sessions, recovery email and phone numbers, and password changes when it is safe. Enabling multi-factor authentication can help if the extra factor is not also controlled by someone else. Changing passwords or blocking someone may be visible to a person who already has access."
+      "labels": [
+        "account",
+        "password",
+        "compromised",
+        "session",
+        "mfa",
+        "hacked"
+      ],
+      "text": "If an account may be compromised, consider reviewing active sessions, recovery email and phone numbers, and password changes when it is safe. Enabling multi-factor authentication can help if the extra factor is not also controlled by someone else. Changing passwords or blocking someone may be visible to a person who already has access.",
+      "title_am": "የመለያና የመሣሪያ ደህንነት",
+      "text_am": "አንድ መለያ ተጠልፎ ሊሆን ከቻለ፣ ደህንነቱ ሲጠበቅ ንቁ የሆኑ መግቢያዎችን፣ የማስመለሻ ኢሜይልና ስልክ ቁጥሮችን ለመመልከትና የይለፍ ቃል ለመቀየር ያስቡ። ተጨማሪው ማረጋገጫ በሌላ ሰው ቁጥጥር ስር ካልሆነ ባለብዙ ደረጃ ማረጋገጫ ማብራት ሊረዳ ይችላል። የይለፍ ቃል መቀየር ወይም አንድን ሰው ማገድ ቀድሞ መዳረሻ ላለው ሰው ሊታይ ይችላል።",
+      "labels_am": [
+        "መለያ",
+        "አካውንት",
+        "የይለፍ ቃል",
+        "ተጠልፏል",
+        "ስልክ",
+        "መሣሪያ"
+      ]
     },
     {
       "id": "src-intimate-images",
       "title": "Threats to share intimate images",
-      "labels": ["images", "intimate", "nudes", "publish", "sextortion", "blackmail"],
-      "text": "Threats to publish intimate images are a form of abuse. You do not need to upload intimate images to this assistant. If you later choose to store evidence, that is your decision in the Evidence Vault. Platforms may offer reporting tools for non-consensual image sharing; outcomes are not guaranteed."
+      "labels": [
+        "images",
+        "intimate",
+        "nudes",
+        "publish",
+        "sextortion",
+        "blackmail"
+      ],
+      "text": "Threats to publish intimate images are a form of abuse. You do not need to upload intimate images to this assistant. If you later choose to store evidence, that is your decision in the Evidence Vault. Platforms may offer reporting tools for non-consensual image sharing; outcomes are not guaranteed.",
+      "title_am": "የግል ምስሎችን ለማጋራት የሚደረግ ዛቻ",
+      "text_am": "የግል (የቅርበት) ምስሎችን ለማሰራጨት መዛት የጥቃት ዓይነት ነው። የግል ምስሎችን ለዚህ ረዳት መስቀል አያስፈልግዎትም። በኋላ ማስረጃ ለማስቀመጥ ከመረጡ፣ ያ በማስረጃ ማከማቻው ውስጥ የእርስዎ ውሳኔ ነው። መድረኮች ያለፈቃድ ለሚጋሩ ምስሎች የሪፖርት ማድረጊያ መሣሪያዎች ሊኖራቸው ይችላል፤ ውጤቱ ግን ዋስትና የለውም።",
+      "labels_am": [
+        "ምስል",
+        "ፎቶ",
+        "ራቁት",
+        "የግል",
+        "ማሰራጨት",
+        "መለጠፍ"
+      ]
     },
     {
       "id": "src-harassment",
       "title": "Harassment and repeated contact",
-      "labels": ["harassment", "stalking", "messages", "repeated", "unwanted"],
-      "text": "Repeated unwanted contact can be documented with timestamps and usernames. Blocking may reduce contact but can also escalate attention in some situations. You can ignore, mute, or document without responding. You do not have to complete every protective step."
+      "labels": [
+        "harassment",
+        "stalking",
+        "messages",
+        "repeated",
+        "unwanted"
+      ],
+      "text": "Repeated unwanted contact can be documented with timestamps and usernames. Blocking may reduce contact but can also escalate attention in some situations. You can ignore, mute, or document without responding. You do not have to complete every protective step.",
+      "title_am": "ትንኮሳና ተደጋጋሚ ግንኙነት",
+      "text_am": "ተደጋጋሚ ያልተፈለገ ግንኙነትን ከሰዓትና ከተጠቃሚ ስሞች ጋር መመዝገብ ይቻላል። ማገድ ግንኙነትን ሊቀንስ ይችላል፤ በአንዳንድ ሁኔታዎች ግን ትኩረትን ሊያባብስ ይችላል። ምላሽ ሳይሰጡ ችላ ማለት፣ ድምፁን ማጥፋት ወይም መመዝገብ ይችላሉ። እያንዳንዱን የጥበቃ እርምጃ መውሰድ አይጠበቅብዎትም።",
+      "labels_am": [
+        "ትንኮሳ",
+        "መከታተል",
+        "ተደጋጋሚ",
+        "ማስፈራራት",
+        "ስድብ"
+      ]
     },
     {
       "id": "src-legal-limits",
       "title": "Legal information limits",
-      "labels": ["legal", "law", "police", "report", "court", "ethiopia"],
-      "text": "Galini does not provide legal advice and does not list specific statutes, article numbers, law-enforcement phone numbers, or guaranteed reporting outcomes. Laws and procedures vary by place and change over time. A qualified legal professional or a trusted local organization can confirm current options. Reporting is optional."
+      "labels": [
+        "legal",
+        "law",
+        "police",
+        "report",
+        "court",
+        "ethiopia"
+      ],
+      "text": "Galini does not provide legal advice and does not list specific statutes, article numbers, law-enforcement phone numbers, or guaranteed reporting outcomes. Laws and procedures vary by place and change over time. A qualified legal professional or a trusted local organization can confirm current options. Reporting is optional.",
+      "title_am": "የሕግ መረጃ ገደቦች",
+      "text_am": "ጋሊኒ የሕግ ምክር አይሰጥም፤ የተለዩ ሕጎችን፣ የአንቀጽ ቁጥሮችን፣ የፖሊስ ስልክ ቁጥሮችን ወይም የተረጋገጠ የሪፖርት ውጤትን አይዘረዝርም። ሕጎችና ሥነ-ሥርዓቶች እንደ ቦታው ይለያያሉ፤ በጊዜም ይቀየራሉ። ብቁ የሕግ ባለሙያ ወይም የሚያምኑት የአካባቢ ድርጅት ወቅታዊ አማራጮችን ሊያረጋግጥልዎ ይችላል። ሪፖርት ማድረግ በእርስዎ ምርጫ ነው።",
+      "labels_am": [
+        "ሕግ",
+        "ፖሊስ",
+        "ሪፖርት",
+        "ፍርድ ቤት",
+        "ክስ"
+      ]
     },
     {
       "id": "src-support",
       "title": "Professional support",
-      "labels": ["support", "counseling", "therapy", "organization", "help"],
-      "text": "Legal, psychosocial, and protection organizations may be able to help. Galini's support directory currently includes demonstration listings that are clearly labeled and are not verified referrals. The platform will not contact anyone unless you submit a request after reviewing what would be shared."
+      "labels": [
+        "support",
+        "counseling",
+        "therapy",
+        "organization",
+        "help"
+      ],
+      "text": "Legal, psychosocial, and protection organizations may be able to help. Galini's support directory currently includes demonstration listings that are clearly labeled and are not verified referrals. The platform will not contact anyone unless you submit a request after reviewing what would be shared.",
+      "title_am": "የባለሙያ ድጋፍ",
+      "text_am": "የሕግ፣ የሥነ-ልቦናና ማኅበራዊ እንዲሁም የጥበቃ ድርጅቶች ሊረዱ ይችላሉ። የጋሊኒ የድጋፍ ማውጫ በአሁኑ ጊዜ በግልጽ የተለጠፉ የናሙና ዝርዝሮችን ይዟል፤ እነዚህ የተረጋገጡ ሪፈራሎች አይደሉም። የሚጋራውን ከገመገሙ በኋላ ጥያቄ ካላቀረቡ በስተቀር መድረኩ ማንንም አያገኝም።",
+      "labels_am": [
+        "ድጋፍ",
+        "ምክር",
+        "ጠበቃ",
+        "አማካሪ",
+        "እርዳታ"
+      ]
     }
   ],
   "scenarios": [
     {
       "id": "intimate-image-threat",
       "title": "Someone is threatening to publish private images",
-      "keywords": ["image", "photo", "nude", "intimate", "publish", "share", "sextortion"]
+      "keywords": [
+        "image",
+        "photo",
+        "nude",
+        "intimate",
+        "publish",
+        "share",
+        "sextortion"
+      ],
+      "title_am": "አንድ ሰው የግል ምስሎቼን ለማሰራጨት እየዛተ ነው",
+      "keywords_am": [
+        "ምስል",
+        "ፎቶ",
+        "ራቁት",
+        "የግል",
+        "ማሰራጨት",
+        "መለጠፍ"
+      ]
     },
     {
       "id": "money-demand",
       "title": "Someone is demanding money to keep information private",
-      "keywords": ["money", "pay", "blackmail", "extortion", "bitcoin", "transfer"]
+      "keywords": [
+        "money",
+        "pay",
+        "blackmail",
+        "extortion",
+        "bitcoin",
+        "transfer"
+      ],
+      "title_am": "አንድ ሰው መረጃዬን በሚስጥር ለመያዝ ገንዘብ እየጠየቀ ነው",
+      "keywords_am": [
+        "ገንዘብ",
+        "ብር",
+        "ክፍያ",
+        "ጠየቀ",
+        "ካልከፈልሽ",
+        "ካልከፈልክ"
+      ]
     },
     {
       "id": "harassment-stalking",
       "title": "Someone is repeatedly harassing or stalking me online",
-      "keywords": ["harass", "stalk", "follow", "repeated", "messages", "unwanted"]
+      "keywords": [
+        "harass",
+        "stalk",
+        "follow",
+        "repeated",
+        "messages",
+        "unwanted"
+      ],
+      "title_am": "አንድ ሰው በኦንላይን በተደጋጋሚ እየተነኮሰኝ ወይም እየተከታተለኝ ነው",
+      "keywords_am": [
+        "ትንኮሳ",
+        "መከታተል",
+        "ተደጋጋሚ",
+        "ይከታተለኛል",
+        "ይነኩሰኛል"
+      ]
     },
     {
       "id": "account-compromised",
       "title": "An account may have been compromised",
-      "keywords": ["hack", "compromised", "password", "logged in", "session", "account"]
+      "keywords": [
+        "hack",
+        "compromised",
+        "password",
+        "logged in",
+        "session",
+        "account"
+      ],
+      "title_am": "መለያዬ ተጠልፎ ሊሆን ይችላል",
+      "keywords_am": [
+        "መለያ",
+        "አካውንት",
+        "ተጠልፏል",
+        "የይለፍ ቃል",
+        "ገብቷል"
+      ]
     },
     {
       "id": "abusive-messages",
       "title": "Someone has sent threatening or abusive messages",
-      "keywords": ["threat", "abuse", "message", "chat", "insult", "violent"]
+      "keywords": [
+        "threat",
+        "abuse",
+        "message",
+        "chat",
+        "insult",
+        "violent"
+      ],
+      "title_am": "አንድ ሰው የዛቻ ወይም የስድብ መልዕክቶችን ልኮልኛል",
+      "keywords_am": [
+        "ዛቻ",
+        "ስድብ",
+        "መልዕክት",
+        "ማስፈራራት"
+      ]
     }
-  ]
+  ],
+  "disclaimer_am": "ይህ አጠቃላይ የደህንነት መረጃ ነው፤ የሕግ ምክር፣ የአደጋ ጊዜ ምላሽ ወይም ይህ መተግበሪያ በቴክኒክ ከሚችለው በላይ የሚስጥራዊነት ዋስትና አይደለም። ጋሊኒ የተለዩ የኢትዮጵያ ሕጎችን፣ የአንቀጽ ቁጥሮችን፣ ተቋማትን ወይም የስልክ ቁጥሮችን አይፈጥርም ወይም አይጠቅስም። በአካባቢዎ ያሉ አማራጮችን ብቁ ከሆነ ባለሙያ ወይም ከሚያምኑት ድርጅት ጋር ያረጋግጡ።"
 }

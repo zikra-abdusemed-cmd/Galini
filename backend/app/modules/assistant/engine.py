@@ -27,7 +27,7 @@ def retrieve(query: str, knowledge: dict, limit: int = 4) -> list[dict]:
     for doc in knowledge["documents"]:
         hay = _tokenize(doc["title"] + " " + doc["text"] + " " + " ".join(doc.get("labels", [])))
         score = len(tokens & hay)
-        for label in doc.get("labels", []):
+        for label in [*doc.get("labels", []), *doc.get("labels_am", [])]:
             if label.lower() in query.lower():
                 score += 2
         if score:
@@ -50,14 +50,45 @@ def match_scenario(query: str, knowledge: dict) -> dict | None:
     best = None
     best_score = 0
     for scenario in knowledge["scenarios"]:
-        score = sum(1 for word in scenario["keywords"] if word in lowered)
+        score = sum(1 for word in [*scenario["keywords"], *scenario.get("keywords_am", [])] if word in lowered)
         if score > best_score:
             best = scenario
             best_score = score
     return best if best_score else None
 
 
-def build_response(user_text: str, scenario_id: str | None = None) -> dict:
+SECTION_TITLES = {
+    "en": {
+        "immediate_safety": "Immediate safety considerations",
+        "actions": "Actions you may consider",
+        "evidence": "Evidence preservation",
+        "account_security": "Account and device security",
+        "legal": "Legal information and reporting options",
+        "support": "Professional or organizational support",
+    },
+    "am": {
+        "immediate_safety": "አፋጣኝ የደህንነት ጉዳዮች",
+        "actions": "ሊያስቡባቸው የሚችሉ እርምጃዎች",
+        "evidence": "ማስረጃን መጠበቅ",
+        "account_security": "የመለያና የመሣሪያ ደህንነት",
+        "legal": "የሕግ መረጃና የሪፖርት አማራጮች",
+        "support": "የባለሙያ ወይም የድርጅት ድጋፍ",
+    },
+}
+INTRO = {
+    "en": "You can choose what feels safe for you. Here are options you may consider, based on reviewed Galini guidance. This is not legal advice.",
+    "am": "ለእርስዎ ደህንነቱ የተጠበቀ የሚመስለውን መምረጥ ይችላሉ። በተገመገመው የጋሊኒ መመሪያ ላይ ተመስርተው ሊያስቡባቸው የሚችሉ አማራጮች እነሆ። ይህ የሕግ ምክር አይደለም።",
+}
+MATCHED = {"en": "Matched scenario: {title}.", "am": "የተዛመደው ሁኔታ፦ {title}።"}
+
+
+def _localized(item: dict, field: str, lang: str) -> str:
+    """Amharic text when requested and available, otherwise English."""
+    return (item.get(f"{field}_am") or item[field]) if lang == "am" else item[field]
+
+
+def build_response(user_text: str, scenario_id: str | None = None, lang: str = "en") -> dict:
+    lang = lang if lang in SECTION_TITLES else "en"
     knowledge = load_knowledge()
     query = user_text
     if scenario_id:
@@ -93,48 +124,21 @@ def build_response(user_text: str, scenario_id: str | None = None) -> dict:
             sections[key] = next(d for d in knowledge["documents"] if d["id"] == fallback_id)
 
     section_list = [
-        {
-            "id": "immediate_safety",
-            "title": "Immediate safety considerations",
-            "body": sections["immediate_safety"]["text"],
-        },
-        {
-            "id": "actions",
-            "title": "Actions you may consider",
-            "body": sections["actions"]["text"],
-        },
-        {
-            "id": "evidence",
-            "title": "Evidence preservation",
-            "body": sections["evidence"]["text"],
-        },
-        {
-            "id": "account_security",
-            "title": "Account and device security",
-            "body": sections["account_security"]["text"],
-        },
-        {
-            "id": "legal",
-            "title": "Legal information and reporting options",
-            "body": sections["legal"]["text"],
-        },
-        {
-            "id": "support",
-            "title": "Professional or organizational support",
-            "body": sections["support"]["text"],
-        },
+        {"id": key, "title": SECTION_TITLES[lang][key], "body": _localized(sections[key], "text", lang)}
+        for key in ("immediate_safety", "actions", "evidence", "account_security", "legal", "support")
     ]
 
-    intro = "You can choose what feels safe for you. Here are options you may consider, based on reviewed Galini guidance. This is not legal advice."
+    intro = INTRO[lang]
+    disclaimer = _localized(knowledge, "disclaimer", lang)
     body = [intro, ""]
     if scenario:
-        body.append(f"Matched scenario: {scenario['title']}.")
+        body.append(MATCHED[lang].format(title=_localized(scenario, "title", lang)))
         body.append("")
     for index, section in enumerate(section_list, start=1):
         body.extend([f"{index}. {section['title']}", section["body"], ""])
-    body.append(knowledge["disclaimer"])
+    body.append(disclaimer)
 
-    sources = [{"id": doc["id"], "title": doc["title"]} for doc in sections.values()]
+    sources = [{"id": doc["id"], "title": _localized(doc, "title", lang)} for doc in sections.values()]
     unique = []
     seen = set()
     for source in sources:
@@ -147,6 +151,7 @@ def build_response(user_text: str, scenario_id: str | None = None) -> dict:
         "sections": section_list,
         "sources": unique,
         "scenario_id": scenario["id"] if scenario else None,
-        "disclaimer": knowledge["disclaimer"],
+        "disclaimer": disclaimer,
         "intro": intro,
+        "lang": lang,
     }
