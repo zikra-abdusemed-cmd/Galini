@@ -29,6 +29,9 @@ class Settings:
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     supabase_evidence_bucket: str = "evidence-private"
+    telegram_bot_token: str = ""
+    telegram_webhook_secret: str = ""
+    telegram_bot_username: str = ""
 
     @property
     def is_production(self) -> bool:
@@ -118,6 +121,9 @@ def load_settings() -> Settings:
         supabase_url=os.environ.get("SUPABASE_URL", "").strip(),
         supabase_service_role_key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
         supabase_evidence_bucket=os.environ.get("SUPABASE_EVIDENCE_BUCKET", "evidence-private").strip(),
+        telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
+        telegram_webhook_secret=os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip(),
+        telegram_bot_username=os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@"),
     )
 
 

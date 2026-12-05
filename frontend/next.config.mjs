@@ -5,10 +5,10 @@ const nextConfig = {
   outputFileTracingRoot: process.cwd(),
   async rewrites() {
     const localApi = "http://127.0.0.1:8000";
-    const deployedApi = "https://galini.ethiodeploy.app";
-    const api = process.env.API_PROXY_TARGET || (
-      process.env.NODE_ENV === "development" ? localApi : deployedApi
-    );
+    const api = process.env.API_PROXY_TARGET || localApi;
+    if (process.env.NODE_ENV === "production" && !process.env.API_PROXY_TARGET) {
+      throw new Error("API_PROXY_TARGET must be set to the deployed Galini API URL for production builds.");
+    }
     return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
   },
   async headers() {

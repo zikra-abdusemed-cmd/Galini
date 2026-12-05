@@ -1,0 +1,213 @@
+2026-12-05T06:48:14.303085341Z ==> Cloning from https://github.com/zikra-abdusemed-cmd/Galini
+2026-12-05T06:48:14.953291522Z ==> Checking out commit 50e71ec3bb5f037180651f767368f2e2a8ac2b94 in branch deployement
+2026-12-05T06:48:15.724261359Z ==> Using Python version 3.13.7 via environment variable PYTHON_VERSION
+2026-12-05T06:48:15.724272792Z ==> Docs on specifying a Python version: https://render.com/docs/python-version
+2026-12-05T06:48:15.724373941Z ==> Installing Python version 3.13.7...
+2026-12-05T06:48:19.993047011Z ==> Using Poetry version 2.1.3 (default)
+2026-12-05T06:48:20.02898839Z ==> Docs on specifying a Poetry version: https://render.com/docs/poetry-version
+2026-12-05T06:48:20.075412834Z ==> Running build command 'pip install -r requirements.txt'...
+2026-12-05T06:48:20.428718968Z Collecting fastapi>=0.115 (from -r requirements.txt (line 1))
+2026-12-05T06:48:20.462600287Z   Downloading fastapi-0.165.1-py3-none-any.whl.metadata (27 kB)
+2026-12-05T06:48:20.488979882Z Collecting uvicorn>=0.30 (from uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:20.491593619Z   Downloading uvicorn-0.55.0-py3-none-any.whl.metadata (6.8 kB)
+2026-12-05T06:48:20.695596732Z Collecting sqlalchemy>=2.0 (from -r requirements.txt (line 3))
+2026-12-05T06:48:20.698855028Z   Downloading sqlalchemy-2.1.10-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (9.7 kB)
+2026-12-05T06:48:20.768323896Z Collecting pydantic>=2.7 (from -r requirements.txt (line 4))
+2026-12-05T06:48:20.7715533Z   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+2026-12-05T06:48:20.79366086Z Collecting pydantic-settings>=2.2 (from -r requirements.txt (line 5))
+2026-12-05T06:48:20.797755272Z   Downloading pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+2026-12-05T06:48:20.812683627Z Collecting alembic>=1.13 (from -r requirements.txt (line 6))
+2026-12-05T06:48:20.815859183Z   Downloading alembic-1.20.1-py3-none-any.whl.metadata (7.3 kB)
+2026-12-05T06:48:20.937580338Z Collecting cryptography>=43 (from -r requirements.txt (line 7))
+2026-12-05T06:48:20.940493256Z   Downloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.5 kB)
+2026-12-05T06:48:20.953027567Z Collecting psycopg>=3.2 (from psycopg[binary]>=3.2->-r requirements.txt (line 8))
+2026-12-05T06:48:20.955797719Z   Downloading psycopg-3.3.9-py3-none-any.whl.metadata (4.4 kB)
+2026-12-05T06:48:20.984551249Z Collecting pytest>=8 (from -r requirements.txt (line 9))
+2026-12-05T06:48:20.98796432Z   Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+2026-12-05T06:48:21.002632714Z Collecting httpx>=0.27 (from -r requirements.txt (line 10))
+2026-12-05T06:48:21.005710084Z   Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+2026-12-05T06:48:21.016909761Z Collecting python-multipart>=0.0.9 (from -r requirements.txt (line 11))
+2026-12-05T06:48:21.02021916Z   Downloading python_multipart-0.0.34-py3-none-any.whl.metadata (6.3 kB)
+2026-12-05T06:48:21.033214252Z Collecting pytest-asyncio>=0.23 (from -r requirements.txt (line 12))
+2026-12-05T06:48:21.036153356Z   Downloading pytest_asyncio-1.5.0-py3-none-any.whl.metadata (4.4 kB)
+2026-12-05T06:48:21.110708686Z Collecting reportlab>=4.0 (from -r requirements.txt (line 13))
+2026-12-05T06:48:21.113889115Z   Downloading reportlab-5.1.3-py3-none-any.whl.metadata (1.7 kB)
+2026-12-05T06:48:21.136191929Z Collecting starlette>=1.6.0 (from fastapi>=0.115->-r requirements.txt (line 1))
+2026-12-05T06:48:21.139313631Z   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+2026-12-05T06:48:21.153898854Z Collecting anyio>=4.1.0 (from fastapi>=0.115->-r requirements.txt (line 1))
+2026-12-05T06:48:21.157016489Z   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+2026-12-05T06:48:21.174843791Z Collecting typing-extensions>=4.8.0 (from fastapi>=0.115->-r requirements.txt (line 1))
+2026-12-05T06:48:21.17783014Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-05T06:48:21.185172034Z Collecting typing-inspection>=0.4.2 (from fastapi>=0.115->-r requirements.txt (line 1))
+2026-12-05T06:48:21.18783219Z   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+2026-12-05T06:48:21.194846073Z Collecting annotated-doc>=0.0.2 (from fastapi>=0.115->-r requirements.txt (line 1))
+2026-12-05T06:48:21.198401408Z   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+2026-12-05T06:48:21.211441983Z Collecting opentelemetry-api>=1.44.0 (from fastapi>=0.115->-r requirements.txt (line 1))
+2026-12-05T06:48:21.214411699Z   Downloading opentelemetry_api-1.46.1-py3-none-any.whl.metadata (1.5 kB)
+2026-12-05T06:48:21.22794298Z Collecting click>=7.0 (from uvicorn>=0.30->uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:21.230825946Z   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+2026-12-05T06:48:21.238449234Z Collecting h11>=0.8 (from uvicorn>=0.30->uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:21.241173386Z   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+2026-12-05T06:48:21.251719633Z Collecting annotated-types>=0.6.0 (from pydantic>=2.7->-r requirements.txt (line 4))
+2026-12-05T06:48:21.25456987Z   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+2026-12-05T06:48:21.757983466Z Collecting pydantic-core==2.50.5 (from pydantic>=2.7->-r requirements.txt (line 4))
+2026-12-05T06:48:21.761348948Z   Downloading pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+2026-12-05T06:48:21.776485698Z Collecting python-dotenv>=1.2.2 (from pydantic-settings>=2.2->-r requirements.txt (line 5))
+2026-12-05T06:48:21.77924383Z   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+2026-12-05T06:48:21.797212419Z Collecting Mako (from alembic>=1.13->-r requirements.txt (line 6))
+2026-12-05T06:48:21.800203673Z   Downloading mako-1.4.3-py3-none-any.whl.metadata (2.9 kB)
+2026-12-05T06:48:21.866818836Z Collecting cffi>=2.0.0 (from cryptography>=43->-r requirements.txt (line 7))
+2026-12-05T06:48:21.86994643Z   Downloading cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+2026-12-05T06:48:21.881878166Z Collecting iniconfig>=2 (from pytest>=8->-r requirements.txt (line 9))
+2026-12-05T06:48:21.887304689Z   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+2026-12-05T06:48:21.898252425Z Collecting packaging>=24 (from pytest>=8->-r requirements.txt (line 9))
+2026-12-05T06:48:21.901393584Z   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+2026-12-05T06:48:21.910040021Z Collecting pluggy<2,>=1.6 (from pytest>=8->-r requirements.txt (line 9))
+2026-12-05T06:48:21.914294697Z   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+2026-12-05T06:48:21.927823875Z Collecting pygments>=2.15 (from pytest>=8->-r requirements.txt (line 9))
+2026-12-05T06:48:21.930284212Z   Downloading pygments-2.21.0-py3-none-any.whl.metadata (2.5 kB)
+2026-12-05T06:48:21.94477952Z Collecting certifi (from httpx>=0.27->-r requirements.txt (line 10))
+2026-12-05T06:48:21.947444852Z   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+2026-12-05T06:48:21.960037489Z Collecting httpcore==1.* (from httpx>=0.27->-r requirements.txt (line 10))
+2026-12-05T06:48:21.963702182Z   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+2026-12-05T06:48:21.974188714Z Collecting idna (from httpx>=0.27->-r requirements.txt (line 10))
+2026-12-05T06:48:21.976859533Z   Downloading idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+2026-12-05T06:48:22.090498369Z Collecting pillow>=13.0.0 (from reportlab>=4.0->-r requirements.txt (line 13))
+2026-12-05T06:48:22.094137709Z   Downloading pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+2026-12-05T06:48:22.180205603Z Collecting charset-normalizer (from reportlab>=4.0->-r requirements.txt (line 13))
+2026-12-05T06:48:22.183064814Z   Downloading charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+2026-12-05T06:48:22.196433528Z Collecting pycparser (from cffi>=2.0.0->cryptography>=43->-r requirements.txt (line 7))
+2026-12-05T06:48:22.199411228Z   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+2026-12-05T06:48:22.303232345Z Collecting psycopg-binary==3.3.9 (from psycopg[binary]>=3.2->-r requirements.txt (line 8))
+2026-12-05T06:48:22.306228452Z   Downloading psycopg_binary-3.3.9-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.7 kB)
+2026-12-05T06:48:22.340380943Z Collecting httptools>=0.8.0 (from uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:22.344598926Z   Downloading httptools-0.9.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (3.5 kB)
+2026-12-05T06:48:22.371655745Z Collecting pyyaml>=5.1 (from uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:22.374570108Z   Downloading pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+2026-12-05T06:48:22.401273585Z Collecting uvloop>=0.15.1 (from uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:22.404949586Z   Downloading uvloop-0.23.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (5.1 kB)
+2026-12-05T06:48:22.453641602Z Collecting watchfiles>=0.20 (from uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:22.456215592Z   Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.9 kB)
+2026-12-05T06:48:22.537795787Z Collecting websockets>=13.0 (from uvicorn[standard]>=0.30->-r requirements.txt (line 2))
+2026-12-05T06:48:22.540922944Z   Downloading websockets-17.4-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+2026-12-05T06:48:22.584201319Z Collecting MarkupSafe>=2.0 (from Mako->alembic>=1.13->-r requirements.txt (line 6))
+2026-12-05T06:48:22.587045917Z   Downloading markupsafe-3.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+2026-12-05T06:48:22.594124357Z Downloading fastapi-0.165.1-py3-none-any.whl (159 kB)
+2026-12-05T06:48:22.598864342Z Downloading uvicorn-0.55.0-py3-none-any.whl (87 kB)
+2026-12-05T06:48:22.603054467Z Downloading sqlalchemy-2.1.10-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.7 MB)
+2026-12-05T06:48:22.635395342Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.7/4.7 MB 153.6 MB/s  0:00:00
+2026-12-05T06:48:22.638607728Z Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+2026-12-05T06:48:22.64531432Z Downloading pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+2026-12-05T06:48:22.656272564Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 208.5 MB/s  0:00:00
+2026-12-05T06:48:22.659177234Z Downloading pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+2026-12-05T06:48:22.663366672Z Downloading alembic-1.20.1-py3-none-any.whl (270 kB)
+2026-12-05T06:48:22.668282899Z Downloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl (4.9 MB)
+2026-12-05T06:48:22.690361762Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 226.3 MB/s  0:00:00
+2026-12-05T06:48:22.693295859Z Downloading psycopg-3.3.9-py3-none-any.whl (219 kB)
+2026-12-05T06:48:22.697681235Z Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+2026-12-05T06:48:22.703354796Z Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-12-05T06:48:22.707724729Z Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+2026-12-05T06:48:22.711921747Z Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+2026-12-05T06:48:22.716113556Z Downloading python_multipart-0.0.34-py3-none-any.whl (32 kB)
+2026-12-05T06:48:22.720118397Z Downloading pytest_asyncio-1.5.0-py3-none-any.whl (17 kB)
+2026-12-05T06:48:22.724340111Z Downloading reportlab-5.1.3-py3-none-any.whl (2.0 MB)
+2026-12-05T06:48:22.732796449Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 244.0 MB/s  0:00:00
+2026-12-05T06:48:22.735928622Z Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+2026-12-05T06:48:22.740431489Z Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+2026-12-05T06:48:22.744573441Z Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+2026-12-05T06:48:22.750058265Z Downloading cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+2026-12-05T06:48:22.755853187Z Downloading click-8.5.1-py3-none-any.whl (126 kB)
+2026-12-05T06:48:22.760779616Z Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+2026-12-05T06:48:22.764660514Z Downloading idna-3.21-py3-none-any.whl (69 kB)
+2026-12-05T06:48:22.769722393Z Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-12-05T06:48:22.774965152Z Downloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)
+2026-12-05T06:48:22.779273927Z Downloading packaging-26.4-py3-none-any.whl (140 kB)
+2026-12-05T06:48:22.784253799Z Downloading pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (7.1 MB)
+2026-12-05T06:48:22.808922585Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.1/7.1 MB 296.5 MB/s  0:00:00
+2026-12-05T06:48:22.813371888Z Downloading psycopg_binary-3.3.9-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+2026-12-05T06:48:22.832043417Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 224.7 MB/s  0:00:00
+2026-12-05T06:48:22.834956905Z Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+2026-12-05T06:48:22.840585053Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 236.4 MB/s  0:00:00
+2026-12-05T06:48:22.843648252Z Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+2026-12-05T06:48:22.84780182Z Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+2026-12-05T06:48:22.852321054Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-05T06:48:22.856644923Z Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+2026-12-05T06:48:22.861120716Z Downloading httptools-0.9.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (520 kB)
+2026-12-05T06:48:22.86840033Z Downloading pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (838 kB)
+2026-12-05T06:48:22.872901369Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 838.5/838.5 kB 226.2 MB/s  0:00:00
+2026-12-05T06:48:22.87570793Z Downloading uvloop-0.23.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.5 MB)
+2026-12-05T06:48:22.899779182Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 194.3 MB/s  0:00:00
+2026-12-05T06:48:22.905881111Z Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (458 kB)
+2026-12-05T06:48:22.911139821Z Downloading websockets-17.4-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+2026-12-05T06:48:22.916296053Z Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+2026-12-05T06:48:22.920082639Z Downloading charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (256 kB)
+2026-12-05T06:48:22.924847832Z Downloading mako-1.4.3-py3-none-any.whl (80 kB)
+2026-12-05T06:48:22.928672705Z Downloading markupsafe-3.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (23 kB)
+2026-12-05T06:48:22.933083744Z Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+2026-12-05T06:48:23.027406893Z Installing collected packages: websockets, uvloop, typing-extensions, pyyaml, python-multipart, python-dotenv, pygments, pycparser, psycopg-binary, psycopg, pluggy, pillow, packaging, MarkupSafe, iniconfig, idna, httptools, h11, click, charset-normalizer, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, sqlalchemy, reportlab, pytest, pydantic-core, opentelemetry-api, Mako, httpcore, cffi, anyio, watchfiles, starlette, pytest-asyncio, pydantic, httpx, cryptography, alembic, pydantic-settings, fastapi
+2026-12-05T06:48:26.643760818Z 
+2026-12-05T06:48:26.646769912Z Successfully installed Mako-1.4.3 MarkupSafe-3.0.4 alembic-1.20.1 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 cffi-2.1.1 charset-normalizer-3.5.3 click-8.5.1 cryptography-51.0.1 fastapi-0.165.1 h11-0.16.0 httpcore-1.0.9 httptools-0.9.0 httpx-0.29.0 idna-3.21 iniconfig-2.3.1 opentelemetry-api-1.46.1 packaging-26.4 pillow-13.0.0 pluggy-1.7.0 psycopg-3.3.9 psycopg-binary-3.3.9 pycparser-3.12 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.4 pygments-2.21.0 pytest-9.2.0 pytest-asyncio-1.5.0 python-dotenv-1.2.4 python-multipart-0.0.34 pyyaml-6.0.4 reportlab-5.1.3 sqlalchemy-2.1.10 starlette-1.10.0 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.55.0 uvloop-0.23.0 watchfiles-1.3.0 websockets-17.4
+2026-12-05T06:48:26.71196575Z 
+2026-12-05T06:48:26.711976231Z [notice] A new release of pip is available: 25.2 -> 26.3
+2026-12-05T06:48:26.711977489Z [notice] To update, run: pip install --upgrade pip
+2026-12-05T06:48:27.752990609Z ==> Uploading build...
+2026-12-05T06:48:33.752350341Z ==> Uploaded in 5.0s. Compression took 1.0s
+2026-12-05T06:48:33.756335467Z ==> Build successful 🎉
+2026-12-05T06:48:35.441176424Z ==> Deploying...
+2026-12-05T06:48:35.617213065Z ==> Setting WEB_CONCURRENCY=1 by default, based on available CPUs in the instance
+2026-12-05T06:48:53.666207301Z ==> Running 'uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers'
+2026-12-05T06:49:06.268959167Z Traceback (most recent call last):
+2026-12-05T06:49:06.270479264Z   File "/opt/render/project/src/.venv/bin/uvicorn", line 7, in <module>
+2026-12-05T06:49:06.270495755Z     sys.exit(main())
+2026-12-05T06:49:06.270499165Z              ~~~~^^
+2026-12-05T06:49:06.270502945Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/click/core.py", line 1653, in __call__
+2026-12-05T06:49:06.270506546Z     return self.main(*args, **kwargs)
+2026-12-05T06:49:06.270509446Z            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+2026-12-05T06:49:06.270512536Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/click/core.py", line 1560, in main
+2026-12-05T06:49:06.270515176Z     rv = self.invoke(ctx)
+2026-12-05T06:49:06.270518076Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/click/core.py", line 1414, in invoke
+2026-12-05T06:49:06.270522077Z     return ctx.invoke(self.callback, **ctx.params)
+2026-12-05T06:49:06.270525217Z            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-05T06:49:06.270528097Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/click/core.py", line 911, in invoke
+2026-12-05T06:49:06.270531287Z     return callback(*args, **kwargs)
+2026-12-05T06:49:06.270534627Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/uvicorn/main.py", line 459, in main
+2026-12-05T06:49:06.270537437Z     run(
+2026-12-05T06:49:06.270540478Z     ~~~^
+2026-12-05T06:49:06.270543668Z         app,
+2026-12-05T06:49:06.270546618Z         ^^^^
+2026-12-05T06:49:06.270548838Z     ...<49 lines>...
+2026-12-05T06:49:06.270550778Z         reset_contextvars=reset_contextvars,
+2026-12-05T06:49:06.270552728Z         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-05T06:49:06.270554628Z     )
+2026-12-05T06:49:06.270556538Z     ^
+2026-12-05T06:49:06.270558348Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/uvicorn/main.py", line 631, in run
+2026-12-05T06:49:06.270560299Z     config.load_app()
+2026-12-05T06:49:06.270562148Z     ~~~~~~~~~~~~~~~^^
+2026-12-05T06:49:06.270563969Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/uvicorn/config.py", line 433, in load_app
+2026-12-05T06:49:06.270565839Z     return import_from_string(self.app)
+2026-12-05T06:49:06.270568419Z   File "/opt/render/project/src/.venv/lib/python3.13/site-packages/uvicorn/importer.py", line 19, in import_from_string
+2026-12-05T06:49:06.270570239Z     module = importlib.import_module(module_str)
+2026-12-05T06:49:06.270572129Z   File "/opt/render/project/python/Python-3.13.7/lib/python3.13/importlib/__init__.py", line 88, in import_module
+2026-12-05T06:49:06.270573969Z     return _bootstrap._gcd_import(name[level:], package, level)
+2026-12-05T06:49:06.270575799Z            ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-05T06:49:06.270577939Z   File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+2026-12-05T06:49:06.27059514Z   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+2026-12-05T06:49:06.270598941Z   File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+2026-12-05T06:49:06.270602081Z   File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+2026-12-05T06:49:06.270618331Z   File "<frozen importlib._bootstrap_external>", line 1026, in exec_module
+2026-12-05T06:49:06.270621742Z   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+2026-12-05T06:49:06.270624862Z   File "/opt/render/project/src/backend/app/main.py", line 128, in <module>
+2026-12-05T06:49:06.270627802Z     app = create_app()
+2026-12-05T06:49:06.270630732Z   File "/opt/render/project/src/backend/app/main.py", line 38, in create_app
+2026-12-05T06:49:06.270633602Z     settings = settings or load_settings()
+2026-12-05T06:49:06.270636542Z                            ~~~~~~~~~~~~~^^
+2026-12-05T06:49:06.270650993Z   File "/opt/render/project/src/backend/app/core/config.py", line 103, in load_settings
+2026-12-05T06:49:06.270654333Z     chat_key=_load_chat_key(env),
+2026-12-05T06:49:06.270657153Z              ~~~~~~~~~~~~~~^^^^^
+2026-12-05T06:49:06.270660224Z   File "/opt/render/project/src/backend/app/core/config.py", line 69, in _load_chat_key
+2026-12-05T06:49:06.270662924Z     raise RuntimeError("GALINI_CHAT_KEY is required in production.")
+2026-12-05T06:49:06.270664854Z RuntimeError: GALINI_CHAT_KEY is required in production.
+2026-12-05T06:49:11.687923716Z ==> Instance srv-dc9r78uk1f9s73fs9jtg-nb69t restarted
+2026-12-05T06:49:11.985180388Z ==> Exited with status 1
+2026-12-05T06:49:11.988282085Z ==> Common ways to troubleshoot your deploy: https://render.com/docs/troubleshooting-deploys
+2026-12-05T06:49:16.316026789Z ==> Running 'uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers'

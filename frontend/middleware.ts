@@ -11,8 +11,14 @@ export async function middleware(request: NextRequest) {
   const backend = process.env.API_PROXY_TARGET || (
     process.env.NODE_ENV === "development"
       ? "http://127.0.0.1:8000"
-      : "https://galini.ethiodeploy.app"
+      : ""
   );
+  if (!backend) {
+    return new NextResponse("API_PROXY_TARGET is not configured.", {
+      status: 503,
+      headers: { ...noStore, "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
   try {
     const session = await fetch(new URL("/api/v1/auth/me", backend), {
       headers: { cookie },

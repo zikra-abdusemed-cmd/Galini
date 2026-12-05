@@ -52,6 +52,26 @@ Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotatin
 
 The Blueprint connects the API to Render Postgres using its internal connection string. The backend creates tables on startup. The first deployment starts with a new cloud database; local SQLite accounts and local uploads are not copied automatically. Render Postgres plan availability, storage, expiry, and backup features vary by plan, so confirm the current terms in the Render dashboard before creating the database.
 
+### Optional Galini Telegram bot
+
+Telegram account access is disabled unless configured. To enable the bot:
+
+1. Create a bot with Telegram's official BotFather and keep its bot token private.
+2. In the Render `galini-api` environment, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), and `TELEGRAM_WEBHOOK_SECRET` (a random 32-character-or-longer value containing only letters, digits, `_` or `-`). Never add these values to Vercel or frontend variables.
+3. After the Render API is deployed, configure the Telegram webhook once from a trusted terminal, replacing the placeholders. The webhook URL is `https://YOUR-RENDER-HOST/api/v1/telegram/webhook`; Telegram needs the secret token header to match `TELEGRAM_WEBHOOK_SECRET`:
+
+   ```bash
+   curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+     -d "url=https://YOUR-RENDER-HOST/api/v1/telegram/webhook" \
+     -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+   ```
+
+4. A user signs in to their Galini account in the browser once, chooses **Link my Telegram chat** in the Evidence Vault, then opens the bot and sends `/link CODE`. The code expires after 10 minutes and links only a private chat. After linking, Telegram acts as an authenticated Galini channel for that account; the bot never asks for the Galini password.
+5. In the bot, `/help` lists available actions. Users can send a supported document to add it to their Galini Evidence Vault, use `/evidence` to list recent records, or send a text message to use Galini’s guidance assistant. Received files are encrypted and hashed using the same vault path as website uploads. Telegram’s official Bot API currently limits bot downloads to 20 MB, in addition to Galini’s configured upload limit.
+6. From the website, a user can choose **Send to Telegram** for an individual Vault file and confirm with their Galini password. Galini keeps its encrypted copy; Telegram receives a separate decrypted copy. Telegram’s retention and deletion controls apply to that copy. The current Telegram Bot API upload limit is 50 MB.
+
+To unlink a Telegram chat, remove the row for that user from `telegram_account_links` in the database. The feature does not run unless Telegram credentials are present, so the existing Vault upload and download paths are unaffected.
+
 ## 3. Deploy the frontend on Vercel
 
 The frontend is a Next.js application in the `frontend` directory. The active configuration is `frontend/next.config.mjs`; it contains the `/api/*` rewrite and security headers. Do not add a second `next.config.*` file because duplicate configuration files can cause the rewrite to be ignored.
