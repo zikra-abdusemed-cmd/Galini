@@ -28,7 +28,7 @@ Check Supabase's current object storage limits and inactivity policy before laun
 The active application uses the shared Galini session/auth system and expects these canonical variables. Do not use the legacy `ENVIRONMENT`, `SECRET_KEY`, or `SESSION_IDLE_MINUTES` names from older branches:
 
 - `GALINI_ENV=production`
-- `GALINI_DEMO_AUTH=0`
+- `GALINI_DEMO_AUTH=0` (demo personas are off; Find Support still starts with four sample listings, labelled "demonstration" and "unverified", that the API adds on first start when the providers table is empty)
 - `GALINI_CHAT_KEY`: a base64url encoding of exactly 32 random bytes
 - `EVIDENCE_ENCRYPTION_KEY`: a Fernet key
 - `DATABASE_URL`: a PostgreSQL URL; `postgres://` and `postgresql://` are normalized automatically

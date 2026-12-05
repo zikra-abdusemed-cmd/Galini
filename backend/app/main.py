@@ -33,6 +33,7 @@ from app.modules.safety_plan.router import router as plan_router
 from app.modules.privacy_mode import models as _privacy_models  # noqa: F401  (register tables)
 from app.modules.privacy_mode.router import router as privacy_router
 from app.shared import audit as _audit  # noqa: F401  (register tables)
+from app.seed import seed_demo_providers
 from app.shared.errors import register_error_handlers
 
 
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
             if db.get(CustodyWriteLock, 1) is None:
                 db.add(CustodyWriteLock(id=1))
                 db.commit()
+            seed_demo_providers(db)  # labelled sample listings, so Find Support is never empty
             if settings.demo_auth:
                 auth.seed_demo(db)
         finally:

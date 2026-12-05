@@ -7,6 +7,7 @@ import { Checkbox, FieldLabel, Input, Select, Textarea } from "@/components/ui/I
 import { Modal } from "@/components/ui/Modal";
 import { api } from "@/lib/api";
 import { errorText, useI18n, type Key } from "@/lib/i18n";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Provider = {
@@ -99,6 +100,15 @@ export default function SupportPage() {
     <div>
       <PageHeader eyebrow={t("nav.support")} title={t("sup.title")} description={t("sup.description")} />
       {error ? <ErrorState>{error}</ErrorState> : null}
+      <Card className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-xl">
+          <h2 className="font-semibold">{t("chat.title")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("sup.chatBody")}</p>
+        </div>
+        <Link href="/support/chat" className="inline-flex min-h-11 items-center rounded-xl border border-pink-200 px-4 text-sm font-medium text-pink-700 hover:bg-pink-50">
+          {t("sup.chatOpen")}
+        </Link>
+      </Card>
       <form className="mb-6 flex flex-wrap gap-3" onSubmit={search}>
         <Select value={serviceType} onChange={(event) => setServiceType(event.target.value)} aria-label={t("sup.type")}>
           <option value="">{t("sup.type.all")}</option>
