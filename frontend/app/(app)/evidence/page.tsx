@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { PageContainer } from "@/components/ui/FeatureLayout";
 import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import {
@@ -107,7 +108,7 @@ function saveDownload(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function EvidencePage() {
+function EvidencePageContent() {
   const { t } = useI18n();
   const [items, setItems] = useState<RecordItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -637,4 +638,8 @@ export default function EvidencePage() {
       </Modal>
     </div>
   );
+}
+
+export default function EvidencePage() {
+  return <PageContainer><EvidencePageContent /></PageContainer>;
 }

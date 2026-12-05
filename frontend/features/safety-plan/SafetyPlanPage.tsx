@@ -29,7 +29,7 @@ export function SafetyPlanPage() {
   const pct = applicable ? Math.round((complete / applicable) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-2xl space-y-5 px-4 pb-16 pt-6 sm:px-6 lg:pt-10">
       <header>
         <h1 className="text-2xl font-semibold">{t("plan.title")}</h1>
         <p className="mt-1 leading-relaxed text-muted">{t("plan.intro")}</p>

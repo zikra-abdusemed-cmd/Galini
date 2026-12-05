@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { PageContainer } from "@/components/ui/FeatureLayout";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "@/components/ui/Feedback";
 import { Checkbox, FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
@@ -27,7 +28,7 @@ type Provider = {
 
 const SERVICE_TYPES = ["legal", "counseling", "protection", "civil-society"] as const;
 
-export default function SupportPage() {
+function SupportPageContent() {
   const { t, lang } = useI18n();
   const [items, setItems] = useState<Provider[]>([]);
   const [serviceType, setServiceType] = useState("");
@@ -179,4 +180,8 @@ export default function SupportPage() {
       </Modal>
     </div>
   );
+}
+
+export default function SupportPage() {
+  return <PageContainer><SupportPageContent /></PageContainer>;
 }

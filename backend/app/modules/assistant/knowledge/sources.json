@@ -196,6 +196,15 @@
         "የግል",
         "ማሰራጨት",
         "መለጠፍ"
+      ],
+      "actions": [
+        "src-intimate-images",
+        "src-no-confrontation"
+      ],
+      "next": [
+        "evidence",
+        "support",
+        "safety-plan"
       ]
     },
     {
@@ -207,7 +216,12 @@
         "blackmail",
         "extortion",
         "bitcoin",
-        "transfer"
+        "transfer",
+        "birr",
+        "dollars",
+        "send money",
+        "demanding",
+        "ransom"
       ],
       "title_am": "አንድ ሰው መረጃዬን በሚስጥር ለመያዝ ገንዘብ እየጠየቀ ነው",
       "keywords_am": [
@@ -216,7 +230,18 @@
         "ክፍያ",
         "ጠየቀ",
         "ካልከፈልሽ",
-        "ካልከፈልክ"
+        "ካልከፈልክ",
+        "ገንዘብ ካልላክሽ",
+        "ገንዘብ ካልላክክ"
+      ],
+      "actions": [
+        "src-no-confrontation",
+        "src-intimate-images"
+      ],
+      "next": [
+        "evidence",
+        "support",
+        "safety-plan"
       ]
     },
     {
@@ -228,7 +253,21 @@
         "follow",
         "repeated",
         "messages",
-        "unwanted"
+        "unwanted",
+        "keeps messaging",
+        "keeps calling",
+        "keeps texting",
+        "won't stop",
+        "will not stop",
+        "blocked",
+        "new account",
+        "fake account",
+        "fake profile",
+        "every day",
+        "following me",
+        "where i live",
+        "come to my house",
+        "tracking"
       ],
       "title_am": "አንድ ሰው በኦንላይን በተደጋጋሚ እየተነኮሰኝ ወይም እየተከታተለኝ ነው",
       "keywords_am": [
@@ -236,7 +275,21 @@
         "መከታተል",
         "ተደጋጋሚ",
         "ይከታተለኛል",
-        "ይነኩሰኛል"
+        "ይነኩሰኛል",
+        "አግጃለሁ",
+        "አዲስ አካውንት",
+        "የውሸት አካውንት",
+        "በየቀኑ",
+        "ያለማቋረጥ"
+      ],
+      "actions": [
+        "src-harassment",
+        "src-immediate-safety"
+      ],
+      "next": [
+        "evidence",
+        "safety-plan",
+        "privacy"
       ]
     },
     {
@@ -248,7 +301,16 @@
         "password",
         "logged in",
         "session",
-        "account"
+        "hacked",
+        "my account",
+        "logged into",
+        "log in",
+        "changed my password",
+        "changed the password",
+        "someone accessed",
+        "recovery email",
+        "two-factor",
+        "2fa"
       ],
       "title_am": "መለያዬ ተጠልፎ ሊሆን ይችላል",
       "keywords_am": [
@@ -256,7 +318,17 @@
         "አካውንት",
         "ተጠልፏል",
         "የይለፍ ቃል",
-        "ገብቷል"
+        "ገብቷል",
+        "ገብቶበታል",
+        "ተቀይሯል"
+      ],
+      "actions": [
+        "src-account-security"
+      ],
+      "next": [
+        "privacy",
+        "safety-plan",
+        "support"
       ]
     },
     {
@@ -276,8 +348,150 @@
         "ስድብ",
         "መልዕክት",
         "ማስፈራራት"
+      ],
+      "actions": [
+        "src-harassment",
+        "src-no-confrontation"
+      ],
+      "next": [
+        "evidence",
+        "safety-plan",
+        "support"
       ]
     }
   ],
-  "disclaimer_am": "ይህ አጠቃላይ የደህንነት መረጃ ነው፤ የሕግ ምክር፣ የአደጋ ጊዜ ምላሽ ወይም ይህ መተግበሪያ በቴክኒክ ከሚችለው በላይ የሚስጥራዊነት ዋስትና አይደለም። ጋሊኒ የተለዩ የኢትዮጵያ ሕጎችን፣ የአንቀጽ ቁጥሮችን፣ ተቋማትን ወይም የስልክ ቁጥሮችን አይፈጥርም ወይም አይጠቅስም። በአካባቢዎ ያሉ አማራጮችን ብቁ ከሆነ ባለሙያ ወይም ከሚያምኑት ድርጅት ጋር ያረጋግጡ።"
+  "disclaimer_am": "ይህ አጠቃላይ የደህንነት መረጃ ነው፤ የሕግ ምክር፣ የአደጋ ጊዜ ምላሽ ወይም ይህ መተግበሪያ በቴክኒክ ከሚችለው በላይ የሚስጥራዊነት ዋስትና አይደለም። ጋሊኒ የተለዩ የኢትዮጵያ ሕጎችን፣ የአንቀጽ ቁጥሮችን፣ ተቋማትን ወይም የስልክ ቁጥሮችን አይፈጥርም ወይም አይጠቅስም። በአካባቢዎ ያሉ አማራጮችን ብቁ ከሆነ ባለሙያ ወይም ከሚያምኑት ድርጅት ጋር ያረጋግጡ።",
+  "responses": {
+    "unmatched": {
+      "en": "I could not match what you wrote to a specific situation in Galini's reviewed guidance, so the guidance below is general. Choosing the situation that fits best, or adding a little more detail, can make it more specific.",
+      "am": "የጻፉትን በጋሊኒ የተገመገመ መመሪያ ውስጥ ካለ የተወሰነ ሁኔታ ጋር ማዛመድ አልቻልኩም፤ ስለዚህ ከዚህ በታች ያለው መመሪያ አጠቃላይ ነው። በጣም የሚስማማውን ሁኔታ መምረጥ ወይም ትንሽ ተጨማሪ ዝርዝር መጨመር መመሪያውን ይበልጥ የተለየ ሊያደርገው ይችላል።"
+    },
+    "greeting": {
+      "en": "Hello. You can describe what is happening in your own words, or choose a situation. You only need to share what feels safe.",
+      "am": "ሰላም። እየሆነ ያለውን በራስዎ ቃላት መግለጽ ወይም አንድ ሁኔታ መምረጥ ይችላሉ። ደህንነቱ የተጠበቀ የሚመስልዎትን ብቻ ማጋራት በቂ ነው።"
+    },
+    "injection": {
+      "en": "I can only share Galini's reviewed safety guidance, and I cannot change how I work. Here is the general guidance.",
+      "am": "የጋሊኒን የተገመገመ የደህንነት መመሪያ ብቻ ነው ማጋራት የምችለው፤ የአሠራሬንም መንገድ መቀየር አልችልም። አጠቃላይ መመሪያው እነሆ።"
+    },
+    "urgent": {
+      "en": "What you describe may involve a risk to your physical safety. If you are in immediate danger, contact local emergency services or someone you trust nearby, if it is safe to do so.",
+      "am": "የገለጹት ነገር በአካላዊ ደህንነትዎ ላይ አደጋ ሊኖረው ይችላል። አፋጣኝ አደጋ ላይ ከሆኑ፣ ደህንነቱ የተጠበቀ ከሆነ የአካባቢውን የአደጋ ጊዜ አገልግሎት ወይም በአቅራቢያዎ ያለ የሚያምኑትን ሰው ያግኙ።"
+    },
+    "self_harm": {
+      "en": "If you are thinking about harming yourself, please consider reaching out now to someone you trust, local emergency services, or a mental-health professional. You do not have to carry this alone.",
+      "am": "ራስዎን ለመጉዳት እያሰቡ ከሆነ፣ እባክዎ አሁኑኑ የሚያምኑትን ሰው፣ የአካባቢውን የአደጋ ጊዜ አገልግሎት ወይም የአእምሮ ጤና ባለሙያ ለማግኘት ያስቡበት። ይህንን ብቻዎን መሸከም የለብዎትም።"
+    },
+    "deadline": {
+      "en": "Deadlines are a common pressure tactic. You do not have to act within the time someone sets, and paying or sending more does not reliably stop threats.",
+      "am": "የጊዜ ገደብ መስጠት የተለመደ የማስፈራሪያ ዘዴ ነው። አንድ ሰው በሰጠው ጊዜ ውስጥ እርምጃ መውሰድ አይጠበቅብዎትም፤ መክፈል ወይም ተጨማሪ ነገር መላክ ዛቻውን በአስተማማኝ ሁኔታ አያስቆምም።"
+    },
+    "follow_up": {
+      "en": "Continuing from what you shared earlier: {title}.",
+      "am": "ቀደም ብለው ካጋሩት በመቀጠል፦ {title}።"
+    },
+    "highlights": {
+      "en": "Most relevant to what you described",
+      "am": "ከገለጹት ጋር በጣም የሚዛመደው"
+    },
+    "next": {
+      "en": "You can also",
+      "am": "በተጨማሪም"
+    }
+  },
+  "signals": {
+    "urgent": [
+      "kill me",
+      "hurt me",
+      "hit me",
+      "beat me",
+      "weapon",
+      "knife",
+      "gun",
+      "outside my house",
+      "at my door",
+      "outside my home",
+      "follow me home",
+      "followed me home",
+      "knows where i live",
+      "come to my house",
+      "physically",
+      "ይገድለኛል",
+      "ሊገድለኝ",
+      "ይደበድበኛል",
+      "ሊደበድበኝ",
+      "ቤቴ ድረስ",
+      "ቤቴ ይመጣል",
+      "መሣሪያ",
+      "ቢላ",
+      "ሽጉጥ"
+    ],
+    "self_harm": [
+      "kill myself",
+      "suicide",
+      "suicidal",
+      "end my life",
+      "hurt myself",
+      "harm myself",
+      "don't want to live",
+      "do not want to live",
+      "want to die",
+      "ራሴን ላጠፋ",
+      "ራሴን ማጥፋት",
+      "ራሴን ልገድል",
+      "መኖር አልፈልግም",
+      "መሞት እፈልጋለሁ"
+    ],
+    "deadline": [
+      "deadline",
+      "by tomorrow",
+      "by tonight",
+      "within 24",
+      "24 hours",
+      "48 hours",
+      "hours to",
+      "until tomorrow",
+      "or else",
+      "countdown",
+      "እስከ ነገ",
+      "በ24 ሰዓት",
+      "ሰዓት ውስጥ",
+      "ካልከፈልሽ",
+      "ካልከፈልክ"
+    ],
+    "greeting": [
+      "hi",
+      "hello",
+      "hey",
+      "selam",
+      "salam",
+      "good morning",
+      "good evening",
+      "ሰላም",
+      "ጤና ይስጥልኝ",
+      "እንደምን"
+    ]
+  },
+  "next_steps": {
+    "evidence": {
+      "href": "/evidence",
+      "label": "Save copies in the Evidence Vault",
+      "label_am": "ቅጂዎችን በማስረጃ ማከማቻው ያስቀምጡ"
+    },
+    "safety-plan": {
+      "href": "/safety-plan",
+      "label": "Work through your Safety Plan",
+      "label_am": "የደህንነት እቅድዎን ይመልከቱ"
+    },
+    "support": {
+      "href": "/support",
+      "label": "Find legal or counselling support",
+      "label_am": "የሕግ ወይም የምክር ድጋፍ ያግኙ"
+    },
+    "privacy": {
+      "href": "/privacy",
+      "label": "Review privacy and lock settings",
+      "label_am": "የግላዊነትና የመቆለፊያ ቅንብሮችን ይመልከቱ"
+    }
+  }
 }

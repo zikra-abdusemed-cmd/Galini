@@ -36,38 +36,82 @@ function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
   useIdleLock(settings?.idle_lock_minutes ?? null, !!settings?.pin_set, () => void lock().catch(() => {}));
 
+  const lockButton = settings?.pin_set && (
+    <button onClick={() => void lock().catch(() => {})} title={t("shell.lockHint")}
+      className="min-h-11 whitespace-nowrap rounded-xl border border-line bg-surface px-3 text-sm font-medium transition-colors hover:bg-pink-50">
+      {t("shell.lock")}
+    </button>
+  );
+  const signOutButton = (
+    <button onClick={signOut} className="min-h-11 whitespace-nowrap rounded-xl px-3 text-sm text-pink-700 transition-colors hover:bg-pink-50">
+      {t("shell.signOut")}
+    </button>
+  );
+  const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="border-b border-line bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
-          <div className="min-w-0">
-            <p className="font-semibold leading-tight">{t("app.name")}</p>
-            <p className="truncate text-xs text-muted">{t("shell.signedInAs", { alias: me?.alias ?? "" })}</p>
-          </div>
+    <div className="flex h-dvh">
+      {/* Desktop: a quiet sidebar keeps the six areas visible without competing with page content. */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-beige-50 lg:flex">
+        <div className="px-6 pb-6 pt-7">
+          <p className="font-display text-2xl font-semibold tracking-tight text-pink-700">{t("app.name")}</p>
+          <p className="mt-1 text-xs leading-5 text-muted">{t("app.tagline")}</p>
+        </div>
+        <nav aria-label={t("nav.label")} className="flex-1 px-3">
+          <ul className="grid gap-0.5">
+            {NAV.map((n) => {
+              const active = isActive(n.href);
+              return (
+                <li key={n.href}>
+                  <Link href={n.href} aria-current={active ? "page" : undefined}
+                    className={`flex min-h-11 items-center rounded-lg border-l-2 px-3 text-sm transition-colors ${active ? "border-pink-600 bg-surface font-semibold text-ink" : "border-transparent text-muted hover:bg-surface hover:text-ink"}`}>
+                    {t(n.label)}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="grid gap-2 border-t border-line px-5 py-5">
+          <p className="truncate text-xs text-muted">{t("shell.signedInAs", { alias: me?.alias ?? "" })}</p>
           <div className="flex flex-wrap items-center gap-1.5">
             <LanguageSwitcher />
-            {settings?.pin_set && (
-              <button onClick={() => void lock().catch(() => {})} title={t("shell.lockHint")} className="min-h-11 whitespace-nowrap rounded-xl border border-line bg-surface px-2.5 text-sm font-medium hover:bg-pink-50">
-                {t("shell.lock")}
-              </button>
-            )}
-            <button onClick={signOut} className="min-h-11 whitespace-nowrap rounded-xl px-2 text-sm text-pink-600 hover:bg-pink-50">{t("shell.signOut")}</button>
-            <QuickExit />
+            {lockButton}
+            {signOutButton}
           </div>
         </div>
-        <nav aria-label={t("nav.label")} className="flex gap-1 overflow-x-auto px-3">
-          {NAV.map((n) => {
-            const active = path.startsWith(n.href);
-            return (
-              <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
-                className={`min-h-11 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm ${active ? "border-pink-600 font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-                {t(n.label)}
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
-      <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="border-b border-line bg-surface">
+          <div className="flex items-center justify-between gap-3 px-4 py-2 lg:justify-end lg:px-10">
+            <div className="min-w-0 lg:hidden">
+              <p className="font-display text-lg font-semibold leading-tight text-pink-700">{t("app.name")}</p>
+              <p className="truncate text-xs text-muted">{t("shell.signedInAs", { alias: me?.alias ?? "" })}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <span className="contents lg:hidden">
+                <LanguageSwitcher />
+                {lockButton}
+                {signOutButton}
+              </span>
+              <QuickExit />
+            </div>
+          </div>
+          <nav aria-label={t("nav.label")} className="flex gap-1 overflow-x-auto px-2 lg:hidden">
+            {NAV.map((n) => {
+              const active = isActive(n.href);
+              return (
+                <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
+                  className={`min-h-11 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${active ? "border-pink-600 font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+                  {t(n.label)}
+                </Link>
+              );
+            })}
+          </nav>
+        </header>
+        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+      </div>
     </div>
   );
 }
