@@ -343,7 +343,7 @@ export const en = {
   "ev.tg.title": "Telegram delivery",
   "ev.tg.linked": "Your private Telegram chat is linked.",
   "ev.tg.notLinked": "Link your own private chat with the Galini bot before sending evidence.",
-  "ev.tg.removal": "Files you send to the bot, and files Galini sends you there, are removed from the Telegram chat after {ttl}. Galini keeps its encrypted copy.",
+  "ev.tg.removal": "Everything in your bot chat — your messages, Galini's replies and files — is removed from Telegram after {ttl}. Files you save through the bot appear in this list, marked Telegram.",
   "ev.tg.minutes": "{n} minutes",
   "ev.tg.seconds": "{n} seconds",
   "ev.tg.codeIntro": "Within 10 minutes, open the bot and tap Start. If the link does not open Telegram, send this one-time code to the bot instead:",
@@ -472,6 +472,8 @@ export const en = {
   "err.TELEGRAM_NOT_LINKED": "Link your Telegram chat first.",
   "err.TELEGRAM_SEND_FAILED": "Telegram did not accept the file. Please try again.",
   "err.UNSUPPORTED_FILE_TYPE": "This file type is not supported.",
+  "ev.refresh": "Refresh list",
+  "ev.badge.telegram": "Telegram",
 } as const;
 
 export type Dict = Record<keyof typeof en, string>;

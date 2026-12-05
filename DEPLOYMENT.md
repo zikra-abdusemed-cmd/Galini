@@ -57,7 +57,7 @@ The Blueprint connects the API to Render Postgres using its internal connection 
 Telegram account access is disabled unless configured. To enable the bot:
 
 1. Create a bot with Telegram's official BotFather and keep its bot token private.
-2. In the Render `galini-api` environment, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), and `TELEGRAM_WEBHOOK_SECRET` (a random 32-character-or-longer value containing only letters, digits, `_` or `-`). Optionally set `TELEGRAM_MEDIA_TTL_SECONDS` (default `300`, five minutes). Never add these values to Vercel or frontend variables.
+2. In the Render `galini-api` environment, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without `@`), and `TELEGRAM_WEBHOOK_SECRET` (a random 32-character-or-longer value containing only letters, digits, `_` or `-`). Optionally set `TELEGRAM_MEDIA_TTL_SECONDS` (default `300`, five minutes) to change how long bot chat messages stay visible. Never add these values to Vercel or frontend variables.
 3. After the Render API is deployed, configure the Telegram webhook once from a trusted terminal, replacing the placeholders. The webhook URL is `https://YOUR-RENDER-HOST/api/v1/telegram/webhook`; Telegram needs the secret token header to match `TELEGRAM_WEBHOOK_SECRET`:
 
    ```bash
@@ -69,14 +69,14 @@ Telegram account access is disabled unless configured. To enable the bot:
 
 4. A user signs in to their Galini account in the browser once, chooses **Link my Telegram chat** in the Evidence Vault, then taps the link it shows (it opens the bot with the code attached), or sends `/link CODE` to the bot. The message containing the code is deleted from the chat immediately. The code expires after 10 minutes and links only a private chat. After linking, Telegram acts as an authenticated Galini channel for that account; the bot never asks for the Galini password.
 5. In the bot, `/help` lists available actions. The bot registers its command menu with Telegram on startup.
-   - Send a document, photo, video or audio file to add it to the Evidence Vault; a caption becomes the record title. Files are encrypted and hashed using the same vault path as website uploads. Telegram's Bot API limits bot downloads to 20 MB, in addition to Galini's configured upload limit.
+   - Send a document, photo, video or audio file to add it to the Evidence Vault; a caption becomes the record title. Saved files appear in the website's Evidence Vault marked **Telegram** (the page reloads its list when you return to the tab, or use **Refresh list**). Files are encrypted and hashed using the same vault path as website uploads. Telegram's Bot API limits bot downloads to 20 MB, in addition to Galini's configured upload limit.
    - `/evidence` lists recent records; `/verify N` (or the Verify buttons) re-checks a stored file against its SHA-256 fingerprint and records the check in the custody history.
    - `/plan` walks through the digital safety plan one step at a time with Done / Not for me / Skip buttons; progress is shared with the Safety Plan page.
    - `/guide` offers the assistant's scenarios; any other text message is answered by the guidance assistant.
    - `/support [words]` lists support organizations, clearly labelling demonstration listings.
    - `/status` shows the linked account; `/unlink` disconnects the chat.
 6. From the website, a user can choose **Send to Telegram** for an individual Vault file and confirm with their Galini password. Galini keeps its encrypted copy; Telegram receives a separate decrypted copy. The current Telegram Bot API upload limit is 50 MB.
-7. **Automatic removal.** Every chat message that carries a file, whether the user sent it to the bot or Galini sent it from the website, is deleted from the Telegram chat after `TELEGRAM_MEDIA_TTL_SECONDS` (five minutes by default). Pending removals are stored in the `telegram_chat_messages` table (message identifiers only, never content), so they still happen after a restart; a background task checks every 15 seconds. `/clear` removes every Galini chat message the bot can still delete. Telegram does not let bots delete messages older than 48 hours, and Telegram's own servers and the user's other devices are governed by Telegram's policies.
+7. **Automatic removal.** Every message in a bot chat — what the user sends (text or files), Galini's replies and buttons, and files Galini sends from the website — is deleted from the Telegram chat after `TELEGRAM_MEDIA_TTL_SECONDS` (five minutes by default). Pending removals are stored in the `telegram_chat_messages` table (message identifiers only, never content), so they still happen after a restart; a background task checks every 15 seconds. `/clear` removes every Galini chat message the bot can still delete. Telegram does not let bots delete messages older than 48 hours, and Telegram's own servers and the user's other devices are governed by Telegram's policies.
 
 To unlink a Telegram chat, send `/unlink` in the bot or choose **Disconnect Telegram** in the Evidence Vault. The feature does not run unless Telegram credentials are present, so the existing Vault upload and download paths are unaffected.
 

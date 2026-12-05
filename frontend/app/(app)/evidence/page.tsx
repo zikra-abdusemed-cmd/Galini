@@ -30,6 +30,7 @@ type RecordItem = {
   notes?: string | null;
   source_url?: string | null;
   source_reference?: string | null;
+  source?: string | null;
 };
 
 type SensitiveAction =
@@ -77,6 +78,11 @@ function labelFor(prefix: string, value: string, t: ReturnType<typeof useI18n>["
 }
 
 const categoryLabel = (category: string, t: ReturnType<typeof useI18n>["t"]) => labelFor("ev.cat", category, t);
+
+/** Records saved by the Telegram bot; older ones predate the `source` field but carry the bot's note. */
+function fromTelegram(item: RecordItem): boolean {
+  return item.source === "telegram" || item.notes === "Received via the Galini Telegram bot.";
+}
 
 function Timestamp({ value }: { value: string }) {
   const { lang } = useI18n();
@@ -150,6 +156,28 @@ export default function EvidencePage() {
   useEffect(() => {
     void checkAccess();
   }, [checkAccess]);
+
+  // Files sent to the Telegram bot are saved while this page may already be open in another tab or
+  // app. Reload the list when the person comes back, rather than polling (each load is a logged access).
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try { await load(); } catch { /* keep the current list; the next visit retries */ } finally { setRefreshing(false); }
+  }, [load]);
+  useEffect(() => {
+    let last = Date.now();
+    const onReturn = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 5000) return;
+      last = Date.now();
+      void refresh();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [refresh]);
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
@@ -351,6 +379,7 @@ export default function EvidencePage() {
         </Button>
         <p aria-live="polite" className="text-sm text-muted">{t("ev.selected", { n: selected.length })}</p>
         {selected.length ? <Button variant="quiet" onClick={() => setSelected([])}>{t("ev.clearSelection")}</Button> : null}
+        <Button variant="quiet" onClick={() => void refresh()} disabled={refreshing}>{t("ev.refresh")}</Button>
       </div>
       {telegram?.configured ? (
         <Card className="mb-6">
@@ -454,7 +483,10 @@ export default function EvidencePage() {
                         {item.original_filename ? ` · ${item.original_filename}` : ""}
                       </p>
                     </div>
-                    <StatusBadge>{t(item.sha256 ? "ev.badge.file" : "ev.badge.text")}</StatusBadge>
+                    <div className="flex flex-wrap gap-1.5">
+                      {fromTelegram(item) ? <StatusBadge tone="success">{t("ev.badge.telegram")}</StatusBadge> : null}
+                      <StatusBadge>{t(item.sha256 ? "ev.badge.file" : "ev.badge.text")}</StatusBadge>
+                    </div>
                   </div>
                   <label className="mt-3 flex items-center gap-2 text-sm">
                     <input

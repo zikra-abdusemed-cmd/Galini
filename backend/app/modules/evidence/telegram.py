@@ -3,10 +3,10 @@
 Linked users can save files to the Evidence Vault, list and verify records, work through the
 digital safety plan, browse support organizations, and ask the guidance assistant.
 
-Privacy: every chat message that carries a file (sent by the user or by Galini) is removed
-from the Telegram chat after ``telegram_media_ttl_seconds`` (5 minutes by default). Pending
-removals are stored in the database, so they survive restarts. ``/clear`` removes every
-message the bot can still delete in the chat.
+Privacy: every message in a bot chat (what the user sends, Galini's replies and files) is
+removed from the Telegram chat after ``telegram_media_ttl_seconds`` (5 minutes by default).
+Pending removals are stored in the database, so they survive restarts. ``/clear`` removes
+every message the bot can still delete straight away.
 """
 from __future__ import annotations
 
@@ -54,6 +54,19 @@ TELEGRAM_UPLOAD_LIMIT = 50 * 1024 * 1024  # Bot API sendDocument limit
 DELETE_WINDOW = timedelta(hours=48)  # Telegram refuses to delete older messages
 MESSAGE_LIMIT = 3900  # Telegram allows 4096 characters; keep headroom
 MEDIA_KEYS = ("document", "photo", "video", "audio", "voice", "video_note", "animation")
+DECLARED_MIME_ALIASES = {
+    "image/jpeg": ("image/jpg", "image/pjpeg"),
+    "image/png": ("image/x-png",),
+    "text/plain": ("text/x-log",),
+    "text/csv": ("text/comma-separated-values", "text/x-csv", "application/csv", "application/vnd.ms-excel"),
+    "application/json": ("text/json", "text/x-json"),
+    "message/rfc822": ("application/vnd.ms-outlook",),
+    "audio/mpeg": ("audio/mp3", "audio/x-mp3", "audio/mpeg3"),
+    "audio/wav": ("audio/x-wav", "audio/wave", "audio/vnd.wave"),
+    "audio/mp4": ("audio/x-m4a", "audio/m4a", "audio/aac"),
+    "video/mp4": ("video/x-m4v",),
+    "application/zip": ("application/x-zip-compressed", "application/x-zip", "multipart/x-zip"),
+}
 LINK_PATTERN = re.compile(r"/(?:link|start)(?:@[A-Za-z0-9_]+)?\s+([A-Za-z0-9_-]{20,80})")
 
 BOT_COMMANDS = [
@@ -104,8 +117,7 @@ class TelegramProcessedUpdate(Base):
 class TelegramChatMessage(Base):
     """A message in a private bot chat that Galini may need to delete later.
 
-    Only identifiers are stored, never message content. ``delete_at`` is set for messages
-    carrying files (auto-removal) and for everything when the user runs /clear.
+    Only identifiers are stored, never message content. ``delete_at`` is when Galini removes it.
     """
 
     __tablename__ = "telegram_chat_messages"
@@ -229,6 +241,8 @@ class Chat:
         self.db.add(TelegramChatMessage(chat_id=self.chat_id, message_id=message_id, delete_at=delete_at))
 
     async def say(self, text: str, *, keyboard: dict | None = None, delete_after: float | None = None) -> int | None:
+        """Send text; like every chat message it is removed after the TTL unless `delete_after` is shorter."""
+        delete_after = self.ttl if delete_after is None else min(delete_after, self.ttl)
         last_id = None
         chunks = _chunks(text)
         for index, chunk in enumerate(chunks):
@@ -445,7 +459,7 @@ async def _handle_message(request: Request, db: Session, message: dict) -> Chat 
     chat = Chat(request, db, chat_id)
     message_id = message.get("message_id")
     has_media = any(message.get(key) for key in MEDIA_KEYS)
-    chat.track(message_id, delete_after=chat.ttl if has_media else None)
+    chat.track(message_id, delete_after=chat.ttl)  # nothing the user sends stays in the chat
     text = (message.get("text") or "").strip()
 
     match = LINK_PATTERN.fullmatch(text)
@@ -521,8 +535,8 @@ def _help_text(ttl: int) -> str:
         "• /guide — guidance for common situations, or just type your question\n"
         "• /support — support organizations (add words to search, e.g. /support legal)\n\n"
         "Privacy\n"
-        f"• Files you send here, and files Galini sends you, are removed from this chat after {_ttl_label(ttl)}. "
-        "Galini keeps its encrypted copy in your Vault.\n"
+        f"• Everything in this chat — your messages, Galini's replies and files — is removed after {_ttl_label(ttl)}. "
+        "Files you save stay encrypted in your Vault, and you can see them on the Galini website.\n"
         "• /clear — remove Galini messages from this chat now\n"
         "• /status — what this chat is linked to\n"
         "• /unlink — disconnect this chat\n\n"
@@ -556,7 +570,7 @@ async def _cmd_status(db: Session, chat: Chat, user_id: str, argument: str) -> N
         f"Linked to Galini as {name}.\n"
         f"Evidence Vault records: {records}\n"
         f"Safety plan: {done} of {applicable} steps done\n"
-        f"Files in this chat are removed after {_ttl_label(chat.ttl)}."
+        f"Messages and files in this chat are removed after {_ttl_label(chat.ttl)}."
     )
 
 
@@ -696,7 +710,7 @@ def _category(extension: str) -> str:
 
 async def _receive_media(request: Request, db: Session, chat: Chat, user_id: str, message: dict) -> None:
     settings = chat.settings
-    removal = f"For your privacy, the file you sent will be removed from this chat in {_ttl_label(chat.ttl)}."
+    removal = f"For your privacy, your file and these messages will be removed from this chat in {_ttl_label(chat.ttl)}."
     attachment = _attachment(message)
     if not attachment or not attachment.get("file_id"):
         await chat.say("Galini can't save voice notes, stickers or animations. Send a supported image, PDF, text, "
@@ -731,8 +745,18 @@ async def _receive_media(request: Request, db: Session, chat: Chat, user_id: str
     mime = MIME_BY_EXTENSION[extension]
     compatible = {"text/csv": {"text/plain"}, "application/json": {"text/plain"},
                   "audio/mp4": {"video/mp4"}}.get(mime, {mime})
+    # The type Telegram reports is guessed by the sender's app, which often uses aliases. The bytes are
+    # checked against the extension above, so accept the common aliases rather than refusing real files.
     declared = attachment.get("mime_type")
-    if infer_content_type(data) not in compatible or declared not in (None, "application/octet-stream", mime, *compatible):
+    accepted_declared = {None, "application/octet-stream", mime, *compatible, *DECLARED_MIME_ALIASES.get(mime, ())}
+    valid_json = True
+    if mime == "application/json":
+        try:
+            json.loads(data)
+        except (ValueError, RecursionError):
+            valid_json = False
+    if infer_content_type(data) not in compatible or declared not in accepted_declared or not valid_json:
+        log.info("Telegram import refused: extension %s, declared %s", extension, declared)
         await chat.say(f"The file content does not match its file type, so Galini did not save it.\n\n{removal}")
         return
 
@@ -743,7 +767,7 @@ async def _receive_media(request: Request, db: Session, chat: Chat, user_id: str
                             sha256=sha256_bytes(data), mime_type=mime, byte_size=len(data))
     seal_metadata(record, {"title": title, "notes": "Received via the Galini Telegram bot.",
                            "user_provided_date": None, "source_url": None, "original_filename": original,
-                           "description": caption[:2000] or None, "source_reference": None})
+                           "description": caption[:2000] or None, "source_reference": None, "source": "telegram"})
     stored_filename = None
     try:
         lock_vault(db)
@@ -761,6 +785,7 @@ async def _receive_media(request: Request, db: Session, chat: Chat, user_id: str
             delete_blob(stored_filename)
         raise
     await chat.say(f"Saved to your Evidence Vault: {title}\nCategory: {category}\nSHA-256: {record.sha256}\n\n"
+                   "You can see it now under Evidence Vault on the Galini website (it is marked \"Telegram\").\n\n"
                    f"{removal} Galini keeps the encrypted copy.")
 
 

@@ -192,3 +192,34 @@ def test_unlinked_chat_gets_instructions_only(survivor, fake):
     send(survivor, text="/evidence")
     assert "Link my Telegram chat" in fake.texts()
     assert "Evidence Vault records" not in fake.texts()
+
+
+def test_every_chat_message_is_removed_after_five_minutes(app, survivor, fake):
+    link(survivor)
+    question = send(survivor, text="someone keeps messaging me")
+    rows = tracked(app)
+    assert rows[question] is not None, "the user's text message must be scheduled for removal"
+    replies = [message_id for message_id in rows if message_id > 1000]
+    assert replies and all(rows[message_id] is not None for message_id in replies), "bot replies must expire too"
+    for message_id, delete_at in rows.items():
+        assert delete_at - utcnow() <= timedelta(seconds=300)
+
+    with app.state.session_factory() as db:
+        for row in db.query(telegram.TelegramChatMessage).all():
+            row.delete_at = utcnow() - timedelta(seconds=1)
+        db.commit()
+        survivor.portal.call(telegram.sweep_due_messages, db, "123:abc")
+    deleted = {p["message_id"] for p in fake.methods("deleteMessage")}
+    assert question in deleted and set(replies) <= deleted
+    assert tracked(app) == {}
+
+
+def test_telegram_upload_is_listed_on_website_with_alias_mime_and_source(survivor, fake):
+    link(survivor)
+    send(survivor, document={"file_id": "f1", "file_size": len(PNG), "file_name": "shot.png",
+                             "mime_type": "image/x-png"})
+    assert "Saved to your Evidence Vault: shot.png" in fake.texts()
+    items = survivor.get("/api/v1/evidence").json()["data"]["items"]
+    assert len(items) == 1
+    assert items[0]["source"] == "telegram"
+    assert items[0]["original_filename"] == "shot.png"
