@@ -32,6 +32,7 @@ class Settings:
     telegram_bot_token: str = ""
     telegram_webhook_secret: str = ""
     telegram_bot_username: str = ""
+    telegram_media_ttl_seconds: int = 300  # files are removed from the Telegram chat after this
 
     @property
     def is_production(self) -> bool:
@@ -124,6 +125,8 @@ def load_settings() -> Settings:
         telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_webhook_secret=os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip(),
         telegram_bot_username=os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@"),
+        # Telegram cannot delete messages older than 48 hours, so cap the delay below that.
+        telegram_media_ttl_seconds=min(max(int(os.environ.get("TELEGRAM_MEDIA_TTL_SECONDS", "300") or 300), 10), 47 * 3600),
     )
 
 

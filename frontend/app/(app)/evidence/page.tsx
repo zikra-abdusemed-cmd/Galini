@@ -36,6 +36,17 @@ type SensitiveAction =
   | { kind: "manifest" }
   | { kind: "download" | "delete" | "retention" | "telegram"; id: string };
 
+type TelegramStatus = { configured: boolean; linked: boolean; bot_username?: string; media_ttl_seconds?: number };
+
+function telegramTtl(status: TelegramStatus | null): string {
+  const seconds = status?.media_ttl_seconds ?? 300;
+  if (seconds % 60 === 0) {
+    const minutes = seconds / 60;
+    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  }
+  return `${seconds} seconds`;
+}
+
 type History = {
   custody_start_system_recorded_at_utc: string | null;
   audit_verification: { valid: boolean; checkpoint_verified: boolean | null };
@@ -107,14 +118,14 @@ export default function EvidencePage() {
   const [password, setPassword] = useState("");
   const [needsPassword, setNeedsPassword] = useState(false);
   const [reauthError, setReauthError] = useState<string | null>(null);
-  const [telegram, setTelegram] = useState<{ configured: boolean; linked: boolean; bot_username?: string } | null>(null);
-  const [telegramCode, setTelegramCode] = useState<string | null>(null);
+  const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
+  const [telegramCode, setTelegramCode] = useState<{ code: string; deep_link?: string } | null>(null);
 
   const load = useCallback(async () => {
     const result = await api<{ data: { items: RecordItem[] } }>("/api/v1/evidence");
     setItems(result.data.items);
     setAvailable(true);
-    void api<{ data: { configured: boolean; linked: boolean; bot_username?: string } }>("/api/v1/telegram/status")
+    void api<{ data: TelegramStatus }>("/api/v1/telegram/status")
       .then((status) => setTelegram(status.data)).catch(() => setTelegram(null));
   }, []);
 
@@ -249,7 +260,7 @@ export default function EvidencePage() {
         await api("/api/v1/telegram/send", {
           method: "POST", body: JSON.stringify({ evidence_id: sensitiveAction.id }),
         });
-        setSuccess("Evidence file sent to your linked Telegram chat. A separate copy is now stored by Telegram.");
+        setSuccess(`Evidence file sent to your linked Telegram chat. It will be removed from the chat after ${telegramTtl(telegram)}.`);
       } else if (sensitiveAction.kind === "delete") {
         const id = sensitiveAction.id;
         const result = await api<{ data: { file_cleanup_pending?: boolean } }>(
@@ -290,10 +301,22 @@ export default function EvidencePage() {
   async function linkTelegram() {
     setError(null);
     try {
-      const result = await api<{ data: { code: string } }>("/api/v1/telegram/link-code", { method: "POST" });
-      setTelegramCode(result.data.code);
+      const result = await api<{ data: { code: string; deep_link?: string } }>("/api/v1/telegram/link-code", { method: "POST" });
+      setTelegramCode(result.data);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.body.message : "Could not prepare Telegram linking.");
+    }
+  }
+
+  async function unlinkTelegram() {
+    setError(null);
+    try {
+      await api("/api/v1/telegram/unlink", { method: "POST" });
+      setTelegram((current) => (current ? { ...current, linked: false } : current));
+      setTelegramCode(null);
+      setSuccess("Telegram chat disconnected.");
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.body.message : "Could not disconnect Telegram.");
     }
   }
 
@@ -330,20 +353,21 @@ export default function EvidencePage() {
       {telegram?.configured ? (
         <Card className="mb-6">
           <h2 className="font-semibold">Telegram delivery</h2>
-          <p className="mt-1 text-sm text-muted">{telegram.linked ? "Your private Telegram chat is linked." : "Link your own private chat with the Galini bot before sending evidence."} Telegram receives a separate copy outside Galini.</p>
+          <p className="mt-1 text-sm text-muted">{telegram.linked ? "Your private Telegram chat is linked." : "Link your own private chat with the Galini bot before sending evidence."} Files you send to the bot, and files Galini sends you there, are removed from the Telegram chat after {telegramTtl(telegram)}. Galini keeps its encrypted copy.</p>
           {telegramCode ? (
             <div className="mt-3 space-y-2 text-sm">
-              <p>Open the bot and send this one-time code within 10 minutes:</p>
-              <code className="block break-all rounded bg-beige-50 p-3">/link {telegramCode}</code>
-              {telegram.bot_username ? <a className="text-pink-700 underline" href={`https://t.me/${telegram.bot_username}`} target="_blank" rel="noreferrer">Open Galini bot</a> : null}
+              <p>Within 10 minutes, open the bot and tap <strong>Start</strong>. If the link does not open Telegram, send this one-time code to the bot instead:</p>
+              {telegramCode.deep_link ? <a className="text-pink-700 underline" href={telegramCode.deep_link} target="_blank" rel="noreferrer">Open Galini bot and link this chat</a> : null}
+              <code className="block break-all rounded bg-beige-50 p-3">/link {telegramCode.code}</code>
               <Button variant="quiet" onClick={() => {
-                void api<{ data: { configured: boolean; linked: boolean; bot_username?: string } }>("/api/v1/telegram/status")
+                void api<{ data: TelegramStatus }>("/api/v1/telegram/status")
                   .then((status) => { setTelegram(status.data); if (status.data.linked) setTelegramCode(null); });
               }}>I sent it — refresh link status</Button>
               <Button variant="quiet" onClick={() => setTelegramCode(null)}>Hide code</Button>
             </div>
           ) : null}
           <Button className="mt-3" variant="secondary" onClick={() => void linkTelegram()}>{telegram.linked ? "Relink Telegram chat" : "Link my Telegram chat"}</Button>
+          {telegram.linked ? <Button className="mt-3 ml-2" variant="quiet" onClick={() => void unlinkTelegram()}>Disconnect Telegram</Button> : null}
         </Card>
       ) : null}
       {success ? <p role="status" className="mb-4 text-sm text-muted">{success}</p> : null}
@@ -520,7 +544,7 @@ export default function EvidencePage() {
         <form className="space-y-4" onSubmit={confirmSensitive}>
           <p className="text-sm text-muted">
             {sensitiveAction?.kind === "telegram"
-              ? "This sends a decrypted copy of the selected file to your linked private Telegram chat. The copy will be governed by Telegram’s storage and deletion controls."
+              ? `This sends a decrypted copy of the selected file to your linked private Telegram chat. Galini removes it from the chat after ${telegramTtl(telegram)}; Telegram’s own storage and deletion controls also apply.`
               : sensitiveAction?.kind === "delete"
               ? "This removes access to the record and schedules any private file for removal. Previously downloaded copies and backups may remain."
               : sensitiveAction?.kind === "retention"

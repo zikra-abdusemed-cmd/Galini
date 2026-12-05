@@ -24,6 +24,7 @@ from app.modules.chat.translate import AnthropicTranslator, GeminiTranslator, Tr
 from app.modules.chat.translation_router import router as translation_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.evidence.router import router as evidence_router
+from app.modules.evidence.telegram import maintenance_loop as telegram_maintenance_loop
 from app.modules.evidence.telegram import router as telegram_router
 from app.modules.evidence.storage import CustodyWriteLock, check_vault_configuration, migrate_evidence, upload_directory
 from app.modules.support.router import router as support_router
@@ -68,9 +69,13 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
                 finally:
                     db.close()
 
-        task = asyncio.create_task(purge_loop())
+        tasks = [asyncio.create_task(purge_loop())]
+        if settings.telegram_bot_token:
+            # Removes Telegram chat files after their time limit and registers the bot's command menu.
+            tasks.append(asyncio.create_task(telegram_maintenance_loop(session_factory, settings)))
         yield
-        task.cancel()
+        for task in tasks:
+            task.cancel()
 
     app = FastAPI(title="Galini API", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
