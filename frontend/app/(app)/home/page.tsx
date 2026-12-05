@@ -5,9 +5,14 @@ import { PageContainer } from "@/components/ui/FeatureLayout";
 import { api } from "@/lib/api";
 import { useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
+import Script from "next/script";
 import { useEffect, useState } from "react";
 
 type Scenario = { id: string; title: string; title_am?: string };
+
+// The companion character's appearance, exactly as provided for the Home page.
+const MINI_ME_LOOK =
+  "b:f;s:c68a63;e:lashes.4a2c1d;bl:0;h:wavy.3b2a22;j:none.a7c4e0;br:none;t:hoodie.ecd3d8;p:baggy.823a46;o:none.3b5a8a;f:sneakers.ffffff;a:freckles,earrings-hoop,necklace.a9b89c";
 
 const areas: { href: string; title: Key; body: Key }[] = [
   { href: "/evidence", title: "nav.evidence", body: "home.evidence.body" },
@@ -29,6 +34,10 @@ export default function HomePage() {
 
   return (
     <PageContainer>
+      {/* Self-hosted copy: loading it from its original domain would reveal every Home visit to a third party. */}
+      <Script src="/vendor/mini-me.js" type="module" strategy="afterInteractive" />
+      {/* A floating companion: it positions itself over the page and removes itself when you leave Home. */}
+      <mini-me name={t("app.name")} tagline={t("home.mini.tagline")} look={MINI_ME_LOOK} lines={t("home.mini.lines")} />
       <PageHeader eyebrow={t("home.eyebrow")} title={t("home.title")} description={t("home.description")} />
 
       <section aria-labelledby="home-guidance" className="rounded-card border border-pink-100 bg-pink-50 p-6 sm:p-8">
