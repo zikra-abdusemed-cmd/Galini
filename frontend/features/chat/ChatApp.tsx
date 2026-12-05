@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { InlineNotice } from "@/components/ui/InlineNotice";
+import { Button } from "@/components/ui/Button";
+import { LoadingState } from "@/components/ui/Feedback";
 import { useI18n } from "@/lib/i18n";
 import { ConversationList } from "./ConversationList";
 import { StartChatDialog } from "./StartChatDialog";
@@ -35,16 +37,18 @@ export function ChatApp() {
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] md:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(14rem,26%)_minmax(0,1fr)]">
         <aside className={`${selected ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-col border-r border-line bg-surface`}>
-          <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h1 className="text-lg font-semibold">{t("chat.conversations")}</h1>
             {isSurvivor && (
-              <button onClick={() => setStarting(true)} className="min-h-11 rounded-xl bg-pink-600 px-3 text-sm font-medium text-white hover:bg-pink-700">{t("chat.new")}</button>
+              <Button onClick={() => setStarting(true)}>{t("chat.new")}</Button>
             )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <ConversationList conversations={chat.convs} selectedId={chat.selectedId} onSelect={chat.select} canStart={isSurvivor} onNew={() => setStarting(true)} />
+            {chat.listState === "loading" ? <LoadingState label={t("chat.conversations")} />
+              : chat.listState === "failed" ? <div className="p-4"><Button variant="secondary" onClick={() => void chat.refreshConvs()}>{t("guidance.retry")}</Button></div>
+              : <ConversationList conversations={chat.convs} selectedId={chat.selectedId} onSelect={chat.select} canStart={isSurvivor} onNew={() => setStarting(true)} />}
           </div>
         </aside>
 
@@ -70,8 +74,11 @@ export function ChatApp() {
               }}
             />
           ) : (
-            <div className="grid h-full place-items-center bg-beige-50 p-8 text-center text-muted">
-              <p>{t("chat.select")}<br />{t("chat.selectNote")}</p>
+            <div className="grid h-full place-items-center bg-background p-5">
+              <div className="max-w-sm border-l-2 border-brand pl-4">
+                <h2 className="font-semibold">{t("chat.select")}</h2>
+                <p className="mt-1 text-sm leading-6 text-muted">{t("chat.selectNote")}</p>
+              </div>
             </div>
           )}
         </div>

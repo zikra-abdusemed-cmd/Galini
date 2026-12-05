@@ -9,7 +9,7 @@ export function SectionHeader({
 }) {
   return (
     <div className="mb-4">
-      <h2 className="font-display text-2xl text-text">{title}</h2>
+      <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
       {description ? <p className="mt-1 text-sm leading-6 text-muted">{description}</p> : null}
     </div>
   );

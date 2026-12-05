@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
-import { QuickExitButton } from "@/components/layout/QuickExit";
+import { AuthLayout } from "@/features/auth/AuthLayout";
 import { api, ApiClientError } from "@/lib/api";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -27,17 +27,15 @@ function ResetPasswordForm() {
       setError(err instanceof ApiClientError ? err.message : "Please request a new reset link.");
     } finally { setPending(false); }
   }
-  return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-    <div className="mb-6 flex items-center justify-between"><Link href="/" className="font-display text-2xl italic text-pink-600">Galini</Link><QuickExitButton /></div>
-    <h1 className="font-display text-4xl">Choose a new password</h1>
-    {!token ? <p className="mt-3 text-sm text-muted">This reset link is missing. Request a new link to continue.</p> : <form className="mt-8 space-y-4" onSubmit={submit}>
+  return <AuthLayout title="Choose a new password">
+    {!token ? <p className="mt-3 text-sm text-muted">This reset link is missing. Request a new link to continue.</p> : <form className="space-y-4" onSubmit={submit}>
       <div><FieldLabel htmlFor="password">New password</FieldLabel><Input id="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
       <div><FieldLabel htmlFor="confirm">Confirm new password</FieldLabel><Input id="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <Button type="submit" disabled={pending} className="w-full">{pending ? "Updating…" : "Update password"}</Button>
     </form>}
-    <p className="mt-6 text-sm"><Link href="/forgot-password" className="text-pink-600">Request a new reset link</Link></p>
-  </main>;
+    <p className="mt-6 text-sm"><Link href="/forgot-password" className="text-brand underline underline-offset-2">Request a new reset link</Link></p>
+  </AuthLayout>;
 }
 
 export default function ResetPasswordPage() {

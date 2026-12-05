@@ -184,10 +184,12 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         return
     await websocket.accept()
     hub, service = app.state.hub, app.state.chat_service
-    hub.connect(user.id, websocket, hash_token(token) if token else None)
+    hub.connect(user.id, websocket, hash_token(token))
     try:
         while True:
             event = await websocket.receive_json()
+            if not await hub.is_current(websocket):
+                break
             kind = event.get("type") if isinstance(event, dict) else None
             if kind == "ping":
                 await websocket.send_json({"type": "pong"})

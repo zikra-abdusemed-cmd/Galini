@@ -27,12 +27,12 @@ export function MessageBubble({
   return (
     <div className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
       <div
-        className={`max-w-[82%] rounded-bubble px-3.5 py-2 shadow-soft sm:max-w-[70%] ${
-          mine ? "rounded-br-md bg-pink-600 text-white" : "rounded-bl-md border border-line bg-surface text-ink"
+        className={`min-w-0 max-w-[88%] rounded-bubble px-3.5 py-2.5 [overflow-wrap:anywhere] sm:max-w-[74%] ${
+          mine ? "rounded-br-control bg-brand text-on-action" : "rounded-bl-control border border-line bg-surface text-ink"
         } ${m.local === "failed" ? "ring-2 ring-danger" : ""}`}
       >
         {/* React escapes text; whitespace-pre-wrap keeps line breaks. Never use dangerouslySetInnerHTML for bodies. */}
-        <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{m.body}</p>
+        <p dir="auto" className="whitespace-pre-wrap text-[0.95rem] leading-relaxed">{m.body}</p>
 
         {translation && (
           <div className={`mt-2 border-t pt-2 ${mine ? "border-white/30" : "border-line"}`}>
@@ -65,7 +65,7 @@ export function MessageBubble({
         <button
           onClick={() => (translation ? onHideTranslation(m) : onTranslate(m))}
           disabled={translation?.status === "loading"}
-          className="mt-0.5 min-h-8 rounded-md px-2 text-xs font-medium text-pink-600 hover:bg-pink-50 disabled:text-muted"
+          className="mt-0.5 min-h-control rounded-control px-2 text-xs font-medium text-brand hover:bg-brand-soft disabled:text-muted"
         >
           {translation && translation.status !== "loading" ? t("tr.showOriginal") : t("tr.translate")}
         </button>

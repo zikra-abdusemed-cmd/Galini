@@ -4,6 +4,7 @@ import { getQuickExit, QUICK_EXIT_DESTINATIONS } from "@/features/privacy-mode/q
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { usePrivacy } from "@/features/privacy-mode/PrivacyContext";
+import { Button } from "@/components/ui/Button";
 
 /** Module D quick exit. Honest limits: it leaves the page (and locks the session if a PIN exists).
  *  It cannot erase browser history, OS logs or network records, and says so. */
@@ -34,14 +35,14 @@ export function QuickExit() {
   });
 
   return (
-    <button
+    <Button
       type="button"
       title={t("shell.quickExitHint")}
       aria-label={`${t("shell.quickExit")}. ${t("shell.quickExitHint")}`}
       onClick={exit}
-      className="min-h-11 whitespace-nowrap rounded-xl border border-line bg-surface px-2.5 text-sm font-medium text-ink hover:bg-pink-50"
+      className="whitespace-nowrap"
     >
       {t("shell.quickExit")}
-    </button>
+    </Button>
   );
 }

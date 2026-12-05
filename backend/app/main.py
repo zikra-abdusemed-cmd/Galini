@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from contextlib import asynccontextmanager
 
@@ -31,7 +32,9 @@ from app.modules.safety_plan.router import router as plan_router
 from app.modules.privacy_mode import models as _privacy_models  # noqa: F401  (register tables)
 from app.modules.privacy_mode.router import router as privacy_router
 from app.shared import audit as _audit  # noqa: F401  (register tables)
-from app.shared.errors import register_error_handlers
+from app.shared.errors import internal_error, register_error_handlers
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None, translator: Translator | None = None) -> FastAPI:
@@ -75,7 +78,10 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     app.state.settings = settings
     app.state.session_factory = session_factory
     app.state.chat_service = service
-    app.state.hub = Hub()
+    async def socket_close_code(token_hash: str) -> int | None:
+        return await run_in_threadpool(auth.socket_session_close_code, app, token_hash)
+
+    app.state.hub = Hub(socket_close_code)
     app.state.limiters = make_limiters()
     # Prefer Gemini when configured, with Anthropic retained as a fallback provider.
     app.state.translator = translator or (
@@ -89,13 +95,21 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
         allow_origins=list(settings.allowed_origins),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["content-type", "x-galini-csrf"],
+        allow_headers=["content-type", "x-galini-csrf", "x-csrf-token"],
     )
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
         request.state.request_id = uuid.uuid4().hex[:12]
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            if not request.url.path.startswith("/api/"):
+                raise
+            # Let exceptions unwind the request and database session, but do not
+            # let the server log the exception text or DBAPI parameters.
+            logger.error("Unexpected API failure (request_id=%s)", request.state.request_id)
+            response = internal_error(request)
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith("/api/"):

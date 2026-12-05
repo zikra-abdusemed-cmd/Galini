@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
-from app.core.auth import Principal, current_user, principal_allow_locked, require_csrf_header, User
+from app.core.auth import Principal, current_user, principal_allow_locked, require_csrf_header, revoke_recent_reauth, User
 from app.core.database import get_db
 from app.modules.privacy_mode import schemas, service
 from app.shared import audit
@@ -72,6 +72,7 @@ async def lock(request: Request, p: Principal = Depends(principal_allow_locked),
         p.session.locked = True
         audit.record(db, p.user.id, "privacy.lock")
     db.commit()
+    revoke_recent_reauth(p.session.id)
     from app.modules.chat.hub import Hub  # live updates stop for this session only
 
     hub: Hub = request.app.state.hub

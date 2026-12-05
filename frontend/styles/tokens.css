@@ -1,20 +1,36 @@
-/* Galini design tokens (from the master prompt). The single source of color truth. */
+/* Galini's semantic values. Utilities in tailwind.config.ts reference these tokens. */
 :root {
-  --color-background: #fffbfa;
+  --color-background: #faf7f4;
   --color-surface: #ffffff;
-  --color-pink-50: #fff1f3;
-  --color-pink-100: #fce4e8;
-  --color-pink-200: #f5cdd5;
-  --color-pink-400: #dfa0af;
-  --color-pink-600: #a95770;
-  --color-pink-700: #8f4660; /* hover/pressed; derived, darker than pink-600 */
-  --color-beige-50: #faf6f0;
-  --color-beige-100: #f1e8dc;
-  --color-beige-300: #d9c7b5;
-  --color-text: #342b2d;
-  --color-text-muted: #75686a;
-  --color-border: #ede3e1;
-  --color-success: #47745c;
-  --color-warning: #94652c;
-  --color-danger: #a33f4b;
+  --color-surface-subtle: #f5efeb;
+  --color-text: #332a32;
+  --color-text-muted: #635660;
+  --color-border: #ded3d9;
+  --color-control: #8e7d87;
+  --color-brand: #63435c;
+  --color-brand-hover: #52364c;
+  --color-brand-active: #422b3e;
+  --color-brand-soft: #f0e7ed;
+  --color-brand-line: #c4aebd;
+  --color-on-action: #ffffff;
+  --color-focus: #69425f;
+  --color-disabled: #ece5e8;
+  --color-disabled-text: #675e64;
+  --color-success: #476653;
+  --color-success-soft: #eaf1eb;
+  --color-warning: #74531c;
+  --color-warning-soft: #f8efe1;
+  --color-danger: #a53142;
+  --color-danger-hover: #892736;
+  --color-danger-active: #72202e;
+  --color-danger-soft: #faeaec;
+  --color-backdrop: rgb(51 42 50 / 48%);
+
+  --font-ui: system-ui, -apple-system, "Segoe UI", "Noto Sans Ethiopic", sans-serif;
+  --space-gutter: 1rem;
+  --size-control: 2.75rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-bubble: 1rem;
+  --shadow-dialog: 0 10px 36px rgb(51 42 50 / 14%);
 }

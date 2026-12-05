@@ -27,8 +27,8 @@ def iso(dt: datetime | None) -> str | None:
 
 def make_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
-        return create_engine(url, connect_args={"check_same_thread": False}, future=True)
-    return create_engine(url, pool_pre_ping=True, future=True)
+        return create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True, future=True)
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True, future=True)
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:

@@ -1,7 +1,8 @@
 const tone = {
-  neutral: "bg-beige-100 text-ink",
-  success: "bg-pink-50 text-success border border-line",
-  warning: "bg-beige-100 text-warning",
+  neutral: "bg-surface-subtle text-ink",
+  success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-warning",
+  danger: "bg-danger-soft text-danger",
 } as const;
 
 export function StatusBadge({ tone: t = "neutral", children }: { tone?: keyof typeof tone; children: React.ReactNode }) {

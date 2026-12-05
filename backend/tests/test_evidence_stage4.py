@@ -169,6 +169,8 @@ def test_custody_access_retention_and_deletion(client):
     ).status_code == 200
     with SessionLocal() as db:
         filename = db.get(EvidenceRecord, record["id"]).stored_filename
+    assert owner.delete(path, headers=headers).json()["error"]["code"] == "REAUTH_REQUIRED"
+    reauthenticate(owner, headers)
     assert owner.delete(path, headers=headers).status_code == 200
     assert not (Path(get_settings().upload_dir) / filename).exists()
     assert owner.get(f"{path}/history").status_code == 404

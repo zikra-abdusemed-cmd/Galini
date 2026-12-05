@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 const noStore = { "Cache-Control": "private, no-store" };
 
 export async function middleware(request: NextRequest) {
-  const cookie = request.headers.get("cookie");
-  if (!cookie) return NextResponse.redirect(new URL("/login", request.url), { headers: noStore });
+  const sessionCookie = request.cookies.get("galini_session");
+  if (!sessionCookie?.value) return NextResponse.redirect(new URL("/login", request.url), { headers: noStore });
 
   // This is the same trusted backend target as the API rewrite. Never follow a
   // redirect with the incoming credentials or accept a client-supplied target.
@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
   );
   try {
     const session = await fetch(new URL("/api/v1/auth/me", backend), {
-      headers: { cookie },
+      headers: { cookie: `galini_session=${encodeURIComponent(sessionCookie.value)}` },
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(5000),

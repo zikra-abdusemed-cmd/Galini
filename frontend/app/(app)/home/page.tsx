@@ -1,62 +1,47 @@
-import { Card } from "@/components/ui/Card";
-import { PageHeader, PrivacyNotice } from "@/components/ui/Feedback";
-import Link from "next/link";
+﻿"use client";
 
-const modules = [
-  {
-    href: "/assistant",
-    title: "Get guidance",
-    body: "Describe a situation or choose a scenario. Responses come from a reviewed knowledge set.",
-  },
-  {
-    href: "/evidence",
-    title: "Evidence Vault",
-    body: "Keep an inventory of files and notes. Each upload is hashed with SHA-256 so you can check integrity later.",
-  },
-  {
-    href: "/support",
-    title: "Find support",
-    body: "Browse demonstration listings for legal, counseling, and protection options. Nothing is sent unless you ask.",
-  },
-  {
-    href: "/safety-plan",
-    title: "Safety plan",
-    body: "A checklist you can complete, skip, or mark not applicable. You do not have to finish every step.",
-  },
-];
+import Link from "next/link";
+import { PageHeader } from "@/components/ui/Feedback";
+import { useI18n, type Key } from "@/lib/i18n";
+
+const tools = [
+  { href: "/evidence", title: "nav.evidence", description: "home.evidence" },
+  { href: "/support", title: "nav.support", description: "home.support" },
+  { href: "/safety-plan", title: "nav.safetyPlan", description: "home.plan" },
+  { href: "/privacy", title: "nav.privacy", description: "home.privacy" },
+] satisfies { href: string; title: Key; description: Key }[];
 
 export default function HomePage() {
+  const { t } = useI18n();
   return (
-    <div>
-      <PageHeader
-        eyebrow="Welcome"
-        title="You can choose what feels safe for you."
-        description="Galini is a private workspace for digital abuse situations. It does not replace emergency services, lawyers, or counselors, and it never requires you to report or confront anyone."
-      />
-      <div className="mb-8">
-        <PrivacyNotice>
-          Session cookies stay on this device. Evidence files are encrypted at rest. Leave page
-          (header) and session lock hide this screen; they do not erase traces. Shift+Escape also
-          leaves the page.
-        </PrivacyNotice>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {modules.map((item) => (
-          <Link key={item.href} href={item.href} className="block">
-            <Card className="h-full transition-colors duration-200 hover:border-pink-200 hover:bg-pink-50">
-              <h2 className="font-display text-2xl">{item.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-muted">{item.body}</p>
-            </Card>
+    <div className="max-w-5xl">
+      <PageHeader title={t("home.title")} description={t("home.intro")} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-8">
+        <section className="rounded-card border-l-2 border-brand bg-brand-soft p-5 sm:p-6" aria-labelledby="home-primary">
+          <h2 id="home-primary" className="text-xl font-semibold text-ink">{t("home.guidanceTitle")}</h2>
+          <p className="mt-2 max-w-md text-sm leading-6 text-muted">{t("home.guidance")}</p>
+          <Link href="/assistant" className="mt-4 inline-flex min-h-control items-center rounded-control bg-brand px-4 py-2 text-sm font-medium text-on-action hover:bg-brand-hover">
+            {t("nav.guidance")} <span className="ml-2" aria-hidden="true">→</span>
           </Link>
-        ))}
+        </section>
+        <section aria-labelledby="home-tools">
+          <h2 id="home-tools" className="border-b border-line pb-3 text-lg font-semibold">{t("home.tools")}</h2>
+          <ul className="divide-y divide-line">
+            {tools.map(({ href, title, description }) => (
+              <li key={href}>
+                <Link href={href} className="flex min-h-control items-start justify-between gap-3 rounded-control px-2 py-3 hover:bg-surface-subtle">
+                  <div>
+                    <h3 className="text-sm font-semibold text-brand">{t(title)}</h3>
+                    <p className="mt-1 text-sm leading-6 text-muted">{t(description)}</p>
+                  </div>
+                  <span className="shrink-0 text-brand" aria-hidden="true">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-      <p className="mt-8 text-sm text-muted">
-        Need privacy controls? Open{" "}
-        <Link href="/privacy" className="text-pink-600">
-          Privacy & Security
-        </Link>
-        .
-      </p>
+      <p className="mt-6 max-w-3xl border-t border-line pt-4 text-sm leading-6 text-muted">{t("home.safety")}</p>
     </div>
   );
 }

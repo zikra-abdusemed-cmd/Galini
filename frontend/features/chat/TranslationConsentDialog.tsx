@@ -18,7 +18,7 @@ export function TranslationConsentDialog({ tr }: { tr: TranslationApi }) {
         {(["tr.consent.1", "tr.consent.2", "tr.consent.3", "tr.consent.4"] as const).map((k) => <li key={k}>{t(k)}</li>)}
       </ul>
       <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed">
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--color-pink-600)]" />
+        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-brand" />
         <span>{t("tr.consentAgree")}</span>
       </label>
       {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}

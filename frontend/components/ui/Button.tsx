@@ -5,10 +5,10 @@ import { useI18n } from "@/lib/i18n";
 type Variant = "primary" | "secondary" | "quiet" | "danger";
 
 const styles: Record<Variant, string> = {
-  primary: "bg-pink-600 text-white hover:bg-pink-700 disabled:bg-pink-400",
-  secondary: "bg-surface text-ink border border-line hover:bg-pink-50 disabled:text-muted",
-  quiet: "bg-transparent text-pink-600 hover:bg-pink-50 disabled:text-muted",
-  danger: "bg-danger text-white hover:opacity-90 disabled:opacity-50",
+  primary: "bg-brand text-on-action enabled:hover:bg-brand-hover enabled:active:bg-brand-active",
+  secondary: "border border-control bg-surface text-ink enabled:hover:bg-surface-subtle enabled:active:bg-brand-soft",
+  quiet: "bg-transparent text-brand enabled:hover:bg-brand-soft enabled:active:bg-brand-soft",
+  danger: "bg-danger text-on-action enabled:hover:bg-danger-hover enabled:active:bg-danger-active",
 };
 
 export function Button({
@@ -25,7 +25,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      className={`inline-flex min-h-control items-center justify-center gap-2 rounded-control px-4 py-2 text-center text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-disabled-ink ${styles[variant]} ${className}`}
     >
       {loading ? t("common.wait") : children}
     </button>

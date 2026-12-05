@@ -17,20 +17,20 @@ In the backend terminal, start a fresh isolated demo. Run this block from the re
 ```powershell
 $repo = (Get-Location).Path
 $python = Join-Path $repo '.venv/Scripts/python.exe'
-$demo = Join-Path $repo ('.evidence-private/demo-' + [guid]::NewGuid().ToString('N'))
+$demo = Join-Path ([IO.Path]::GetTempPath()) ('galini-fictional-demo-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path (Join-Path $demo 'checkpoints') | Out-Null
+# Clear inherited Galini, database, storage, and external-provider configuration for this process.
+Get-ChildItem Env: | Where-Object Name -match '^(GALINI_|EVIDENCE_|SUPABASE_|GEMINI_|ANTHROPIC_|TELEGRAM_|DATABASE_URL$)' |
+    ForEach-Object { Remove-Item ('Env:' + $_.Name) }
+$env:GALINI_ENV = 'dev'
+$env:GALINI_DEMO_AUTH = '1'
+$env:GALINI_ALLOWED_ORIGINS = 'http://localhost:3310,http://127.0.0.1:3310'
 $env:DATABASE_URL = 'sqlite:///' + (Join-Path $demo 'demo.db').Replace('\','/')
-$env:UPLOAD_DIR = Join-Path $demo 'uploads'
+$env:GALINI_DEV_KEY_DIR = Join-Path $demo 'keys'
+$env:GALINI_UPLOAD_DIR = Join-Path $demo 'uploads'
+$env:EVIDENCE_STORAGE_BACKEND = 'local'
 $env:EVIDENCE_CHECKPOINT_DIR = Join-Path $demo 'checkpoints'
-$env:EVIDENCE_ENCRYPTION_KEY, $env:EVIDENCE_AUDIT_INTEGRITY_KEY, $env:SECRET_KEY = & $python -c "import secrets; from cryptography.fernet import Fernet; print(Fernet.generate_key().decode()); print(secrets.token_hex(32)); print(secrets.token_hex(32))"
-$env:COOKIE_SECURE = 'false'
-$env:COOKIE_SAMESITE = 'lax'
-$env:CORS_ORIGINS = 'http://127.0.0.1:3310'
-$env:SESSION_COOKIE_NAME = 'galini_session'
-$env:CSRF_COOKIE_NAME = 'galini_csrf'
-$env:SESSION_IDLE_MINUTES = '20'
-$env:MAX_UPLOAD_BYTES = '15728640'
-$env:ENVIRONMENT = 'development'
+$env:EVIDENCE_ENCRYPTION_KEY, $env:EVIDENCE_AUDIT_INTEGRITY_KEY = & $python -c "import secrets; from cryptography.fernet import Fernet; print(Fernet.generate_key().decode()); print(secrets.token_hex(32))"
 Set-Location $demo
 & $python -m uvicorn app.main:app --app-dir (Join-Path $repo 'backend') --host 127.0.0.1 --port 8310
 ```
@@ -45,7 +45,7 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3310
 
 For a production-mode frontend on the same local ports, run `npm.cmd run build` and then `npm.cmd run start -- --hostname 127.0.0.1 --port 3310` instead of the dev command. Keep `API_PROXY_TARGET` set in both processes.
 
-Open `http://127.0.0.1:3310/evidence`. The backend health and API docs are at `http://127.0.0.1:8310/api/v1/health` and `http://127.0.0.1:8310/api/v1/docs`. Use the same host spelling throughout so cookies stay on the expected origin. These commands generate ephemeral keys. To reopen the same demo database after closing the terminal, keep its keys in separately protected local storage outside Git.
+Open `http://localhost:3310/evidence`. Register with a fictional email and a disposable password for sensitive Vault actions. Leave Telegram, AI providers, and SMTP disabled or mocked. The backend health and API docs are at `http://127.0.0.1:8310/api/v1/health` and `http://127.0.0.1:8310/api/v1/docs`. Use the same host spelling throughout so cookies stay on the expected origin. These commands generate ephemeral keys. To reopen the same demo database after closing the terminal, keep its keys in separately protected local storage outside Git.
 
 ## Checkpoint demonstration
 
@@ -75,6 +75,6 @@ Use HTTPS with secure cookies and a private upload directory. Validate migration
 
 ## Verified locally
 
-- Backend suite passed 78 tests, including streamed and declared request-size limits and production key validation. TypeScript, lint, and production build passed. Lint reports the existing Support page hook warning.
+- The pre-integration overhaul snapshot passed 220 backend tests and 33 frontend tests, TypeScript, and a clean production build. The Phase 6 focused backend run passed 23 tests. ESLint was unavailable. Rerun against the integrated tree before presenting it.
 - Chrome against the production build verified redirects on all six protected routes, invalid and expired sessions, and hidden evidence while locked. The focused check also exercised unlock, hash copy and comparison, selection clearing, export re-authentication, and the mobile retention dialog. The earlier full Chrome run covered single and multiple ZIP exports, PDF and manifest downloads, checkpoint history, and deletion.
 - A temporary loopback FastAPI instance passed HTTPS with a locally generated certificate trusted only by the test client. Secure session and CSRF cookies were verified. The normal frontend demo remains HTTP on loopback. Production still needs browser-facing TLS and deployment cookie configuration.

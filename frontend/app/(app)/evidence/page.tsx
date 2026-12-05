@@ -64,7 +64,7 @@ function Timestamp({ value }: { value: string }) {
   return <time dateTime={value} title={value}>{utcFormat.format(new Date(value))} UTC</time>;
 }
 
-const fileInputStyle = "file:mr-3 file:rounded-full file:border-0 file:bg-pink-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-pink-600";
+const fileInputStyle = "file:mr-2 file:rounded-control file:border-0 file:bg-brand-soft file:px-2 file:py-1.5 file:text-sm file:font-medium file:text-brand";
 
 type Verification = {
   status: "checking" | "matched" | "mismatch" | "unavailable";
@@ -288,13 +288,82 @@ export default function EvidencePage() {
   }
 
   return (
-    <div>
+    <div className="max-w-5xl">
       <PageHeader
         eyebrow="Evidence Vault"
-        title="Keep a private inventory of what you choose to save."
-        description="Uploads are encrypted at rest and hashed with SHA-256. A matching hash means the bytes match. It does not prove who created a file or that content is legally admissible."
+        title="Preserve what you choose to keep"
+        description="Save encrypted files or notes, check original-file integrity, and review how your records have been handled."
       />
-      <div aria-label="Evidence export controls" role="group" className="mb-6 flex flex-wrap items-center gap-3">
+      <nav aria-label="Vault tasks" className="mb-5 flex flex-wrap gap-2">
+        <a className="inline-flex min-h-control items-center rounded-control bg-brand px-4 text-sm font-medium text-on-action hover:bg-brand-hover" href="#add-record">Add evidence</a>
+        <a className="inline-flex min-h-control items-center rounded-control border border-control bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-subtle" href="#review-records">Review and export</a>
+      </nav>
+      {success ? <p role="status" className="mb-4 rounded-control bg-success-soft px-4 py-3 text-sm text-success">{success}</p> : null}
+      {error ? <div className="mb-5"><ErrorState>{error}</ErrorState></div> : null}
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+        <section id="add-record" tabIndex={-1} className="min-w-0 rounded-card border border-line bg-surface p-4 sm:p-5">
+          <h2 className="text-lg font-semibold">Add a record</h2>
+          <p className="mt-1 text-sm leading-6 text-muted">Add a file, a written record, or both. Dates and sources can be added below if you know them.</p>
+          <form className="mt-4 space-y-4" onSubmit={create}>
+            <div>
+              <FieldLabel htmlFor="title">Title</FieldLabel>
+              <Input id="title" required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="category">Category</FieldLabel>
+              <Select id="category" value={category} onChange={(event) => setCategory(event.target.value)}>
+                <option value="screenshot">Screenshot</option>
+                <option value="image">Image</option>
+                <option value="message">Chat / message</option>
+                <option value="email">Email</option>
+                <option value="audio">Audio</option>
+                <option value="video">Video</option>
+                <option value="url">URL</option>
+                <option value="account">Account identifier</option>
+                <option value="note">Note</option>
+                <option value="physical-reference">Physical evidence reference</option>
+              </Select>
+            </div>
+            <div>
+              <FieldLabel htmlFor="file">File (optional, max 15 MB)</FieldLabel>
+              <Input id="file" name="file" className={fileInputStyle} type="file"
+                accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.json,.eml,.mp3,.wav,.m4a,.mp4,.mov,.zip"
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+              <p className="mt-1 text-xs text-muted">Images, PDF, text, CSV, JSON, EML, MP3, WAV, M4A, MP4, MOV and ZIP.</p>
+            </div>
+            <div>
+              <FieldLabel htmlFor="notes">Notes</FieldLabel>
+              <Textarea id="notes" rows={3} maxLength={10000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            </div>
+            <details className="space-y-3 border-y border-line py-1">
+              <summary className="min-h-control cursor-pointer py-3 text-sm font-semibold text-brand">Optional incident and source details</summary>
+              <div>
+                <FieldLabel htmlFor="user-date">Date you associate with this</FieldLabel>
+                <Input id="user-date" type="date" value={userDate} onChange={(event) => setUserDate(event.target.value)} />
+                <p className="mt-1 text-xs text-muted">Galini records the upload time separately in UTC.</p>
+              </div>
+              <div>
+                <FieldLabel htmlFor="description">Incident description</FieldLabel>
+                <Textarea id="description" maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} />
+              </div>
+              <div>
+                <FieldLabel htmlFor="source-url">Source URL</FieldLabel>
+                <Input id="source-url" type="url" maxLength={500} value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} />
+              </div>
+              <div className="pb-3">
+                <FieldLabel htmlFor="source-reference">Source reference</FieldLabel>
+                <Input id="source-reference" maxLength={500} value={sourceReference} onChange={(event) => setSourceReference(event.target.value)} />
+              </div>
+            </details>
+            <PrivacyNotice>Do not upload anything you are not comfortable storing. Intimate images are never required.</PrivacyNotice>
+            <Button type="submit" loading={pending}>Save record</Button>
+          </form>
+        </section>
+        <section id="review-records" tabIndex={-1} className="min-w-0 space-y-4">
+          <h2 className="text-lg font-semibold">Stored evidence</h2>
+          <p className="text-sm leading-6 text-muted">File verification compares bytes. Custody history checks the record of Vault actions. Neither establishes authenticity, authorship, or legal admissibility.</p>
+          <div aria-label="Evidence export controls" role="group" className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface-subtle p-3">
+        <p aria-live="polite" className="basis-full text-sm font-medium">{selected.length} selected, up to 20</p>
         <Button variant="secondary" disabled={!selected.length} onClick={() => openAction({ kind: "zip", ids: selected })}>
           Export selected ZIP
         </Button>
@@ -304,83 +373,8 @@ export default function EvidencePage() {
         <Button variant="quiet" onClick={() => openAction({ kind: "manifest" })}>
           Download export manifest
         </Button>
-        <p aria-live="polite" className="text-sm text-muted">{selected.length} selected, up to 20</p>
         {selected.length ? <Button variant="quiet" onClick={() => setSelected([])}>Clear selection</Button> : null}
       </div>
-      {success ? <p role="status" className="mb-4 text-sm text-muted">{success}</p> : null}
-      {error ? (
-        <div className="mb-6">
-          <ErrorState>{error}</ErrorState>
-        </div>
-      ) : null}
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(380px,0.95fr)_minmax(0,1.2fr)]">
-        <Card>
-          <h2 className="font-display text-2xl">Add a record</h2>
-          <form className="mt-4 space-y-4" onSubmit={create}>
-            <div>
-              <FieldLabel htmlFor="title">Title</FieldLabel>
-              <Input id="title" required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <FieldLabel htmlFor="category">Category</FieldLabel>
-                <Select id="category" value={category} onChange={(event) => setCategory(event.target.value)}>
-                  <option value="screenshot">Screenshot</option>
-                  <option value="image">Image</option>
-                  <option value="message">Chat / message</option>
-                  <option value="email">Email</option>
-                  <option value="audio">Audio</option>
-                  <option value="video">Video</option>
-                  <option value="url">URL</option>
-                  <option value="account">Account identifier</option>
-                  <option value="note">Note</option>
-                  <option value="physical-reference">Physical evidence reference</option>
-                </Select>
-              </div>
-              <div>
-                <FieldLabel htmlFor="user-date">Date you associate with this (optional)</FieldLabel>
-                <Input id="user-date" type="date" value={userDate} onChange={(event) => setUserDate(event.target.value)} />
-                <p className="mt-1 text-xs text-muted">This is your date, not the upload timestamp.</p>
-              </div>
-            </div>
-            <div>
-              <FieldLabel htmlFor="notes">Notes</FieldLabel>
-              <Textarea id="notes" maxLength={10000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-            </div>
-            <details className="space-y-4 rounded-2xl border border-border p-4">
-              <summary className="cursor-pointer text-sm font-medium">Incident and source details</summary>
-              <div>
-                <FieldLabel htmlFor="description">Incident description (optional)</FieldLabel>
-                <Textarea id="description" maxLength={10000} value={description} onChange={(event) => setDescription(event.target.value)} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="source-url">Source URL (optional)</FieldLabel>
-                <Input id="source-url" type="url" maxLength={500} value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} />
-              </div>
-              <div>
-                <FieldLabel htmlFor="source-reference">Source reference (optional)</FieldLabel>
-                <Input id="source-reference" maxLength={500} value={sourceReference} onChange={(event) => setSourceReference(event.target.value)} />
-              </div>
-            </details>
-            <div>
-              <FieldLabel htmlFor="file">File (optional, max 15 MB)</FieldLabel>
-              <Input
-                id="file"
-                className={fileInputStyle}
-                type="file"
-                accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.json,.eml,.mp3,.wav,.m4a,.mp4,.mov,.zip"
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              />
-              <p className="mt-1 text-xs text-muted">Images, PDF, text, CSV, JSON, EML, MP3, WAV, M4A, MP4, MOV and ZIP.</p>
-            </div>
-            <PrivacyNotice>
-              Do not upload anything you are not comfortable storing. Intimate images are never required.
-            </PrivacyNotice>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save record"}
-            </Button>
-          </form>
-        </Card>
         <div className="space-y-4">
           {items.length === 0 ? (
             <EmptyState title="No records yet">Add a note or file when it feels safe.</EmptyState>
@@ -404,10 +398,10 @@ export default function EvidencePage() {
                     </div>
                     <StatusBadge>{item.sha256 ? "File record" : "Text record"}</StatusBadge>
                   </div>
-                  <label className="mt-3 flex items-center gap-2 text-sm">
+                    <label className="mt-2 flex min-h-control items-center gap-2 text-sm">
                     <input
                       type="checkbox"
-                      className="accent-pink-600"
+                      className="h-4 w-4 shrink-0 accent-brand"
                       checked={checked}
                       disabled={selected.length >= 20 && !checked}
                       onChange={(event) => {
@@ -423,8 +417,8 @@ export default function EvidencePage() {
                     {item.user_provided_date ? ` · Your date: ${item.user_provided_date}` : ""}
                   </p>
                   {hash ? (
-                    <details className="mt-3 rounded-2xl border border-border px-4 py-2">
-                      <summary className="cursor-pointer py-1 text-sm font-medium">SHA-256 hash</summary>
+                    <details className="mt-3 rounded-control border border-line bg-surface-subtle px-3">
+                      <summary className="min-h-control cursor-pointer py-3 text-sm font-medium text-brand">Original-file SHA-256 hash</summary>
                       <code className="my-2 block break-all text-xs">{hash}</code>
                       <Button variant="quiet" onClick={() => void copyHash(item.id, hash)}>Copy hash</Button>
                       <p role="status" className="text-xs text-muted">{copyStatus[item.id]}</p>
@@ -446,12 +440,12 @@ export default function EvidencePage() {
                     </label>
                   ) : null}
                   {result ? (
-                    <div role="status" className={`mt-3 rounded-xl px-3 py-2 text-sm ${result.status === "mismatch" || result.status === "unavailable" ? "bg-pink-50 text-danger" : "bg-beige-50 text-text"}`}>
+                    <div role="status" className={`mt-3 rounded-control px-3 py-2 text-sm ${result.status === "mismatch" || result.status === "unavailable" ? "bg-danger-soft text-danger" : result.status === "matched" ? "bg-success-soft text-success" : "bg-surface-subtle text-ink"}`}>
                       <p className="font-semibold">{statusLabel}</p>
                       {result.message ? <p>{result.message}</p> : null}
                     </div>
                   ) : null}
-                  {item.retain_until ? <p className="mt-3 text-sm text-muted">Keep through {item.retain_until} (UTC)</p> : null}
+                  <p className="mt-3 text-sm text-muted">{item.retain_until ? `Keep through ${item.retain_until} (UTC)` : "No retention date set."}</p>
                   <div role="group" aria-label="Evidence actions" className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
                     <Button variant="quiet" onClick={() => setDetails(item)} aria-label={`View details for ${item.title}`}>Details</Button>
                     {item.sha256 ? <Button variant="secondary" onClick={() => openAction({ kind: "download", id: item.id })}>Download file</Button> : null}
@@ -467,6 +461,7 @@ export default function EvidencePage() {
             })
           )}
         </div>
+        </section>
       </div>
       <Modal
         open={Boolean(sensitiveAction)}
@@ -492,13 +487,15 @@ export default function EvidencePage() {
             </div>
           ) : null}
           {needsPassword ? (
-            <div>
+            <div className="rounded-control border border-line bg-surface-subtle p-3">
+              <p id="reauth-help" className="mb-2 text-sm text-muted">Confirm your account password to continue this Vault action.</p>
               <FieldLabel htmlFor="reauth">Account password</FieldLabel>
               <Input
                 id="reauth"
                 type="password"
                 autoComplete="current-password"
                 autoFocus
+                aria-describedby="reauth-help"
                 required
                 disabled={actionPending}
                 value={password}
@@ -533,18 +530,27 @@ export default function EvidencePage() {
         {history?.error ? <ErrorState>{history.error}</ErrorState> : null}
         {history && !history.error && !history.data ? <LoadingState label="Loading custody history" /> : null}
         {history?.data ? (
-          <div className="max-h-[60vh] space-y-3 overflow-auto text-sm">
-            <p>{history.data.audit_verification.valid ? "The account’s audit chain passed verification." : "The audit chain could not be verified."}</p>
-            <p>{history.data.audit_verification.checkpoint_verified === true ? "The checkpoint passed verification." : history.data.audit_verification.checkpoint_verified === false ? "Checkpoint verification failed." : "No verified checkpoint is available."}</p>
-            <p>{history.data.custody_start_system_recorded_at_utc ? `Recorded custody began ${history.data.custody_start_system_recorded_at_utc}.` : "No verified upload is available to establish custody."}</p>
-            <ul className="divide-y divide-border">
+          <div className="space-y-4 text-sm">
+            <p className="text-muted">These checks cover how the record was handled in Galini. Original-file verification is separate.</p>
+            <dl className="grid gap-3 rounded-control border border-line bg-surface-subtle p-3 sm:grid-cols-2">
+              <div><dt className="font-medium">Audit chain</dt><dd className="mt-1"><StatusBadge tone={history.data.audit_verification.valid ? "success" : "warning"}>{history.data.audit_verification.valid ? "Verified" : "Verification unavailable or failed"}</StatusBadge></dd></div>
+              <div><dt className="font-medium">Checkpoint</dt><dd className="mt-1">
+                {history.data.audit_verification.checkpoint_verified === true ? "Verified" : history.data.audit_verification.checkpoint_verified === false ? "Verification failed" : "No verified checkpoint"}
+              </dd></div>
+              <div className="sm:col-span-2"><dt className="font-medium">Recorded custody began</dt><dd className="mt-1 text-muted">
+                {history.data.custody_start_system_recorded_at_utc ? <Timestamp value={history.data.custody_start_system_recorded_at_utc} /> : "No verified upload available"}
+              </dd></div>
+            </dl>
+            <h3 className="font-semibold">Custody events</h3>
+            {history.data.events.length === 0 && <p className="text-muted">No custody events are available.</p>}
+            <ol className="divide-y divide-line">
               {history.data.events.map((entry) => (
-                <li className="py-2" key={entry.event_id}>
-                  <p className="capitalize">{entry.event_type.replaceAll("_", " ")} · {entry.operation_result}</p>
-                  <Timestamp value={entry.system_recorded_at_utc} />
+                <li className="py-3" key={entry.event_id}>
+                  <p className="capitalize font-medium">{entry.event_type.replaceAll("_", " ")} · {entry.operation_result}</p>
+                  <p className="mt-1 text-muted"><Timestamp value={entry.system_recorded_at_utc} /></p>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         ) : null}
       </Modal>

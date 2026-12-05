@@ -6,12 +6,14 @@
 @tailwind utilities;
 
 html, body { height: 100%; }
-body { background: var(--color-background); color: var(--color-text); -webkit-font-smoothing: antialiased; }
+body { background: var(--color-background); color: var(--color-text); }
+html[lang="am"] { --font-ui: "Noto Sans Ethiopic", system-ui, sans-serif; }
 
-:focus-visible { outline: 2px solid var(--color-pink-600); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+::selection { background: var(--color-brand-soft); color: var(--color-text); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-dialog::backdrop { background: rgba(52, 43, 45, 0.4); }
+dialog::backdrop { background: var(--color-backdrop); }

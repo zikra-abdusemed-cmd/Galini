@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Checkbox, FieldLabel, Textarea } from "@/components/ui/Input";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -81,14 +82,13 @@ export function StartChatDialog({
           <h3 className="mt-4 text-sm font-semibold">{t("start.notShared")}</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed"><li>{t("start.notShared.1")}</li></ul>
           <div className="mt-4"><InlineNotice>{t("start.notice")}</InlineNotice></div>
-          <label htmlFor="intro" className="mt-4 block text-sm font-medium">{t("start.intro")}</label>
-          <p className="text-xs text-muted">{t("start.introHelp")}</p>
-          <textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={4000} rows={3}
-            className="mt-1 w-full rounded-xl border border-line bg-background px-3 py-2 text-sm" />
-          <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--color-pink-600)]" />
-            <span>{t("start.check")}</span>
-          </label>
+          <div className="mt-4">
+            <FieldLabel htmlFor="intro">{t("start.intro")}</FieldLabel>
+            <p id="intro-help" className="mb-2 text-xs text-muted">{t("start.introHelp")}</p>
+            <Textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={4000} rows={3}
+              aria-describedby="intro-help" spellCheck={false} />
+          </div>
+          <Checkbox id="professional-consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} label={t("start.check")} />
           {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}
           <div className="mt-5 flex justify-between gap-2">
             <Button variant="quiet" onClick={() => setStep("choose")}>{t("common.back")}</Button>

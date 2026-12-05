@@ -44,6 +44,7 @@ export function useChat() {
   const { me, refresh } = useAuth();
   const { t } = useI18n();
   const [convs, setConvs] = useState<Conversation[]>([]);
+  const [listState, setListState] = useState<"loading" | "ready" | "failed">("loading");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [threads, setThreadsState] = useState<Record<string, Thread>>({});
   // The ref is the source of truth so event handlers always read fresh data. React state updaters
@@ -65,7 +66,13 @@ export function useChat() {
   }, [refresh, t]);
 
   const refreshConvs = useCallback(async () => {
-    try { setConvs(await chatApi.conversations()); } catch (e) { handleError(e); }
+    try {
+      setConvs(await chatApi.conversations());
+      setListState("ready");
+    } catch (e) {
+      setListState((current) => current === "ready" ? current : "failed");
+      handleError(e);
+    }
   }, [handleError]);
 
   useEffect(() => { if (me) void refreshConvs(); }, [me, refreshConvs]);
@@ -223,7 +230,7 @@ export function useChat() {
   };
 
   return {
-    me, convs, selectedId, select, threads, typing, online, error, setError,
+    me, convs, listState, refreshConvs, selectedId, select, threads, typing, online, error, setError,
     loadOlder, send, sendTyping, actions,
   };
 }

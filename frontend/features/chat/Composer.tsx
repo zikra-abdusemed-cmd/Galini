@@ -77,17 +77,17 @@ export function Composer({
         <label htmlFor="composer" className="sr-only">{t("composer.label")}</label>
         <textarea
           id="composer" ref={ref} rows={1} value={text} maxLength={MAX}
-          placeholder={t("composer.placeholder")} autoComplete="off" autoCorrect="off"
+          placeholder={t("composer.placeholder")} autoComplete="off" autoCorrect="off" spellCheck={false} dir="auto"
           onChange={(e) => { setText(e.target.value); setOriginal(null); resize(); onTyping(); }}
           onKeyDown={(e) => {
             // Enter sends, Shift+Enter adds a line. Skip while an IME composition is active (matters for Fidel input too).
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }}
-          className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-background px-4 py-2.5 text-[0.95rem] leading-relaxed placeholder:text-muted"
+          className="max-h-40 min-h-control min-w-0 flex-1 resize-none rounded-control border border-control bg-background px-3 py-2 text-base leading-relaxed placeholder:text-muted"
         />
         <button
           type="submit" disabled={!text.trim()} aria-label={t("composer.send")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-pink-600 text-white transition-colors hover:bg-pink-700 disabled:bg-pink-400"
+          className="grid h-control w-control shrink-0 place-items-center rounded-control bg-brand text-on-action transition-colors enabled:hover:bg-brand-hover disabled:bg-disabled disabled:text-disabled-ink"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>

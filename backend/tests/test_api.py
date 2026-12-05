@@ -1,6 +1,9 @@
 import io
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.core.models import ConsultationRequest
 
 
 def auth_headers(csrf: str) -> dict:
@@ -47,11 +50,11 @@ def test_assistant_returns_disclaimer_and_sources(client: TestClient):
     assert message.status_code == 200
     body = message.json()["data"]["content"]
     assert "not legal advice" in body.lower()
-    assert "article" not in body.lower() or "does not list specific statutes" in body.lower()
+    disclaimer = client.get("/api/v1/assistant/scenarios").json()["data"]["disclaimer"]
+    assert body.endswith(disclaimer)
     assert message.json()["data"]["sources"]
     sections = message.json()["data"]["sections"]
-    assert len(sections) == 6
-    assert sections[0]["id"] == "immediate_safety"
+    assert [section["id"] for section in sections] == ["immediate_safety", "intimate_images", "evidence"]
 
 
 def test_evidence_hash_and_isolation(client: TestClient):
@@ -94,6 +97,33 @@ def test_providers_are_demo_labeled(client: TestClient):
     items = listing.json()["data"]["items"]
     assert items
     assert all(item["demonstration"] is True for item in items)
+
+
+def test_consultation_recording_requires_consent_separate_from_summary_preference(client: TestClient, app):
+    user = register(client, "consultation@example.com")
+    headers = auth_headers(user["csrf_token"])
+    provider = client.get("/api/v1/providers", headers=headers).json()["data"]["items"][0]
+    request = {
+        "provider_id": provider["id"],
+        "contact_preference": "Email",
+        "message": "Synthetic consultation message",
+        "share_incident_summary": False,
+        "consent_acknowledged": False,
+    }
+    endpoint = "/api/v1/consultation-requests"
+    assert client.post(endpoint, json=request, headers=headers).status_code == 422
+    with app.state.session_factory() as db:
+        assert db.scalar(select(ConsultationRequest)) is None
+
+    request["consent_acknowledged"] = True
+    response = client.post(endpoint, json=request, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "recorded"
+    with app.state.session_factory() as db:
+        stored = db.get(ConsultationRequest, response.json()["data"]["id"])
+        assert stored is not None
+        assert stored.message == request["message"]
+        assert stored.share_incident_summary is False
 
 
 def test_safety_plan_progress(client: TestClient):

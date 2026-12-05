@@ -32,3 +32,18 @@ describe("translate()", () => {
     expect(translate("en", "shell.signedInAs", {})).toBe("Signed in as {alias}");
   });
 });
+
+describe("sensitive text disclosures", () => {
+  it("explains guidance storage and discourages identifying details", () => {
+    expect(translate("en", "guidance.privacy")).toMatch(/stores the messages you submit/);
+    expect(translate("en", "guidance.privacy")).toMatch(/leave out names/);
+    expect(translate("am", "guidance.privacy")).toContain("ያስቀምጣል");
+  });
+
+  it("distinguishes consultation storage from summary preference and delivery", () => {
+    expect(translate("en", "consultation.privacy")).toMatch(/full message even when the incident summary box is unchecked/);
+    expect(translate("en", "consultation.recorded")).toContain("No provider was contacted");
+    expect(translate("am", "consultation.privacy")).toContain("ሙሉ መልእክትዎን");
+    expect(translate("am", "consultation.recorded")).toContain("አልተነጋገረም");
+  });
+});

@@ -2,14 +2,16 @@
 
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
-import { QuickExitButton } from "@/components/layout/QuickExit";
+import { AuthLayout } from "@/features/auth/AuthLayout";
 import { api, ApiClientError } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +26,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
+      await refresh();
       router.replace("/home");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.body.message : "Sign-in failed.");
@@ -33,16 +36,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/" className="font-display text-2xl italic text-pink-600">
-          Galini
-        </Link>
-        <QuickExitButton />
-      </div>
-      <h1 className="font-display text-4xl">Sign in</h1>
-      <p className="mt-2 text-sm text-muted">Use the email you chose when creating your account.</p>
-      <form className="mt-8 space-y-4" onSubmit={onSubmit}>
+    <AuthLayout title="Sign in" description="Use the email you chose when creating your account.">
+      <form className="space-y-4" onSubmit={onSubmit}>
         <div>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
@@ -51,9 +46,6 @@ export default function LoginPage() {
             autoComplete="username"
             required
             value={email}
-            onBlur={() => {
-              if (email && !email.includes("@")) setError("Enter a valid email.");
-            }}
             onChange={(event) => setEmail(event.target.value)}
           />
         </div>
@@ -68,20 +60,20 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
       <p className="mt-6 text-sm text-muted">
-        <Link href="/forgot-password" className="text-pink-600">Forgot your password?</Link>
+        <Link href="/forgot-password" className="text-brand underline underline-offset-2">Forgot your password?</Link>
       </p>
       <p className="mt-3 text-sm text-muted">
         Need an account?{" "}
-        <Link href="/register" className="text-pink-600">
+        <Link href="/register" className="text-brand underline underline-offset-2">
           Create one
         </Link>
       </p>
-    </div>
+    </AuthLayout>
   );
 }

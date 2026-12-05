@@ -22,6 +22,10 @@ def _body(code: str, message: str, request: Request) -> dict:
     return {"error": {"code": code, "message": message, "request_id": rid}}
 
 
+def internal_error(request: Request) -> JSONResponse:
+    return JSONResponse(_body("INTERNAL_ERROR", "Something went wrong. Please try again.", request), status_code=500)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
@@ -42,4 +46,4 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
         # Deliberately generic: no exception text, which could contain sensitive data.
-        return JSONResponse(_body("INTERNAL_ERROR", "Something went wrong. Please try again.", request), status_code=500)
+        return internal_error(request)

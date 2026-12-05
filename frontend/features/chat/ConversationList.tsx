@@ -1,5 +1,6 @@
 "use client";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Button } from "@/components/ui/Button";
 import { useI18n, type Key } from "@/lib/i18n";
 import type { Conversation } from "@/types/chat";
 import { Avatar } from "./Avatar";
@@ -17,13 +18,13 @@ export function ConversationList({
   const { t, lang } = useI18n();
   if (conversations.length === 0) {
     return (
-      <div className="px-6 py-12 text-center">
+      <div className="px-4 py-5">
         <p className="font-medium">{t("chat.empty.title")}</p>
         <p className="mt-1 text-sm leading-relaxed text-muted">{canStart ? t("chat.empty.survivor") : t("chat.empty.pro")}</p>
         {canStart && (
-          <button onClick={onNew} className="mt-4 min-h-11 rounded-xl bg-pink-600 px-4 text-sm font-medium text-white hover:bg-pink-700">
+          <Button onClick={onNew} variant="secondary" className="mt-3">
             {t("chat.start")}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -37,7 +38,7 @@ export function ConversationList({
             <button
               onClick={() => onSelect(c.id)}
               aria-current={active ? "true" : undefined}
-              className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${active ? "bg-pink-50" : "hover:bg-beige-50"}`}
+              className={`flex w-full items-center gap-3 border-l-2 px-3 py-3 text-left focus-visible:outline-offset-[-2px] ${active ? "border-brand bg-brand-soft" : "border-transparent hover:bg-surface-subtle"}`}
             >
               <Avatar alias={c.counterpart.alias} />
               <span className="min-w-0 flex-1">

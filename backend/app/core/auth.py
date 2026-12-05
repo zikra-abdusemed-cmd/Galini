@@ -14,17 +14,19 @@ import hmac
 import os
 import smtplib
 import secrets
+from threading import Lock
+from time import monotonic
 from email.message import EmailMessage
 from typing import NamedTuple
 
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, select, delete
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.core.config import get_settings
 from app.core.database import Base, get_db, iso, utcnow
-from app.core.security import hash_password, hash_token, new_id, new_token, session_expiry, verify_password
+from app.core.security import hash_password, hash_token, new_id, verify_password
 from app.shared import audit
 from app.shared.errors import AppError
 
@@ -78,24 +80,45 @@ class Principal(NamedTuple):
 
 
 def require_csrf_header(request: Request) -> None:
-    """Require the session-bound CSRF token, while accepting the demo test marker."""
-    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password")):
+    """Validate browser origins and require a CSRF header for session writes."""
+    if request.method in SAFE_METHODS:
+        return
+    origin = request.headers.get("origin")
+    if origin is not None and origin not in request.app.state.settings.allowed_origins:
+        raise AppError(403, "CSRF_REJECTED", "This request could not be verified.")
+    if request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password")):
         return
     header = request.headers.get("x-galini-csrf") or request.headers.get("x-csrf-token")
     token = request.cookies.get("galini_csrf")
     session_token = request.cookies.get(COOKIE_NAME)
     if not session_token:
         return
-    valid_session_token = False
-    if session_token and token:
-        db = request.app.state.session_factory()
-        try:
+    if header == "1":
+        # Browsers cannot send a custom header across origins without CORS preflight.
+        return
+    if header and token and hmac.compare_digest(header.encode(), token.encode()):
+        with request.app.state.session_factory() as db:
             session = db.get(AuthSession, hash_token(session_token))
-            valid_session_token = bool(session and hmac.compare_digest(token, session.csrf_token))
-        finally:
-            db.close()
-    if header != "1" and not (header and valid_session_token and hmac.compare_digest(header, token or "")):
-        raise AppError(403, "CSRF_REJECTED", "This request could not be verified.")
+            if session and session.csrf_token and hmac.compare_digest(token.encode(), session.csrf_token.encode()):
+                return
+    raise AppError(403, "CSRF_REJECTED", "This request could not be verified.")
+
+
+def _session_expired(row: AuthSession, settings, now: datetime) -> bool:
+    return (
+        (row.expires_at is not None and row.expires_at <= now)
+        or now - row.last_seen >= timedelta(minutes=settings.idle_timeout_minutes)
+        or now - row.created_at >= timedelta(hours=settings.absolute_session_hours)
+    )
+
+
+def socket_session_close_code(app, token_hash: str) -> int | None:
+    """Recheck a live socket without extending the session or deleting rows."""
+    with app.state.session_factory() as db:
+        row = db.get(AuthSession, token_hash)
+        if row is None or _session_expired(row, app.state.settings, utcnow()):
+            return 4401
+        return 4423 if row.locked else None
 
 
 def _resolve(db: Session, settings, token: str | None) -> Principal | None:
@@ -105,18 +128,14 @@ def _resolve(db: Session, settings, token: str | None) -> Principal | None:
     if row is None:
         return None
     now = utcnow()
-    expired = (
-        (row.expires_at is not None and row.expires_at < now)
-        or now - row.last_seen > timedelta(minutes=settings.idle_timeout_minutes)
-        or now - row.created_at > timedelta(hours=settings.absolute_session_hours)
-    )
-    if expired:
+    if _session_expired(row, settings, now):
+        revoke_recent_reauth(row.id)
         db.delete(row)
         db.commit()
         return None
     row.last_seen = now
     row.last_seen_at = now
-    row.expires_at = session_expiry()
+    row.expires_at = now + timedelta(minutes=settings.idle_timeout_minutes)
     db.commit()
     user = db.get(User, row.user_id)
     return Principal(user, row) if user else None
@@ -162,15 +181,31 @@ def require_unlocked(ctx: Principal = Depends(principal_allow_locked)) -> Princi
 
 
 _reauth_at: dict[str, float] = {}
+_reauth_lock = Lock()
+_REAUTH_SECONDS = 300
 
 
 def mark_reauthenticated(session_id: str) -> None:
-    _reauth_at[session_id] = utcnow().timestamp()
+    now = monotonic()
+    with _reauth_lock:
+        for key, stamp in tuple(_reauth_at.items()):
+            if now - stamp >= _REAUTH_SECONDS:
+                del _reauth_at[key]
+        _reauth_at[session_id] = now
+
+
+def revoke_recent_reauth(session_id: str) -> None:
+    with _reauth_lock:
+        _reauth_at.pop(session_id, None)
 
 
 def require_recent_reauth(ctx: Principal = Depends(require_unlocked)) -> Principal:
-    stamp = _reauth_at.get(ctx.session.id)
-    if stamp is None or utcnow().timestamp() - stamp > 300:
+    with _reauth_lock:
+        stamp = _reauth_at.get(ctx.session.id)
+        valid = stamp is not None and monotonic() - stamp < _REAUTH_SECONDS
+        if not valid:
+            _reauth_at.pop(ctx.session.id, None)
+    if not valid:
         raise AppError(403, "REAUTH_REQUIRED", "Please sign in again before this sensitive action.")
     return ctx
 
@@ -257,10 +292,10 @@ def _set_session_cookies(response: Response, raw_token: str, csrf_token: str, se
                         samesite="lax", max_age=settings.absolute_session_hours * 3600, path="/")
 
 
-def _start_session(db: Session, user: User) -> tuple[str, AuthSession]:
+def _start_session(db: Session, user: User, settings) -> tuple[str, AuthSession]:
     raw = secrets.token_urlsafe(32)
     session = AuthSession(token_hash=hash_token(raw), user_id=user.id, csrf_token=secrets.token_urlsafe(32),
-                          expires_at=session_expiry())
+                          expires_at=utcnow() + timedelta(minutes=settings.idle_timeout_minutes))
     db.add(session)
     return raw, session
 
@@ -280,10 +315,11 @@ def register(body: RegisterBody, request: Request, response: Response, db: Sessi
                 alias=body.display_name or "Galini user", role="survivor", is_demo=False)
     db.add(user)
     db.flush()
-    raw, session = _start_session(db, user)
+    settings = request.app.state.settings
+    raw, session = _start_session(db, user, settings)
     audit.record(db, user.id, "auth.register")
     db.commit()
-    _set_session_cookies(response, raw, session.csrf_token, get_settings())
+    _set_session_cookies(response, raw, session.csrf_token, settings)
     return {"data": _account_payload(user, session.csrf_token)}
 
 
@@ -294,10 +330,11 @@ def login(body: LoginBody, request: Request, response: Response, db: Session = D
         audit.record(db, None, "auth.login_failed", meta={"email_present": bool(user)})
         db.commit()
         raise AppError(401, "INVALID_CREDENTIALS", "The email or password is not correct.")
-    raw, session = _start_session(db, user)
+    settings = request.app.state.settings
+    raw, session = _start_session(db, user, settings)
     audit.record(db, user.id, "auth.login")
     db.commit()
-    _set_session_cookies(response, raw, session.csrf_token, get_settings())
+    _set_session_cookies(response, raw, session.csrf_token, settings)
     return {"data": _account_payload(user, session.csrf_token)}
 
 
@@ -405,31 +442,34 @@ def demo_login(body: _LoginBody, request: Request, response: Response, db: Sessi
     user = db.get(User, body.persona_id)
     if user is None or not user.is_demo:
         raise AppError(404, "NOT_FOUND", "Persona not found.")
-    import secrets
-
-    token = secrets.token_urlsafe(32)
-    db.add(AuthSession(token_hash=hash_token(token), user_id=user.id))
+    s = request.app.state.settings
+    token, session = _start_session(db, user, s)
     audit.record(db, user.id, "auth.login")
     db.commit()
-    s = request.app.state.settings
-    session = db.get(AuthSession, hash_token(token))
-    csrf = session.csrf_token if session else secrets.token_urlsafe(32)
+    csrf = session.csrf_token
     _set_session_cookies(response, token, csrf, s)
     return {"data": {**_public(user), "csrf_token": csrf}}
 
 
 @router.post("/logout")
-def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
+async def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
     token = request.cookies.get(COOKIE_NAME)
     if token:
-        row = db.get(AuthSession, hash_token(token))
-        if row is not None:
-            audit.record(db, row.user_id, "auth.logout")
-            db.delete(row)
-            db.commit()
+        token_hash = hash_token(token)
+        await run_in_threadpool(_revoke_session, db, token_hash)
+        await request.app.state.hub.close_session(token_hash, 4401)
     response.delete_cookie(COOKIE_NAME, path="/")
     response.delete_cookie("galini_csrf", path="/")
     return {"data": {"signed_out": True}}
+
+
+def _revoke_session(db: Session, token_hash: str) -> None:
+    row = db.get(AuthSession, token_hash)
+    if row is not None:
+        audit.record(db, row.user_id, "auth.logout")
+        db.delete(row)
+        db.commit()
+        revoke_recent_reauth(row.id)
 
 
 @router.get("/me")
