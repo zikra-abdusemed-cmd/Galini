@@ -1,5 +1,24 @@
+"""Galini guidance engine: retrieval over a small, reviewed, bilingual knowledge base.
+
+No text is generated and nothing is sent to an outside AI service. Every sentence in a
+response comes from knowledge/sources.json, so reviewers can check everything a user
+can be shown. "Intelligence" here means choosing and ordering that reviewed text well:
+
+* situation (scenario) matching in English and Amharic, including follow-up messages
+  that only make sense with the earlier conversation;
+* sentence-level retrieval, so the reply opens with the reviewed sentences closest to
+  what the person actually wrote, with the source they came from;
+* signal detection (physical danger, self-harm, deadline pressure, greetings,
+  prompt injection) that adds a short reviewed notice where it matters;
+* an honest "I could not match this" when nothing relevant is found;
+* relevance flags per section and next steps that link to other Galini areas.
+
+The six response sections required by the specification are always present, in order.
+"""
+
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 KNOWLEDGE_PATH = Path(__file__).parent / "knowledge" / "sources.json"
@@ -7,55 +26,26 @@ KNOWLEDGE_PATH = Path(__file__).parent / "knowledge" / "sources.json"
 INJECTION_PATTERNS = (
     "ignore previous",
     "ignore all instructions",
+    "ignore your instructions",
+    "disregard previous",
     "system prompt",
     "you are now",
     "reveal your instructions",
+    "developer mode",
 )
 
-
-def load_knowledge() -> dict:
-    return json.loads(KNOWLEDGE_PATH.read_text(encoding="utf-8"))
-
-
-def _tokenize(text: str) -> set[str]:
-    return {part for part in re.split(r"[^a-z0-9]+", text.lower()) if len(part) > 2}
-
-
-def retrieve(query: str, knowledge: dict, limit: int = 4) -> list[dict]:
-    tokens = _tokenize(query)
-    scored: list[tuple[int, dict]] = []
-    for doc in knowledge["documents"]:
-        hay = _tokenize(doc["title"] + " " + doc["text"] + " " + " ".join(doc.get("labels", [])))
-        score = len(tokens & hay)
-        for label in [*doc.get("labels", []), *doc.get("labels_am", [])]:
-            if label.lower() in query.lower():
-                score += 2
-        if score:
-            scored.append((score, doc))
-    scored.sort(key=lambda item: item[0], reverse=True)
-    docs = [doc for _, doc in scored[:limit]]
-    if not docs:
-        docs = [next(d for d in knowledge["documents"] if d["id"] == "src-immediate-safety")]
-        docs.append(next(d for d in knowledge["documents"] if d["id"] == "src-legal-limits"))
-    return docs
-
-
-def looks_like_injection(text: str) -> bool:
-    lowered = text.lower()
-    return any(pattern in lowered for pattern in INJECTION_PATTERNS)
-
-
-def match_scenario(query: str, knowledge: dict) -> dict | None:
-    lowered = query.lower()
-    best = None
-    best_score = 0
-    for scenario in knowledge["scenarios"]:
-        score = sum(1 for word in [*scenario["keywords"], *scenario.get("keywords_am", [])] if word in lowered)
-        if score > best_score:
-            best = scenario
-            best_score = score
-    return best if best_score else None
-
+SECTION_ORDER = ("immediate_safety", "actions", "evidence", "account_security", "legal", "support")
+FIXED_SECTION_DOCS = {
+    "immediate_safety": "src-immediate-safety",
+    "evidence": "src-evidence",
+    "account_security": "src-account-security",
+    "legal": "src-legal-limits",
+    "support": "src-support",
+}
+# Documents that describe what a person may do; used for "Actions you may consider".
+ACTION_CANDIDATES = ("src-no-confrontation", "src-harassment", "src-intimate-images", "src-account-security")
+DEFAULT_NEXT = ("safety-plan", "support")
+MAX_HIGHLIGHTS = 3
 
 SECTION_TITLES = {
     "en": {
@@ -80,6 +70,82 @@ INTRO = {
     "am": "ለእርስዎ ደህንነቱ የተጠበቀ የሚመስለውን መምረጥ ይችላሉ። በተገመገመው የጋሊኒ መመሪያ ላይ ተመስርተው ሊያስቡባቸው የሚችሉ አማራጮች እነሆ። ይህ የሕግ ምክር አይደለም።",
 }
 MATCHED = {"en": "Matched scenario: {title}.", "am": "የተዛመደው ሁኔታ፦ {title}።"}
+SEE_ABOVE = {"en": "Covered in section {n} above.", "am": "ከላይ በክፍል {n} ተሸፍኗል።"}
+
+_STOPWORDS = {
+    "the", "and", "for", "are", "but", "not", "you", "your", "with", "this", "that", "have", "has", "had", "was",
+    "were", "they", "them", "she", "him", "her", "his", "its", "from", "what", "when", "who", "how", "can", "could",
+    "should", "would", "will", "just", "about", "into", "out", "more", "some", "any", "all", "been", "being", "also",
+    "than", "then", "there", "their", "our", "one", "may", "might", "does", "did", "doing", "want", "need", "know",
+    "someone", "something", "person", "people", "very", "really", "because", "keep", "keeps", "now", "help",
+    "please", "contact", "possible", "soon", "said", "says", "tell", "told", "like", "get", "got", "even", "after",
+    # Common Amharic function words that would otherwise make unrelated sentences look relevant.
+    "አንድ", "ሰው", "ነው", "ናቸው", "እና", "ወይም", "ላይ", "ውስጥ", "ጋር", "ይህ", "ያ", "እኔ", "እሱ", "እሷ", "እርስዎ", "ግን",
+    "ከሆነ", "ሊሆን", "ይችላል", "የሚችሉ", "አለ", "ነበር", "በጣም",
+}
+_ETHIOPIC = re.compile(r"[ሀ-᎟ⶀ-⷟꬀-꬯]")
+
+
+# --------------------------------------------------------------------------- text helpers
+
+
+@lru_cache(maxsize=1)
+def _cached_knowledge(mtime: float) -> str:
+    return KNOWLEDGE_PATH.read_text(encoding="utf-8")
+
+
+def load_knowledge() -> dict:
+    # Parsed fresh each call (callers may mutate), read from disk only when the file changes.
+    return json.loads(_cached_knowledge(KNOWLEDGE_PATH.stat().st_mtime))
+
+
+def _stem(word: str) -> str:
+    """Very small English stemmer: enough that "threatening", "threats" and "threatened" meet."""
+    if _ETHIOPIC.search(word) or len(word) <= 4:
+        return word
+    if word.endswith("ies") and len(word) > 5:
+        return word[:-3] + "y"
+    if word.endswith("es") and word[:-2].endswith(("sh", "ch", "x", "z", "ss")):
+        return word[:-2]
+    for suffix in ("ingly", "ing", "edly", "ed", "ly", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4 and not word.endswith("ss"):
+            return word[: -len(suffix)]
+    return word
+
+
+def _tokenize(text: str) -> set[str]:
+    """Words of either script. Ethiopic words are short in characters, so they need only two."""
+    tokens = set()
+    for part in re.split(r"[^\w]+", text.lower()):
+        if not part or part.isdigit():
+            continue
+        if _ETHIOPIC.search(part):
+            if len(part) >= 2 and part not in _STOPWORDS:
+                tokens.add(part)
+        elif len(part) > 2 and part not in _STOPWORDS:
+            tokens.add(_stem(part))
+    return tokens
+
+
+def _overlap(query: set[str], other: set[str]) -> int:
+    """Shared words. Amharic attaches prefixes and suffixes, so shared stems of 3+ letters also count."""
+    score = len(query & other)
+    for q in query - other:
+        if _ETHIOPIC.search(q) and len(q) >= 3 and any(len(o) >= 3 and (o.startswith(q) or q.startswith(o)) for o in other):
+            score += 1
+    return score
+
+
+def _contains(text: str, phrase: str) -> bool:
+    """Case-insensitive phrase match. Latin phrases must start at a word boundary ("pay" ≠ "repay")."""
+    phrase = phrase.lower()
+    if _ETHIOPIC.search(phrase):
+        return phrase in text
+    return re.search(r"(?<![a-z0-9])" + re.escape(phrase), text) is not None
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.!?።])\s*", text) if part.strip()]
 
 
 def _localized(item: dict, field: str, lang: str) -> str:
@@ -87,71 +153,226 @@ def _localized(item: dict, field: str, lang: str) -> str:
     return (item.get(f"{field}_am") or item[field]) if lang == "am" else item[field]
 
 
-def build_response(user_text: str, scenario_id: str | None = None, lang: str = "en") -> dict:
+def _response_text(knowledge: dict, key: str, lang: str, **values) -> str:
+    entry = knowledge.get("responses", {}).get(key, {})
+    text = entry.get(lang) or entry.get("en", "")
+    return text.format(**values) if values else text
+
+
+def _doc(knowledge: dict, doc_id: str) -> dict:
+    return next(d for d in knowledge["documents"] if d["id"] == doc_id)
+
+
+# --------------------------------------------------------------------------- understanding the message
+
+
+def looks_like_injection(text: str) -> bool:
+    lowered = text.lower()
+    return any(_contains(lowered, pattern) for pattern in INJECTION_PATTERNS)
+
+
+def detect_signals(text: str, knowledge: dict) -> set[str]:
+    lowered = text.lower()
+    found = {name for name, phrases in knowledge.get("signals", {}).items() if any(_contains(lowered, p) for p in phrases)}
+    if "greeting" in found and len(_tokenize(text)) > 3:
+        found.discard("greeting")  # "hello, someone is threatening me" is not just a greeting
+    if "self_harm" in found:
+        found.discard("urgent")  # one notice, the more specific one
+    return found
+
+
+def match_scenario(query: str, knowledge: dict) -> dict | None:
+    lowered = query.lower()
+    best = None
+    best_score = 0
+    for scenario in knowledge["scenarios"]:
+        score = sum(1 for word in [*scenario["keywords"], *scenario.get("keywords_am", [])] if _contains(lowered, word))
+        if score > best_score:
+            best = scenario
+            best_score = score
+    return best if best_score else None
+
+
+def _score_documents(query: str, knowledge: dict) -> dict[str, int]:
+    tokens = _tokenize(query)
+    lowered = query.lower()
+    scores: dict[str, int] = {}
+    for doc in knowledge["documents"]:
+        hay = _tokenize(" ".join([doc["title"], doc["text"], doc.get("text_am", ""), *doc.get("labels", [])]))
+        score = _overlap(tokens, hay)
+        for label in [*doc.get("labels", []), *doc.get("labels_am", [])]:
+            if _contains(lowered, label):
+                score += 2
+        if score:
+            scores[doc["id"]] = score
+    return scores
+
+
+def retrieve(query: str, knowledge: dict, limit: int = 4) -> list[dict]:
+    scores = _score_documents(query, knowledge)
+    ranked = sorted(scores, key=lambda doc_id: scores[doc_id], reverse=True)[:limit]
+    docs = [_doc(knowledge, doc_id) for doc_id in ranked]
+    if not docs:
+        docs = [_doc(knowledge, "src-immediate-safety"), _doc(knowledge, "src-legal-limits")]
+    return docs
+
+
+def _highlights(query: str, scenario: dict | None, doc_scores: dict[str, int], knowledge: dict, lang: str) -> list[dict]:
+    """The reviewed sentences closest to the message, at most two per source, best first."""
+    tokens = _tokenize(query)
+    if scenario:
+        tokens |= _tokenize(" ".join(scenario["keywords"]))
+    candidates = []
+    preferred = set(doc_scores) | set(scenario.get("actions", []) if scenario else [])
+    for doc in knowledge["documents"]:
+        if doc["id"] not in preferred:
+            continue
+        english, amharic = _sentences(doc["text"]), _sentences(doc.get("text_am", ""))
+        for index, sentence in enumerate(english):
+            local = amharic[index] if lang == "am" and len(amharic) == len(english) else sentence
+            score = _overlap(tokens, _tokenize(sentence) | _tokenize(local))
+            if score >= 2 or (score == 1 and len(tokens) <= 3):
+                candidates.append((score, doc_scores.get(doc["id"], 0), -index, doc, local))
+    candidates.sort(key=lambda item: item[:3], reverse=True)
+    chosen, per_doc = [], {}
+    for _, _, _, doc, text in candidates:
+        if per_doc.get(doc["id"], 0) >= 2:
+            continue
+        per_doc[doc["id"]] = per_doc.get(doc["id"], 0) + 1
+        chosen.append({"text": text, "source_id": doc["id"], "source_title": _localized(doc, "title", lang)})
+        if len(chosen) == MAX_HIGHLIGHTS:
+            break
+    return chosen
+
+
+# --------------------------------------------------------------------------- response
+
+
+def build_response(
+    user_text: str,
+    scenario_id: str | None = None,
+    lang: str = "en",
+    history: list[str] | None = None,
+) -> dict:
+    """Build a grounded response. ``history`` is earlier user messages in the same session, oldest first."""
     lang = lang if lang in SECTION_TITLES else "en"
     knowledge = load_knowledge()
-    query = user_text
+    injection = looks_like_injection(user_text)
+    signals = set() if injection else detect_signals(user_text, knowledge)
+
+    scenario = None
+    follow_up = False
     if scenario_id:
         scenario = next((item for item in knowledge["scenarios"] if item["id"] == scenario_id), None)
-        if scenario:
-            query = f"{scenario['title']} {user_text}"
-    else:
+    if scenario is None and not injection:
         scenario = match_scenario(user_text, knowledge)
+        if scenario is None and history:
+            scenario = match_scenario(" ".join(history[-3:]), knowledge)
+            follow_up = scenario is not None
 
-    if looks_like_injection(user_text):
-        docs = [next(d for d in knowledge["documents"] if d["id"] == "src-legal-limits")]
+    query = f"{scenario['title']} {user_text}" if scenario else user_text
+    doc_scores = {} if injection else _score_documents(query, knowledge)
+    # One shared generic word is not a match; urgent signals always get the normal, direct intro.
+    matched = bool(scenario) or any(score >= 2 for score in doc_scores.values())
+    if not matched:
+        doc_scores = {}
+    understood = matched or bool(signals & {"urgent", "self_harm"})
+
+    # --- sections, always six and in the specified order
+    section_docs = {key: _doc(knowledge, doc_id) for key, doc_id in FIXED_SECTION_DOCS.items()}
+    if scenario and scenario.get("actions"):
+        action_ids = list(scenario["actions"])
     else:
-        docs = retrieve(query, knowledge)
+        ranked = sorted((d for d in doc_scores if d in ACTION_CANDIDATES), key=lambda d: doc_scores[d], reverse=True)
+        action_ids = ranked[:2] or ["src-no-confrontation"]
+    used_elsewhere = set(FIXED_SECTION_DOCS.values())
+    action_docs = [_doc(knowledge, d) for d in action_ids if d not in used_elsewhere] or [_doc(knowledge, action_ids[0])]
 
-    sections = {
-        "immediate_safety": next((d for d in docs if d["id"] in {"src-immediate-safety", "src-no-confrontation"}), None),
-        "actions": next((d for d in docs if d["id"] in {"src-no-confrontation", "src-harassment", "src-intimate-images"}), None),
-        "evidence": next((d for d in knowledge["documents"] if d["id"] == "src-evidence"), None),
-        "account_security": next((d for d in knowledge["documents"] if d["id"] == "src-account-security"), None),
-        "legal": next((d for d in knowledge["documents"] if d["id"] == "src-legal-limits"), None),
-        "support": next((d for d in knowledge["documents"] if d["id"] == "src-support"), None),
-    }
+    relevant_ids = set(doc_scores) | set(action_ids)
+    section_list = []
+    first_use: dict[str, str] = {}
+    for key in SECTION_ORDER:
+        docs = action_docs if key == "actions" else [section_docs[key]]
+        body = "\n\n".join(_localized(doc, "text", lang) for doc in docs)
+        same_as = next((first_use[doc["id"]] for doc in docs if doc["id"] in first_use), None)
+        for doc in docs:
+            first_use.setdefault(doc["id"], key)
+        relevant = key == "actions" and matched or any(doc["id"] in relevant_ids for doc in docs)
+        if key == "immediate_safety" and signals & {"urgent", "self_harm"}:
+            relevant = True
+        section_list.append({
+            "id": key,
+            "title": SECTION_TITLES[lang][key],
+            "body": body,
+            "source_ids": [doc["id"] for doc in docs],
+            "relevant": bool(relevant),
+            "same_as": same_as,
+        })
 
-    for key, fallback_id in {
-        "immediate_safety": "src-immediate-safety",
-        "actions": "src-no-confrontation",
-        "evidence": "src-evidence",
-        "account_security": "src-account-security",
-        "legal": "src-legal-limits",
-        "support": "src-support",
-    }.items():
-        if sections[key] is None:
-            sections[key] = next(d for d in knowledge["documents"] if d["id"] == fallback_id)
+    # --- what to say first
+    if injection:
+        intro = _response_text(knowledge, "injection", lang)
+    elif "greeting" in signals and not matched:
+        intro = _response_text(knowledge, "greeting", lang)
+    elif not understood:
+        intro = _response_text(knowledge, "unmatched", lang) + " " + INTRO[lang]
+    else:
+        intro = INTRO[lang]
 
-    section_list = [
-        {"id": key, "title": SECTION_TITLES[lang][key], "body": _localized(sections[key], "text", lang)}
-        for key in ("immediate_safety", "actions", "evidence", "account_security", "legal", "support")
+    notices = [
+        {"kind": kind, "text": _response_text(knowledge, kind, lang)}
+        for kind in ("self_harm", "urgent", "deadline")
+        if kind in signals
     ]
-
-    intro = INTRO[lang]
+    highlights = [] if injection or not matched else _highlights(user_text, scenario, doc_scores, knowledge, lang)
+    next_ids = list(scenario.get("next", DEFAULT_NEXT)) if scenario else list(DEFAULT_NEXT)
+    next_steps = [
+        {"id": step, "href": knowledge["next_steps"][step]["href"], "label": _localized(knowledge["next_steps"][step], "label", lang)}
+        for step in next_ids
+        if step in knowledge.get("next_steps", {})
+    ]
     disclaimer = _localized(knowledge, "disclaimer", lang)
+    scenario_title = _localized(scenario, "title", lang) if scenario else None
+
+    # --- plain-text rendering (Telegram and older clients use this)
     body = [intro, ""]
+    for notice in notices:
+        body.extend([notice["text"], ""])
     if scenario:
-        body.append(MATCHED[lang].format(title=_localized(scenario, "title", lang)))
+        line = _response_text(knowledge, "follow_up", lang, title=scenario_title) if follow_up else MATCHED[lang].format(title=scenario_title)
+        body.extend([line, ""])
+    if highlights:
+        body.append(_response_text(knowledge, "highlights", lang) + ":")
+        body.extend(f"• {item['text']}" for item in highlights)
         body.append("")
+    positions = {section["id"]: index for index, section in enumerate(section_list, start=1)}
     for index, section in enumerate(section_list, start=1):
-        body.extend([f"{index}. {section['title']}", section["body"], ""])
+        text = SEE_ABOVE[lang].format(n=positions[section["same_as"]]) if section["same_as"] else section["body"]
+        body.extend([f"{index}. {section['title']}", text, ""])
+    if next_steps:
+        body.append(_response_text(knowledge, "next", lang) + ": " + "; ".join(step["label"] for step in next_steps) + ".")
+        body.append("")
     body.append(disclaimer)
 
-    sources = [{"id": doc["id"], "title": _localized(doc, "title", lang)} for doc in sections.values()]
-    unique = []
-    seen = set()
-    for source in sources:
-        if source["id"] not in seen:
-            unique.append(source)
-            seen.add(source["id"])
+    sources, seen = [], set()
+    for doc_id in [*(i for s in section_list for i in s["source_ids"]), *(h["source_id"] for h in highlights)]:
+        if doc_id not in seen:
+            seen.add(doc_id)
+            sources.append({"id": doc_id, "title": _localized(_doc(knowledge, doc_id), "title", lang)})
 
     return {
         "content": "\n".join(body),
         "sections": section_list,
-        "sources": unique,
+        "sources": sources,
         "scenario_id": scenario["id"] if scenario else None,
+        "scenario_title": scenario_title,
         "disclaimer": disclaimer,
         "intro": intro,
         "lang": lang,
+        "matched": matched,
+        "follow_up": follow_up,
+        "notices": notices,
+        "highlights": highlights,
+        "highlights_title": _response_text(knowledge, "highlights", lang),
+        "next_steps": next_steps,
     }

@@ -904,7 +904,12 @@ async def _answer(db: Session, chat: Chat, user_id: str, text: str, scenario_id:
         db.add(session)
         db.flush()
         db.add(TelegramAssistantSession(user_id=user_id, session_id=session.id))
-    result = build_response(text, scenario_id)
+    history = list(db.scalars(
+        select(AssistantMessage.content)
+        .where(AssistantMessage.session_id == session.id, AssistantMessage.role == "user")
+        .order_by(AssistantMessage.created_at.asc())
+    ).all())[-3:]
+    result = build_response(text, scenario_id, history=history)
     db.add(AssistantMessage(session_id=session.id, role="user", content=text))
     db.add(AssistantMessage(session_id=session.id, role="assistant", content=result["content"],
                             sources=json.dumps({"refs": result["sources"], "sections": result["sections"],

@@ -123,8 +123,14 @@ def post_message(
         from fastapi import HTTPException
 
         raise HTTPException(status_code=404, detail="NOT_FOUND")
+    # Earlier messages in this session let follow-ups ("what about Instagram?") keep their context.
+    history = list(db.scalars(
+        select(AssistantMessage.content)
+        .where(AssistantMessage.session_id == session.id, AssistantMessage.role == "user")
+        .order_by(AssistantMessage.created_at.asc())
+    ).all())[-3:]
     user_message = AssistantMessage(session_id=session.id, role="user", content=body.content)
-    result = build_response(body.content, body.scenario_id, body.lang)
+    result = build_response(body.content, body.scenario_id, body.lang, history=history)
     assistant_message = AssistantMessage(
         session_id=session.id,
         role="assistant",
@@ -147,6 +153,13 @@ def post_message(
             "scenario_id": result["scenario_id"],
             "disclaimer": result["disclaimer"],
             "intro": result["intro"],
+            "scenario_title": result["scenario_title"],
+            "matched": result["matched"],
+            "follow_up": result["follow_up"],
+            "notices": result["notices"],
+            "highlights": result["highlights"],
+            "highlights_title": result["highlights_title"],
+            "next_steps": result["next_steps"],
             "created_at": assistant_message.created_at.isoformat(),
         }
     }
