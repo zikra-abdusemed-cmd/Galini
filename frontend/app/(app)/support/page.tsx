@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "@/components/ui/Feedback";
 import { Checkbox, FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { api, ApiClientError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { errorText, useI18n, type Key } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 
 type Provider = {
@@ -23,7 +24,10 @@ type Provider = {
   trust_note: string;
 };
 
+const SERVICE_TYPES = ["legal", "counseling", "protection", "civil-society"] as const;
+
 export default function SupportPage() {
+  const { t, lang } = useI18n();
   const [items, setItems] = useState<Provider[]>([]);
   const [serviceType, setServiceType] = useState("");
   const [query, setQuery] = useState("");
@@ -31,10 +35,12 @@ export default function SupportPage() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Provider | null>(null);
   const [message, setMessage] = useState("");
-  const [contact, setContact] = useState("Email listed on the profile");
+  const [contact, setContact] = useState("");
   const [shareSummary, setShareSummary] = useState(false);
   const [consent, setConsent] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   async function load() {
     const params = new URLSearchParams();
@@ -47,15 +53,18 @@ export default function SupportPage() {
 
   useEffect(() => {
     load()
-      .catch((err) => setError(err instanceof ApiClientError ? err.body.message : "Unable to load listings."))
+      .catch((err) => setError(errorText(err, t)))
       .finally(() => setLoading(false));
-  }, [serviceType]);
+  }, [serviceType]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function search(event: React.FormEvent) {
     event.preventDefault();
     setLoading(true);
+    setError(null);
     try {
       await load();
+    } catch (err) {
+      setError(errorText(err, t));
     } finally {
       setLoading(false);
     }
@@ -63,50 +72,52 @@ export default function SupportPage() {
 
   async function submitRequest() {
     if (!selected) return;
-    const response = await api<{ data: { note: string } }>("/api/v1/consultation-requests", {
-      method: "POST",
-      body: JSON.stringify({
-        provider_id: selected.id,
-        contact_preference: contact,
-        message,
-        share_incident_summary: shareSummary,
-        consent_acknowledged: consent,
-      }),
-    });
-    setResult(response.data.note);
+    setSubmitting(true);
+    setRequestError(null);
+    try {
+      const response = await api<{ data: { demonstration: boolean } }>("/api/v1/consultation-requests", {
+        method: "POST",
+        body: JSON.stringify({
+          provider_id: selected.id,
+          contact_preference: contact,
+          message,
+          share_incident_summary: shareSummary,
+          consent_acknowledged: consent,
+        }),
+      });
+      setResult(t(response.data.demonstration ? "sup.result.demo" : "sup.result.real"));
+    } catch (err) {
+      setRequestError(errorText(err, t));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  if (loading && items.length === 0) return <LoadingState label="Loading support options" />;
+  if (loading && items.length === 0) return <LoadingState label={t("sup.loading")} />;
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Find Support"
-        title="Browse options. You do not have to contact anyone."
-        description="Current listings are demonstration data. They are not verified referrals, and Galini will not send your incident details unless you explicitly consent."
-      />
+      <PageHeader eyebrow={t("nav.support")} title={t("sup.title")} description={t("sup.description")} />
       {error ? <ErrorState>{error}</ErrorState> : null}
       <form className="mb-6 flex flex-wrap gap-3" onSubmit={search}>
-        <Select value={serviceType} onChange={(event) => setServiceType(event.target.value)} aria-label="Service type">
-          <option value="">All types</option>
-          <option value="legal">Legal</option>
-          <option value="counseling">Counseling</option>
-          <option value="protection">Protection</option>
-          <option value="civil-society">Civil society</option>
+        <Select value={serviceType} onChange={(event) => setServiceType(event.target.value)} aria-label={t("sup.type")}>
+          <option value="">{t("sup.type.all")}</option>
+          {SERVICE_TYPES.map((type) => <option key={type} value={type}>{t(`sup.type.${type}` as Key)}</option>)}
         </Select>
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search names or areas"
-          aria-label="Search providers"
+          placeholder={t("sup.search")}
+          aria-label={t("sup.searchLabel")}
           className="max-w-xs"
         />
         <Button type="submit" variant="secondary">
-          Filter
+          {t("sup.filter")}
         </Button>
       </form>
+      {lang === "am" && items.length ? <p className="mb-4 text-sm text-muted">{t("ui.englishContent")}</p> : null}
       {items.length === 0 ? (
-        <EmptyState title="No listings match">Try another filter. Demo data is limited on purpose.</EmptyState>
+        <EmptyState title={t("sup.emptyTitle")}>{t("sup.emptyBody")}</EmptyState>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((item) => (
@@ -114,58 +125,45 @@ export default function SupportPage() {
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-display text-2xl">{item.name}</h2>
                 <StatusBadge tone={item.verified ? "success" : "warning"}>
-                  {item.demonstration ? "Demo" : item.verified ? "Verified" : "Unverified"}
+                  {t(item.demonstration ? "common.demo" : item.verified ? "common.verified" : "common.unverified")}
                 </StatusBadge>
               </div>
               <p className="mt-2 text-sm leading-6 text-muted">{item.description}</p>
               <dl className="mt-4 space-y-1 text-sm">
-                <div>Area: {item.service_area}</div>
-                <div>Languages: {item.languages}</div>
-                <div>Contact: {item.contact_method}</div>
-                <div>Availability: {item.availability}</div>
-                <div>Accessibility: {item.accessibility}</div>
+                <div>{t("sup.area")}: {item.service_area}</div>
+                <div>{t("sup.languages")}: {item.languages}</div>
+                <div>{t("sup.contact")}: {item.contact_method}</div>
+                <div>{t("sup.availability")}: {item.availability}</div>
+                <div>{t("sup.accessibility")}: {item.accessibility}</div>
               </dl>
-              <p className="mt-3 text-xs text-muted">{item.trust_note}</p>
-              <Button className="mt-4" variant="secondary" onClick={() => { setSelected(item); setResult(null); setConsent(false); }}>
-                Request contact
+              <p className="mt-3 text-xs text-muted">{t(item.demonstration ? "sup.trust.demo" : "sup.trust.recorded")}</p>
+              <Button className="mt-4" variant="secondary" onClick={() => {
+                setSelected(item); setResult(null); setRequestError(null); setConsent(false);
+              }}>
+                {t("sup.request")}
               </Button>
             </Card>
           ))}
         </div>
       )}
-      <Modal
-        open={Boolean(selected)}
-        title="Before anything is shared"
-        onClose={() => setSelected(null)}
-      >
-        <p className="mb-4 text-sm leading-6 text-muted">
-          The message below is what would be stored with this request. Galini will not attach evidence
-          files or assistant conversations. Demo listings are not messaged in real life.
-        </p>
+      <Modal open={Boolean(selected)} title={t("sup.modalTitle")} onClose={() => setSelected(null)}>
+        <p className="mb-4 text-sm leading-6 text-muted">{t("sup.modalBody")}</p>
         <div className="space-y-4">
           <div>
-            <FieldLabel htmlFor="contact-pref">How you prefer to be reached</FieldLabel>
-            <Input id="contact-pref" value={contact} onChange={(event) => setContact(event.target.value)} />
+            <FieldLabel htmlFor="contact-pref">{t("sup.contactPref")}</FieldLabel>
+            <Input id="contact-pref" value={contact} placeholder={t("sup.contactPlaceholder")} maxLength={80}
+              onChange={(event) => setContact(event.target.value)} />
           </div>
           <div>
-            <FieldLabel htmlFor="message">Message</FieldLabel>
-            <Textarea id="message" value={message} onChange={(event) => setMessage(event.target.value)} />
+            <FieldLabel htmlFor="message">{t("sup.message")}</FieldLabel>
+            <Textarea id="message" value={message} maxLength={2000} onChange={(event) => setMessage(event.target.value)} />
           </div>
-          <Checkbox
-            id="share"
-            label="I understand this message would be the only incident information shared."
-            checked={shareSummary}
-            onChange={(event) => setShareSummary(event.target.checked)}
-          />
-          <Checkbox
-            id="consent"
-            label="I consent to record this request in Galini."
-            checked={consent}
-            onChange={(event) => setConsent(event.target.checked)}
-          />
+          <Checkbox id="share" label={t("sup.share")} checked={shareSummary} onChange={(event) => setShareSummary(event.target.checked)} />
+          <Checkbox id="consent" label={t("sup.consent")} checked={consent} onChange={(event) => setConsent(event.target.checked)} />
           {result ? <p className="text-sm text-success">{result}</p> : null}
-          <Button onClick={() => void submitRequest()} disabled={!consent || !message}>
-            Submit request
+          {requestError ? <p role="alert" className="text-sm text-danger">{requestError}</p> : null}
+          <Button onClick={() => void submitRequest()} disabled={!consent || !message || contact.trim().length < 3 || submitting}>
+            {t("sup.submit")}
           </Button>
         </div>
       </Modal>

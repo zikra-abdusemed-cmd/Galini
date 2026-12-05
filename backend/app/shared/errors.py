@@ -1,6 +1,7 @@
 """Consistent error envelope. Error bodies never echo user input, stack traces, or message content."""
 from __future__ import annotations
 
+import re
 import uuid
 
 from fastapi import FastAPI, Request
@@ -36,7 +37,10 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 413: "FILE_TOO_LARGE"}.get(exc.status_code, "HTTP_ERROR")
+        # Routes raise HTTPException(detail="SOME_CODE"); keep that stable code so clients can translate it.
+        detail = exc.detail if isinstance(exc.detail, str) else ""
+        code = detail if re.fullmatch(r"[A-Z][A-Z0-9_]{2,63}", detail) else (
+            {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 413: "FILE_TOO_LARGE"}.get(exc.status_code, "HTTP_ERROR"))
         return JSONResponse(_body(code, "The request could not be completed.", request), status_code=exc.status_code)
 
     @app.exception_handler(Exception)

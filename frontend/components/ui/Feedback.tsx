@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 
 export function Alert({
@@ -47,7 +50,9 @@ export function StatusBadge({
   );
 }
 
-export function LoadingState({ label = "Loading" }: { label?: string }) {
+export function LoadingState({ label }: { label?: string }) {
+  const { t } = useI18n();
+  label = label ?? t("ui.loading");
   return (
     <div className="rounded-card border border-dashed border-border bg-surface p-8 text-center text-sm text-muted">
       {label}…
@@ -65,8 +70,9 @@ export function EmptyState({ title, children }: { title: string; children: React
 }
 
 export function ErrorState({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   return (
-    <Alert tone="danger" title="Something went wrong">
+    <Alert tone="danger" title={t("ui.errorTitle")}>
       {children}
     </Alert>
   );
@@ -91,8 +97,9 @@ export function PageHeader({
 }
 
 export function PrivacyNotice({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   return (
-    <Alert tone="info" title="Privacy note">
+    <Alert tone="info" title={t("ui.privacyNote")}>
       {children}
     </Alert>
   );
