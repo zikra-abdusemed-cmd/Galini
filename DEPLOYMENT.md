@@ -1,6 +1,6 @@
 # Free hackathon deployment
 
-This deployment keeps the existing FastAPI account system. Supabase supplies PostgreSQL and a private object bucket; Render hosts the API; Vercel hosts the Next.js frontend. The browser talks to the API through the Next.js rewrite, so session cookies stay on the frontend origin.
+This deployment keeps the existing FastAPI account system. Render hosts the API and PostgreSQL database; Supabase Storage holds encrypted evidence files; Vercel hosts the Next.js frontend. The browser talks to the API through the Next.js rewrite, so session cookies stay on the frontend origin.
 
 ## EthioDeploy alternative
 
@@ -14,15 +14,14 @@ For the API, create an EthioDeploy project from this repository and set **Root D
 
 EthioDeploy Free sleeps after 30 minutes without traffic, so an idle service may take time to wake. Its managed Postgres has 512 MB and daily backups; see [EthioDeploy's free backend plan](https://ethiodeploy.com/free-backend-hosting) and [Python deploy guide](https://ethiodeploy.com/deploy/python) for current details.
 
-## 1. Create the Supabase project
+## 1. Create Supabase Storage
 
-1. Create a Supabase project and save its database password.
+1. Create a Supabase project. The app uses it only for object storage; PostgreSQL is hosted on Render.
 2. Create a **private** Storage bucket named `evidence-private`.
 3. Keep the bucket private. The backend encrypts evidence before upload and uses the service role key server-side; the browser never receives that key.
-4. Copy the project URL, service role key, and the PostgreSQL **session pooler** connection string from Project Settings. Use the session pooler if the direct database hostname is unreachable from your host.
-5. Change the connection URL scheme to `postgresql+psycopg://` for this SQLAlchemy app.
+4. Copy the project URL and service role key from Project Settings. Do not configure its database URL in Render.
 
-Supabase Free currently includes 500 MB database space and 1 GB object storage, but projects with low activity may pause after a week. Check the current limits in Supabase before launch.
+Check Supabase's current object storage limits and inactivity policy before launch.
 
 ## 2. Deploy the API on Render
 
@@ -38,9 +37,8 @@ The active application uses the shared Galini session/auth system and expects th
 
 Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotating either key without a migration makes existing encrypted data unreadable.
 
-1. Push this repository to a Git provider and create a Render Blueprint from it. Render reads `render.yaml` and sets up the API service.
+1. Push this repository to a Git provider and create a Render Blueprint from it. Render reads `render.yaml` and sets up the API service and `galini-db` PostgreSQL database in Frankfurt.
 2. In the `galini-api` service environment, set the prompted values:
-   - `DATABASE_URL`: the Supabase session-pooler URL, with the password URL-encoded.
    - `SUPABASE_URL`: the project URL.
    - `SUPABASE_SERVICE_ROLE_KEY`: the server-side service role key. Never put this in Vercel or browser code.
    - `EVIDENCE_ENCRYPTION_KEY`: generate once with the command below. Keep a secure backup and do not rotate it while encrypted evidence exists.
@@ -52,7 +50,7 @@ Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotatin
 
 4. Wait for the service health check at `/api/v1/health` to pass. Copy the service's `https://...onrender.com` URL.
 
-The backend creates the tables on startup. The first deployment starts with a new cloud database; local SQLite accounts and local uploads are not copied automatically.
+The Blueprint connects the API to Render Postgres using its internal connection string. The backend creates tables on startup. The first deployment starts with a new cloud database; local SQLite accounts and local uploads are not copied automatically. Render Postgres plan availability, storage, expiry, and backup features vary by plan, so confirm the current terms in the Render dashboard before creating the database.
 
 ## 3. Deploy the frontend on Vercel
 
@@ -104,14 +102,14 @@ When prompted, link the project to the existing Vercel team/project or create a 
 3. Confirm `/api/v1/health` is reachable through the Vercel origin.
 4. Test the assistant, evidence upload/hash/verification, support directory, safety plan, chat, privacy PIN lock/unlock, and quick exit.
 5. Upload a **fictional test file**, download it, verify it, and remove it. Do not upload real survivor information or intimate content to this hackathon demo.
-6. Confirm the database and private bucket remain within their free quotas. Keep the Supabase project active during the judging period.
+6. Confirm the Render database and private bucket remain within their plan quotas. Keep the Supabase project active during the judging period.
 
 The frontend is not considered deployed until the Vercel deployment URL is reachable and the API's `GALINI_ALLOWED_ORIGINS` contains that URL.
 
 ## Free-tier limits to plan around
 
-- Render Free can sleep after 15 minutes without traffic and may take about a minute to wake. Its local filesystem is temporary, so the app is configured to keep database rows in Supabase and encrypted evidence in Supabase Storage.
-- Supabase Free may pause a project after a week of low activity. It has no automatic backups on the free tier. A paused project can be restored, but the site may not be immediately ready if it has been idle.
+- Render Free can sleep after 15 minutes without traffic and may take about a minute to wake. Its local filesystem is temporary, so database rows are stored in Render Postgres and encrypted evidence files in Supabase Storage.
+- Supabase may pause a project after a week of low activity. Keep the project active while evidence storage is in use, and check the current backup and recovery options for the selected Render Postgres plan.
 - Vercel Hobby is intended for personal, non-commercial use.
 
-These free services are suitable for a small judging demo, but they cannot guarantee always-on service or recovery from every provider failure. For an examiner experience with no cold starts, use a paid always-on API host. For recoverability, export the Supabase database and bucket before and after the judging period.
+These services are suitable for a small judging demo, but they cannot guarantee always-on service or recovery from every provider failure. For an examiner experience with no cold starts, use a paid always-on API host. For recoverability, export the Render database and Supabase bucket before and after the judging period.
