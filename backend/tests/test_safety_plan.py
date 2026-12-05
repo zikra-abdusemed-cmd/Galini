@@ -4,7 +4,8 @@ from app.modules.safety_plan.content import GROUPS, ITEMS
 from tests.conftest import CSRF
 
 S = "/api/v1/safety-plan"
-KNOWN_ROUTES = {"/support/chat", "/privacy"}  # a link may only point at a page that exists
+# A link may only point at a page that exists in frontend/app (see AppShell navigation).
+KNOWN_ROUTES = {"/home", "/assistant", "/evidence", "/support", "/support/chat", "/safety-plan", "/privacy"}
 
 
 def patch(c, item, status):
@@ -78,3 +79,10 @@ def test_stores_nothing_but_item_and_status(app, survivor):
 def test_auth_and_csrf(make_client, survivor):
     assert make_client().get(S).status_code == 401
     assert survivor.patch(f"{S}/items/{ITEMS[0]['id']}", json={"status": "complete"}).status_code == 403
+
+
+def test_plan_links_point_to_existing_galini_areas():
+    """Cross-feature links (master prompt §6): records → Evidence Vault, support → directory, reporting → Guidance."""
+    links = {item["id"]: item["link"] for item in ITEMS if item["link"]}
+    assert set(links.values()) <= KNOWN_ROUTES
+    assert links["rec_keep"] == "/evidence" and links["sup_pro"] == "/support" and links["sup_report"] == "/assistant"

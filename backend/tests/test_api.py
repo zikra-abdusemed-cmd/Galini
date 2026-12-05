@@ -164,3 +164,26 @@ def test_privacy_lock(client: TestClient):
         headers=auth_headers(user["csrf_token"]),
     )
     assert unlocked.json()["data"]["locked"] is False
+
+
+def test_support_directory_is_seeded_without_demo_sign_in(tmp_path):
+    """Production runs with GALINI_DEMO_AUTH=0; Find Support must still list labelled sample providers."""
+    import os
+
+    from app.core.config import Settings
+    from app.main import create_app
+
+    settings = Settings(env="production-like", database_url=f"sqlite:///{tmp_path / 'p.db'}", chat_key=os.urandom(32),
+                        demo_auth=False, allowed_origins=("http://localhost:3000",), idle_timeout_minutes=30,
+                        absolute_session_hours=12)
+    app = create_app(settings)
+    for _ in range(2):  # a restart must not duplicate listings
+        with TestClient(app, headers={"origin": "http://localhost:3000"}) as c:
+            user = register(c, "seed@example.com") if _ == 0 else None
+            if user is None:
+                c.post("/api/v1/auth/login", json={"email": "seed@example.com", "password": "correct-horse-battery"},
+                       headers={"x-galini-csrf": "1"})
+            items = c.get("/api/v1/providers", headers={"x-galini-csrf": "1"}).json()["data"]["items"]
+            assert len(items) == 4
+            assert {item["service_type"] for item in items} == {"legal", "counseling", "protection", "civil-society"}
+            assert all(item["demonstration"] and not item["verified"] for item in items)

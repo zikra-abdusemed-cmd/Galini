@@ -474,6 +474,8 @@ export const en = {
   "err.UNSUPPORTED_FILE_TYPE": "This file type is not supported.",
   "ev.refresh": "Refresh list",
   "ev.badge.telegram": "Telegram",
+  "sup.chatBody": "Prefer to talk? Send a private message to a verified lawyer, counselor or therapist. You choose what to share, and you can end the conversation at any time.",
+  "sup.chatOpen": "Open support chat",
 } as const;
 
 export type Dict = Record<keyof typeof en, string>;

@@ -476,4 +476,6 @@ export const am: Dict = {
   "err.UNSUPPORTED_FILE_TYPE": "ይህ የፋይል ዓይነት አይደገፍም።",
   "ev.refresh": "ዝርዝሩን አድስ",
   "ev.badge.telegram": "ቴሌግራም",
+  "sup.chatBody": "መነጋገር ይመርጣሉ? ለተረጋገጠ ጠበቃ፣ አማካሪ ወይም ቴራፒስት የግል መልዕክት ይላኩ። ምን እንደሚያጋሩ እርስዎ ይወስናሉ፤ ውይይቱንም በማንኛውም ጊዜ ማቆም ይችላሉ።",
+  "sup.chatOpen": "የድጋፍ ውይይቱን ክፈት",
 };
