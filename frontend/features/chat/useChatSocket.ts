@@ -2,7 +2,14 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { ServerEvent } from "@/types/chat";
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8000/api/v1/chat/ws";
+function websocketUrl(): string {
+  if (process.env.NEXT_PUBLIC_WS_URL) return process.env.NEXT_PUBLIC_WS_URL;
+  if (typeof window !== "undefined") {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${window.location.host}/api/v1/chat/ws`;
+  }
+  return "ws://127.0.0.1:8000/api/v1/chat/ws";
+}
 
 interface Handlers {
   onEvent: (e: ServerEvent) => void;
@@ -28,7 +35,8 @@ export function useChatSocket(enabled: boolean, handlers: Handlers) {
     let ping: ReturnType<typeof setInterval> | undefined;
 
     const connect = () => {
-      const ws = new WebSocket(WS_URL);
+      const url = websocketUrl();
+      const ws = new WebSocket(url);
       wsRef.current = ws;
       ws.onopen = () => {
         attempt = 0;

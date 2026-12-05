@@ -22,7 +22,9 @@ services:
       - key: EVIDENCE_ENCRYPTION_KEY
         sync: false
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: galini-db
+          property: connectionString
       - key: EVIDENCE_STORAGE_BACKEND
         value: supabase
       - key: SUPABASE_URL
@@ -39,3 +41,10 @@ services:
         value: "30"
       - key: GALINI_SESSION_HOURS
         value: "12"
+
+databases:
+  - name: galini-db
+    plan: free
+    region: frankfurt
+    databaseName: galini
+    user: galini
