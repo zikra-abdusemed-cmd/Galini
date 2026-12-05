@@ -146,8 +146,8 @@ The integrated vault includes:
 
 ### Deployment
 
-- Existing API deployment URL is live:
-  - `https://galini.ethiodeploy.app`
+- The API is deployed on Render:
+  - `https://galini-api.onrender.com`
 - The deployed API exposes the unified OpenAPI routes for authentication, assistant, evidence, support, privacy, safety plan, and chat.
 - The repository `deployement` branch now points to the unified integration commit.
 - `render.yaml` was updated to use the current canonical environment variable names and `app.main:app`.
@@ -186,10 +186,10 @@ The integrated vault includes:
 - Chat WebSocket fallback now derives its URL from the deployed frontend origin instead of defaulting to `localhost:8000` in the browser.
 - The active `frontend/next.config.mjs` now contains the API rewrite, `API_PROXY_TARGET` support, and security headers. The duplicate `next.config.ts` was removed so the deployed build cannot silently ignore the rewrite.
 - The existing public URL is an API service, not a complete frontend deployment.
-- No Vercel, Render, or EthioDeploy deployment token/account credentials are configured in the current environment, so the frontend cannot be published from this session.
+- No Vercel or Render deployment token/account credentials are configured in the current environment, so the frontend cannot be published from this session.
 - Deploy separately with:
   - Root directory: `frontend`
-  - `API_PROXY_TARGET=https://galini.ethiodeploy.app`
+  - `API_PROXY_TARGET=https://galini-api.onrender.com`
 - The final frontend URL must then be added to `GALINI_ALLOWED_ORIGINS` on the API.
 - The deployed frontend must be tested for registration, login, assistant, evidence, support, safety plan, chat, privacy lock, and quick exit.
 
