@@ -15,7 +15,7 @@ from tests.test_api import auth_headers, register
 def supabase_env(monkeypatch):
     monkeypatch.setenv("EVIDENCE_STORAGE_BACKEND", "supabase")
     monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.example")
-    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "test-service-key")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_test-service-key")
     monkeypatch.setenv("SUPABASE_EVIDENCE_BUCKET", "evidence-private")
     get_settings.cache_clear()  # settings are cached per process
     yield
@@ -43,7 +43,7 @@ def test_missing_bucket_returns_storage_unavailable_and_saves_nothing(client, su
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "STORAGE_UNAVAILABLE"
     assert "Bucket not found" in caplog.text  # the operator can see why in the logs
-    assert "fictional evidence bytes" not in caplog.text and "test-service-key" not in caplog.text
+    assert "fictional evidence bytes" not in caplog.text and "sb_secret_test-service-key" not in caplog.text
     listed = client.get("/api/v1/evidence", headers=auth_headers(user["csrf_token"])).json()["data"]["items"]
     assert listed == []
 
@@ -88,3 +88,27 @@ def test_startup_self_check_explains_the_problem(supabase_env, monkeypatch):
 
 def test_health_reports_storage_state(client):
     assert client.get("/api/v1/health").json()["data"]["storage"] in {"local", "checking"}
+
+
+def test_new_secret_keys_are_sent_only_as_apikey():
+    assert storage._storage_headers("sb_secret_abc") == {"apikey": "sb_secret_abc"}
+    legacy = storage._storage_headers("aaa.bbb.ccc")
+    assert legacy["Authorization"] == "Bearer aaa.bbb.ccc" and legacy["apikey"] == "aaa.bbb.ccc"
+
+
+def test_wrong_keys_are_explained_without_revealing_them():
+    import base64
+    import json as _json
+
+    def jwt(role):
+        body = base64.urlsafe_b64encode(_json.dumps({"role": role}).encode()).decode().rstrip("=")
+        return f"eyJhbGciOiJIUzI1NiJ9.{body}.signature"
+
+    assert storage._key_problem(jwt("service_role")) is None
+    assert storage._key_problem("sb_secret_abc") is None
+    assert "anon" in storage._key_problem(jwt("anon"))
+    assert "publishable" in storage._key_problem("sb_publishable_abc")
+    assert "cut off" in storage._key_problem("eyJhbGciOiJIUzI1NiJ9.truncated")
+    assert "quotes" in storage._key_problem('"sb_secret_abc"')
+    for key in ("sb_publishable_abc", jwt("anon"), "eyJhbGciOiJIUzI1NiJ9.truncated"):
+        assert key not in storage._key_problem(key)

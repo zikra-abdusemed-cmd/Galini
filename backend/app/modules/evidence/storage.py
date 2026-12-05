@@ -1,5 +1,6 @@
 """Module-owned database schema and durable custody events."""
 
+import json
 import logging
 import re
 from base64 import urlsafe_b64decode
@@ -132,6 +133,8 @@ def check_remote_storage() -> str | None:
         return None
     try:
         base, key, bucket = _remote_storage_config()
+        if problem := _key_problem(key):
+            return problem
         response = httpx.get(f"{base}/storage/v1/bucket/{bucket}", headers=_storage_headers(key), timeout=15)
         response.raise_for_status()
         if response.json().get("public"):
@@ -154,7 +157,31 @@ def _remote_storage_config() -> tuple[str, str, str]:
 
 
 def _storage_headers(key: str) -> dict[str, str]:
+    # New Supabase secret keys (sb_secret_...) are not JWTs: sent as "Authorization: Bearer" they are rejected with
+    # "JWS Protected Header is invalid". Send them only as "apikey"; the Supabase gateway authorises the request.
+    if key.startswith("sb_"):
+        return {"apikey": key}
     return {"Authorization": f"Bearer {key}", "apikey": key}
+
+
+def _key_problem(key: str) -> str | None:
+    """Explain an obviously wrong key without revealing it (only its kind and role are mentioned)."""
+    if key.startswith("sb_publishable_"):
+        return "SUPABASE_SERVICE_ROLE_KEY is a publishable key; use the secret key (sb_secret_...) or the legacy service_role key"
+    if key.startswith("sb_"):
+        return None if key.startswith("sb_secret_") else "SUPABASE_SERVICE_ROLE_KEY is not a Supabase secret key"
+    if key[:1] in {'"', "'"} or key[-1:] in {'"', "'"}:
+        return "SUPABASE_SERVICE_ROLE_KEY is wrapped in quotes; paste the key without quotes"
+    parts = key.split(".")
+    if len(parts) != 3:
+        return "SUPABASE_SERVICE_ROLE_KEY is not a complete key (it may have been cut off when pasting)"
+    try:
+        payload = json.loads(urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
+    except (ValueError, Base64Error):
+        return "SUPABASE_SERVICE_ROLE_KEY is damaged (it may have been cut off or changed when pasting)"
+    if payload.get("role") != "service_role":
+        return f"SUPABASE_SERVICE_ROLE_KEY has role '{payload.get('role')}', not 'service_role' (this is probably the anon key)"
+    return None
 
 
 def store_blob(data: bytes, original_filename: str) -> str:
