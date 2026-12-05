@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import uuid
 from contextlib import asynccontextmanager
 
@@ -124,7 +125,9 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
 
     @app.get("/api/v1/health")
     def health() -> dict:
-        return {"data": {"status": "ok", "product": "Galini"}}
+        # The deployed commit lets you confirm the website and the Telegram webhook use the same API.
+        version = (os.environ.get("RENDER_GIT_COMMIT") or os.environ.get("GALINI_VERSION") or "")[:7]
+        return {"data": {"status": "ok", "product": "Galini", "version": version or None}}
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict:

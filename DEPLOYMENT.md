@@ -2,17 +2,7 @@
 
 This deployment keeps the existing FastAPI account system. Render hosts the API and PostgreSQL database; Supabase Storage holds encrypted evidence files; Vercel hosts the Next.js frontend. The browser talks to the API through the Next.js rewrite, so session cookies stay on the frontend origin.
 
-## EthioDeploy alternative
-
-For the API, create an EthioDeploy project from this repository and set **Root Directory** to `backend`. The repository is a monorepo; do not build the API from the repository root. Nixpacks will then find `backend/requirements.txt` and `backend/.python-version`.
-
-- Leave the Install and Build commands blank so Nixpacks installs `requirements.txt`.
-- Set Start command to `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers`.
-- Add the EthioDeploy Postgres addon. It injects `DATABASE_URL`; the backend normalizes the addon's `postgresql://` URL to the installed psycopg driver.
-- Set the same production secrets and Supabase Storage variables listed in the Render section below. Set `EVIDENCE_STORAGE_BACKEND=supabase` and create the private bucket first; EthioDeploy app files are temporary between deploys.
-- Deploy the Next.js frontend separately on Vercel with Root Directory `frontend`. Production defaults to `https://galini.ethiodeploy.app`; set `API_PROXY_TARGET` in Vercel only if you need to override that URL. Local development defaults to `http://127.0.0.1:8000`.
-
-EthioDeploy Free sleeps after 30 minutes without traffic, so an idle service may take time to wake. Its managed Postgres has 512 MB and daily backups; see [EthioDeploy's free backend plan](https://ethiodeploy.com/free-backend-hosting) and [Python deploy guide](https://ethiodeploy.com/deploy/python) for current details.
+> **Use exactly one API.** The website (Vercel `API_PROXY_TARGET`) and the Telegram webhook must point at the same API, `https://galini-api.onrender.com`, because each API deployment has its own database. Check with `curl -X POST <api>/api/v1/telegram/unlink`: the current API answers `401`. `/api/v1/health` also reports the deployed commit as `version`.
 
 ## 1. Create Supabase Storage
 
@@ -98,7 +88,7 @@ The frontend is a Next.js application in the `frontend` directory. The active co
 5. Add this environment variable for Production, Preview, and Development:
 
    ```text
-   API_PROXY_TARGET=https://galini.ethiodeploy.app
+   API_PROXY_TARGET=https://galini-api.onrender.com
    ```
 
 6. Click **Deploy**. Vercel will install the frontend dependencies and build the Next.js application.
@@ -121,7 +111,7 @@ When prompted, link the project to the existing Vercel team/project or create a 
 1. Copy the final Vercel origin, for example `https://galini-example.vercel.app`.
 2. Add that exact origin, without a trailing slash, to the API's `GALINI_ALLOWED_ORIGINS` environment variable.
 3. Restart/redeploy the API so the CORS configuration is loaded.
-4. Keep `API_PROXY_TARGET` pointed at the live API, not at the Vercel domain. The browser should call `/api/...` on the Vercel origin and Next.js should proxy those requests to EthioDeploy.
+4. Keep `API_PROXY_TARGET` pointed at the live API, not at the Vercel domain. The browser should call `/api/...` on the Vercel origin and Next.js should proxy those requests to the Render API. The rewrite is fixed at build time, so **redeploy the frontend after changing `API_PROXY_TARGET`**.
 
 ## 4. Confirm the deployment
 
