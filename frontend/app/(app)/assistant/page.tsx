@@ -146,7 +146,7 @@ export default function AssistantPage() {
               <span className="sr-only">{t("guide.you")}: </span>{turn.question}
             </p>
           </div>
-          <Answer guidance={turn.answer} fallbackDisclaimer={fallbackDisclaimer}
+          <Answer guidance={turn.answer} fallbackDisclaimer={fallbackDisclaimer} seen={shownBefore(turns.slice(0, index))}
             headingRef={index === turns.length - 1 ? latestRef : undefined} />
         </div>
       ))}
@@ -190,10 +190,25 @@ export default function AssistantPage() {
   );
 }
 
-function Answer({ guidance, fallbackDisclaimer, headingRef }: {
+type Seen = { texts: Set<string>; any: boolean };
+
+/** Everything earlier answers already showed, so a follow-up only expands what is new. */
+function shownBefore(earlier: Turn[]): Seen {
+  const texts = new Set<string>();
+  for (const turn of earlier) {
+    turn.answer.sections?.forEach((section) => texts.add(section.body));
+    turn.answer.highlights?.forEach((item) => texts.add(item.text));
+    if (turn.answer.intro) texts.add(turn.answer.intro);
+    texts.add(turn.answer.disclaimer);
+  }
+  return { texts, any: earlier.length > 0 };
+}
+
+function Answer({ guidance, fallbackDisclaimer, headingRef, seen }: {
   guidance: Guidance;
   fallbackDisclaimer: string;
   headingRef?: React.Ref<HTMLHeadingElement>;
+  seen: Seen;
 }) {
   const { t } = useI18n();
   // Older API versions return only "content"; show it as text rather than nothing.
@@ -206,6 +221,9 @@ function Answer({ guidance, fallbackDisclaimer, headingRef }: {
     );
   }
   const position = (id: string) => guidance.sections.findIndex((s) => s.id === id) + 1;
+  const highlights = (guidance.highlights ?? []).filter((item) => !seen.texts.has(item.text));
+  const newSections = guidance.sections.filter((section) => !section.same_as && !seen.texts.has(section.body));
+  const nothingNew = seen.any && highlights.length === 0 && newSections.length === 0 && !guidance.notices?.length;
 
   return (
     <article className="text-sm leading-7">
@@ -219,15 +237,16 @@ function Answer({ guidance, fallbackDisclaimer, headingRef }: {
       ))}
 
       {guidance.scenario_title && (
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-pink-700">{t("guide.situation", { title: guidance.scenario_title })}</p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-pink-700">{t(guidance.follow_up ? "guide.continuing" : "guide.situation", { title: guidance.scenario_title })}</p>
       )}
-      {guidance.intro && <p className="text-ink">{guidance.intro}</p>}
+      {guidance.intro && !seen.texts.has(guidance.intro) && <p className="text-ink">{guidance.intro}</p>}
+      {nothingNew && <p className="text-ink">{t("guide.nothingNew")}</p>}
 
-      {guidance.highlights && guidance.highlights.length > 0 && (
+      {highlights.length > 0 && (
         <section className="mt-5">
           <h3 className="font-display text-lg font-semibold">{guidance.highlights_title}</h3>
           <ul className="mt-2 grid gap-3">
-            {guidance.highlights.map((item) => (
+            {highlights.map((item) => (
               <li key={item.text} className="border-l-2 border-pink-400 pl-4">
                 <p>{item.text}</p>
                 <p className="text-xs text-muted">{item.source_title}</p>
@@ -237,14 +256,16 @@ function Answer({ guidance, fallbackDisclaimer, headingRef }: {
         </section>
       )}
 
-      <ol className="mt-6 divide-y divide-line border-y border-line">
+      {!nothingNew && <ol className="mt-6 divide-y divide-line border-y border-line">
         {guidance.sections.map((section, index) => (
           <li key={section.id}>
-            {section.same_as ? (
+            {section.same_as || seen.texts.has(section.body) ? (
               <div className="flex flex-wrap items-baseline gap-x-3 py-3">
                 <span className="w-6 text-muted tabular-nums">{index + 1}.</span>
                 <span className="font-medium">{section.title}</span>
-                <span className="text-muted">{t("guide.seeAbove", { n: String(position(section.same_as)) })}</span>
+                <span className="text-muted">
+                  {section.same_as ? t("guide.seeAbove", { n: String(position(section.same_as)) }) : t("guide.shownEarlier")}
+                </span>
               </div>
             ) : (
               <details open={section.relevant !== false} className="group">
@@ -259,7 +280,7 @@ function Answer({ guidance, fallbackDisclaimer, headingRef }: {
             )}
           </li>
         ))}
-      </ol>
+      </ol>}
 
       {guidance.next_steps && guidance.next_steps.length > 0 && (
         <nav aria-label={t("guide.nextTitle")} className="mt-6">
@@ -280,7 +301,9 @@ function Answer({ guidance, fallbackDisclaimer, headingRef }: {
       {guidance.sources.length > 0 && (
         <p className="mt-6 text-xs text-muted">{t("guide.sources")}: {guidance.sources.map((s) => s.title).join(" · ")}</p>
       )}
-      <p className="mt-2 text-xs leading-5 text-muted">{guidance.disclaimer || fallbackDisclaimer}</p>
+      {!seen.texts.has(guidance.disclaimer) && (
+        <p className="mt-2 text-xs leading-5 text-muted">{guidance.disclaimer || fallbackDisclaimer}</p>
+      )}
     </article>
   );
 }

@@ -496,6 +496,11 @@ export const en = {
   "guide.clearSituation": "Clear",
   "guide.shortcut": "Ctrl + Enter to send",
   "guide.chosenOnly": "You can send now, or add a little detail first.",
+  "guide.continuing": "Continuing: {title}",
+  "guide.shownEarlier": "Shown in an earlier answer above.",
+  "guide.nothingNew": "Galini's reviewed guidance has nothing further to add for this. You could describe another part of the situation, or open one of the areas below.",
+  "home.mini.tagline": "Welcome to your online safety companion",
+  "home.mini.lines": "You deserve to feel safe online. | You're not alone in this. | Take your time. Every step is yours to choose. | Have a look around! | You don't have to figure everything out at once.",
 } as const;
 
 export type Dict = Record<keyof typeof en, string>;
