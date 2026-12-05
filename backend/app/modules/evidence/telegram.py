@@ -42,7 +42,7 @@ from .export import verified_original
 from .hashing import sha256_bytes
 from .metadata import open_metadata, seal_metadata
 from .router import CATEGORIES, MIME_BY_EXTENSION
-from .storage import append_event, delete_blob, lock_vault, store_blob
+from .storage import EvidenceStorageUnavailable, append_event, delete_blob, lock_vault, store_blob
 from .validation import FileValidationConfig, InvalidEvidenceFile, infer_content_type, validate_evidence_file
 
 log = logging.getLogger("galini.telegram")
@@ -779,10 +779,17 @@ async def _receive_media(request: Request, db: Session, chat: Chat, user_id: str
         append_audit(db, event_type="evidence.created", user_id=user_id, resource_type="evidence",
                      resource_id=record.id, details={"has_file": True, "category": category, "source": "telegram"})
         db.commit()
-    except Exception:
+    except Exception as exc:
         db.rollback()
         if stored_filename:
-            delete_blob(stored_filename)
+            try:
+                delete_blob(stored_filename)
+            except OSError:
+                pass
+        if isinstance(exc, EvidenceStorageUnavailable):
+            await chat.say("Galini could not store this file right now, so it was NOT saved. Please try again later, "
+                           f"or keep your own copy for now.\n\n{removal}")
+            return
         raise
     await chat.say(f"Saved to your Evidence Vault: {title}\nCategory: {category}\nSHA-256: {record.sha256}\n\n"
                    "You can see it now under Evidence Vault on the Galini website (it is marked \"Telegram\").\n\n"

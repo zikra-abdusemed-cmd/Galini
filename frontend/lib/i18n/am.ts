@@ -473,6 +473,7 @@ export const am: Dict = {
   "err.TELEGRAM_NOT_CONFIGURED": "ቴሌግራም በዚህ የጋሊኒ አገልጋይ ላይ አልተዘጋጀም።",
   "err.TELEGRAM_NOT_LINKED": "መጀመሪያ የቴሌግራም ውይይትዎን ያገናኙ።",
   "err.TELEGRAM_SEND_FAILED": "ቴሌግራም ፋይሉን አልተቀበለም። እባክዎ እንደገና ይሞክሩ።",
+  "err.STORAGE_UNAVAILABLE": "ጋሊኒ ፋይሉን አሁን ማስቀመጥ አልቻለም፤ ስለዚህ ምንም ነገር አልተቀመጠም። እባክዎ ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።",
   "err.UNSUPPORTED_FILE_TYPE": "ይህ የፋይል ዓይነት አይደገፍም።",
   "ev.refresh": "ዝርዝሩን አድስ",
   "ev.badge.telegram": "ቴሌግራም",

@@ -471,6 +471,7 @@ export const en = {
   "err.TELEGRAM_NOT_CONFIGURED": "Telegram is not set up on this Galini server.",
   "err.TELEGRAM_NOT_LINKED": "Link your Telegram chat first.",
   "err.TELEGRAM_SEND_FAILED": "Telegram did not accept the file. Please try again.",
+  "err.STORAGE_UNAVAILABLE": "Galini could not store the file right now, so nothing was saved. Please try again in a few minutes.",
   "err.UNSUPPORTED_FILE_TYPE": "This file type is not supported.",
   "ev.refresh": "Refresh list",
   "ev.badge.telegram": "Telegram",

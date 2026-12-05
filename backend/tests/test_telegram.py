@@ -223,3 +223,16 @@ def test_telegram_upload_is_listed_on_website_with_alias_mime_and_source(survivo
     assert len(items) == 1
     assert items[0]["source"] == "telegram"
     assert items[0]["original_filename"] == "shot.png"
+
+
+def test_storage_failure_is_reported_to_the_user_and_nothing_is_saved(survivor, fake, monkeypatch):
+    from app.modules.evidence import storage as evidence_storage
+
+    def unavailable(data, filename):
+        raise evidence_storage.EvidenceStorageUnavailable("Evidence storage upload failed: HTTP 400: Bucket not found")
+
+    monkeypatch.setattr(telegram, "store_blob", unavailable)
+    link(survivor)
+    send(survivor, document={"file_id": "f1", "file_size": len(PNG), "file_name": "a.png", "mime_type": "image/png"})
+    assert "could not store this file right now, so it was NOT saved" in fake.texts()
+    assert survivor.get("/api/v1/evidence").json()["data"]["items"] == []

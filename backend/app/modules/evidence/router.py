@@ -40,6 +40,7 @@ from .request_limits import EvidenceRequestRoute
 from .storage import (
     PendingFileDeletion,
     append_event,
+    EvidenceStorageUnavailable,
     delete_blob,
     lock_vault,
     queue_record_deletion,
@@ -233,10 +234,15 @@ def create_evidence(
         )
         result = _serialize(record)
         db.commit()
-    except Exception:
+    except Exception as exc:
         db.rollback()
         if stored_filename is not None:
-            delete_blob(stored_filename)
+            try:
+                delete_blob(stored_filename)
+            except OSError:
+                pass  # already logged; the record was not saved either way
+        if isinstance(exc, EvidenceStorageUnavailable):
+            raise HTTPException(status_code=503, detail="STORAGE_UNAVAILABLE") from exc
         raise
     return {"data": result}
 
