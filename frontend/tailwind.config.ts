@@ -11,6 +11,8 @@ const config: Config = {
         background: c("background"),
         surface: c("surface"),
         ink: c("text"),
+        text: c("text"), // alias: components use both text-ink and text-text
+        border: c("border"), // alias of "line"
         muted: c("text-muted"),
         line: c("border"),
         pink: { 50: c("pink-50"), 100: c("pink-100"), 200: c("pink-200"), 400: c("pink-400"), 600: c("pink-600"), 700: c("pink-700") },
@@ -20,9 +22,14 @@ const config: Config = {
         danger: c("danger"),
       },
       borderRadius: { card: "1rem", bubble: "1.125rem" },
-      boxShadow: { soft: "0 1px 2px rgba(52,43,45,.06), 0 4px 16px rgba(52,43,45,.04)" },
+      boxShadow: {
+        soft: "0 1px 2px rgba(52,43,45,.06), 0 4px 16px rgba(52,43,45,.04)",
+        card: "0 1px 2px rgba(52,43,45,.05)",
+      },
       fontFamily: {
         // System stack on purpose: no third-party font requests that could leak that someone visited Galini.
+        // Headings: a locally installed book serif gives Galini a calm, editorial voice without web-font requests.
+        display: ["Iowan Old Style", "Palatino Linotype", "Palatino", "Charter", "Georgia", "Noto Sans Ethiopic", "serif"],
         sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans", "Noto Sans Ethiopic", "Abyssinica SIL", "sans-serif"],
       },
     },

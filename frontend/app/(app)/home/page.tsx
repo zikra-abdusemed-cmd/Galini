@@ -1,41 +1,80 @@
 "use client";
 
-import { Card } from "@/components/ui/Card";
-import { PageHeader, PrivacyNotice } from "@/components/ui/Feedback";
+import { PageHeader } from "@/components/ui/Feedback";
+import { PageContainer } from "@/components/ui/FeatureLayout";
+import { api } from "@/lib/api";
 import { useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
-const modules: { href: string; title: Key; body: Key }[] = [
-  { href: "/assistant", title: "home.guidance.title", body: "home.guidance.body" },
+type Scenario = { id: string; title: string; title_am?: string };
+
+const areas: { href: string; title: Key; body: Key }[] = [
   { href: "/evidence", title: "nav.evidence", body: "home.evidence.body" },
   { href: "/support", title: "nav.support", body: "home.support.body" },
   { href: "/safety-plan", title: "nav.safetyPlan", body: "home.plan.body" },
+  { href: "/privacy", title: "nav.privacy", body: "home.privacy.body" },
 ];
 
 export default function HomePage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+
+  useEffect(() => {
+    // Optional shortcuts only: if this fails, the main route into guidance still works.
+    api<{ data: { scenarios: Scenario[] } }>("/api/v1/assistant/scenarios")
+      .then((response) => setScenarios(response.data.scenarios))
+      .catch(() => setScenarios([]));
+  }, []);
+
   return (
-    <div>
+    <PageContainer>
       <PageHeader eyebrow={t("home.eyebrow")} title={t("home.title")} description={t("home.description")} />
-      <div className="mb-8">
-        <PrivacyNotice>{t("home.privacy")}</PrivacyNotice>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {modules.map((item) => (
-          <Link key={item.href} href={item.href} className="block">
-            <Card className="h-full transition-colors duration-200 hover:border-pink-200 hover:bg-pink-50">
-              <h2 className="font-display text-2xl">{t(item.title)}</h2>
-              <p className="mt-2 text-sm leading-6 text-muted">{t(item.body)}</p>
-            </Card>
+
+      <section aria-labelledby="home-guidance" className="rounded-card border border-pink-100 bg-pink-50 p-6 sm:p-8">
+        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-xl">
+            <h2 id="home-guidance" className="font-display text-2xl font-semibold text-ink">{t("home.guidance.title")}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">{t("home.guidance.body")}</p>
+          </div>
+          <Link href="/assistant"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-pink-600 px-5 text-sm font-medium text-white transition-colors hover:bg-pink-700">
+            {t("home.guidance.cta")}
           </Link>
-        ))}
-      </div>
-      <p className="mt-8 text-sm text-muted">
-        {t("home.privacyPrompt")}{" "}
-        <Link href="/privacy" className="text-pink-600">
-          {t("nav.privacy")}
-        </Link>
-      </p>
-    </div>
+        </div>
+        {scenarios.length > 0 && (
+          <div className="mt-6 border-t border-pink-200 pt-5">
+            <p className="text-xs font-medium uppercase tracking-wide text-pink-700">{t("home.common")}</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {scenarios.map((scenario) => (
+                <li key={scenario.id}>
+                  <Link href={`/assistant?scenario=${encodeURIComponent(scenario.id)}`}
+                    className="inline-flex min-h-10 items-center rounded-full border border-pink-200 bg-surface px-4 text-sm text-ink transition-colors hover:border-pink-400">
+                    {(lang === "am" && scenario.title_am) || scenario.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="home-more" className="mt-10">
+        <h2 id="home-more" className="text-xs font-medium uppercase tracking-wide text-muted">{t("home.more")}</h2>
+        <ul className="mt-3 divide-y divide-line border-y border-line">
+          {areas.map((area) => (
+            <li key={area.href}>
+              <Link href={area.href} className="group grid gap-1 py-4 transition-colors sm:grid-cols-[14rem_1fr_auto] sm:items-baseline sm:gap-6">
+                <span className="font-display text-lg font-semibold text-ink group-hover:text-pink-700">{t(area.title)}</span>
+                <span className="text-sm leading-6 text-muted">{t(area.body)}</span>
+                <span aria-hidden="true" className="hidden text-pink-600 transition-transform group-hover:translate-x-0.5 sm:block">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="mt-8 max-w-2xl text-xs leading-5 text-muted">{t("home.privacy")}</p>
+    </PageContainer>
   );
 }

@@ -1,83 +1,286 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Card } from "@/components/ui/Card";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ErrorState, LoadingState, PageHeader, StatusBadge } from "@/components/ui/Feedback";
+import { PageContainer } from "@/components/ui/FeatureLayout";
 import { Textarea } from "@/components/ui/Input";
-import { PageHeader, ErrorState, LoadingState, PrivacyNotice } from "@/components/ui/Feedback";
-import { api } from "@/lib/api";
+import { api, ApiClientError } from "@/lib/api";
 import { errorText, useI18n } from "@/lib/i18n";
 
 type Scenario = { id: string; title: string; title_am?: string };
-type Section = { id: string; title: string; body: string };
-type Guidance = { content: string; sections: Section[]; sources: { id: string; title: string }[]; disclaimer: string };
 type Knowledge = { scenarios: Scenario[]; disclaimer: string; disclaimer_am?: string };
+type Section = { id: string; title: string; body: string; relevant?: boolean; same_as?: string | null };
+type Guidance = {
+  content: string;
+  intro?: string;
+  disclaimer: string;
+  sections: Section[];
+  sources: { id: string; title: string }[];
+  scenario_title?: string | null;
+  follow_up?: boolean;
+  notices?: { kind: "urgent" | "self_harm" | "deadline"; text: string }[];
+  highlights?: { text: string; source_id: string; source_title: string }[];
+  highlights_title?: string;
+  next_steps?: { id: string; href: string; label: string }[];
+};
+type Turn = { id: number; question: string; answer: Guidance };
 
 export default function AssistantPage() {
   const { t, lang } = useI18n();
   const [knowledge, setKnowledge] = useState<Knowledge | null>(null);
   const [scenarioId, setScenarioId] = useState("");
-  const [guidance, setGuidance] = useState<{ content: string; disclaimer: string } | null>(null);
   const [text, setText] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const latestRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     api<{ data: Knowledge }>("/api/v1/assistant/scenarios")
-      .then((response) => setKnowledge(response.data))
+      .then((response) => {
+        setKnowledge(response.data);
+        // Home links here with ?scenario=<id>; read it without a Suspense boundary.
+        const wanted = new URLSearchParams(window.location.search).get("scenario");
+        if (wanted && response.data.scenarios.some((s) => s.id === wanted)) setScenarioId(wanted);
+      })
       .catch((err) => setError(errorText(err, t)))
       .finally(() => setLoading(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!text.trim()) return;
+  useEffect(() => {
+    if (!turns.length || !latestRef.current) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    latestRef.current.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    latestRef.current.focus({ preventScroll: true });
+  }, [turns.length]);
+
+  const scenarioTitle = (scenario: Scenario) => (lang === "am" && scenario.title_am) || scenario.title;
+  const selected = knowledge?.scenarios.find((s) => s.id === scenarioId);
+  const fallbackDisclaimer = (lang === "am" && knowledge?.disclaimer_am) || knowledge?.disclaimer || "";
+
+  async function newSession() {
+    const session = await api<{ data: { id: string } }>("/api/v1/assistant/sessions", {
+      method: "POST", body: JSON.stringify({ title: t("guide.result") }),
+    });
+    setSessionId(session.data.id);
+    return session.data.id;
+  }
+
+  async function ask(id: string, content: string) {
+    return api<{ data: Guidance }>(`/api/v1/assistant/sessions/${id}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ content, scenario_id: scenarioId || null, lang }),
+    });
+  }
+
+  async function submit(event?: React.FormEvent) {
+    event?.preventDefault();
+    // A chosen situation is enough on its own; the reviewed guidance for it does not need the person's story.
+    const content = text.trim() || (selected ? scenarioTitle(selected) : "");
+    if (!content || sending) return;
     setSending(true);
     setError(null);
     try {
-      const session = await api<{ data: { id: string } }>("/api/v1/assistant/sessions", {
-        method: "POST", body: JSON.stringify({ title: t("guide.result") }),
-      });
-      const response = await api<{ data: Guidance }>(`/api/v1/assistant/sessions/${session.data.id}/messages`, {
-        method: "POST",
-        body: JSON.stringify({ content: text.trim(), scenario_id: scenarioId || null, lang }),
-      });
-      setGuidance({ content: response.data.content, disclaimer: response.data.disclaimer });
+      let id = sessionId ?? (await newSession());
+      let response;
+      try {
+        response = await ask(id, content);
+      } catch (err) {
+        if (!(err instanceof ApiClientError && err.status === 404) || !sessionId) throw err;
+        id = await newSession(); // the earlier conversation no longer exists; start a fresh one once
+        response = await ask(id, content);
+      }
+      setTurns((current) => [...current, { id: Date.now(), question: content, answer: response.data }]);
+      setText("");
+      setScenarioId(""); // follow-ups are matched from the conversation itself
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorText(err, t)); // the typed text is kept so nothing has to be retyped
     } finally {
       setSending(false);
     }
   }
 
-  if (loading) return <LoadingState label={t("guide.loading")} />;
+  function reset() {
+    setTurns([]);
+    setSessionId(null);
+    setScenarioId("");
+    setText("");
+    setError(null);
+  }
 
-  const scenarioTitle = (scenario: Scenario) => (lang === "am" && scenario.title_am) || scenario.title;
-  const fallbackDisclaimer = (lang === "am" && knowledge?.disclaimer_am) || knowledge?.disclaimer || "";
+  if (loading) return <PageContainer width="narrow"><LoadingState label={t("guide.loading")} /></PageContainer>;
+
+  const started = turns.length > 0;
 
   return (
-    <div className="mx-auto max-w-4xl p-4 sm:p-6">
+    <PageContainer width="narrow">
       <PageHeader eyebrow={t("nav.guidance")} title={t("guide.title")} description={t("guide.description")} />
-      <PrivacyNotice>{t("guide.privacy")}</PrivacyNotice>
-      {error && <div className="mt-4"><ErrorState>{error}</ErrorState></div>}
-      <form onSubmit={submit} className="mt-6 grid gap-4">
-        <label className="grid gap-1 text-sm font-medium" htmlFor="scenario">{t("guide.scenario")}
-          <select id="scenario" value={scenarioId} onChange={(event) => setScenarioId(event.target.value)} className="rounded-xl border border-line bg-surface p-3 font-normal">
-            <option value="">{t("guide.describeOwn")}</option>
-            {(knowledge?.scenarios ?? []).map((scenario) => <option key={scenario.id} value={scenario.id}>{scenarioTitle(scenario)}</option>)}
-          </select>
-        </label>
-        <Textarea value={text} onChange={(event) => setText(event.target.value)} maxLength={4000} rows={5} placeholder={t("guide.placeholder")} aria-label={t("guide.inputLabel")} />
-        <Button type="submit" loading={sending}>{t("guide.submit")}</Button>
-      </form>
-      {guidance && (
-        <Card className="mt-8">
-          <h2 className="text-xl font-semibold">{t("guide.result")}</h2>
-          <div className="mt-4 whitespace-pre-wrap text-sm leading-7">{guidance.content}</div>
-          <p className="mt-5 text-xs text-muted">{guidance.disclaimer || fallbackDisclaimer}</p>
-        </Card>
+
+      {!started && knowledge && knowledge.scenarios.length > 0 && (
+        <section aria-labelledby="guide-common" className="mb-8">
+          <h2 id="guide-common" className="text-xs font-medium uppercase tracking-wide text-muted">{t("guide.common")}</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {knowledge.scenarios.map((scenario) => {
+              const active = scenario.id === scenarioId;
+              return (
+                <li key={scenario.id}>
+                  <button type="button" aria-pressed={active} onClick={() => setScenarioId(active ? "" : scenario.id)}
+                    className={`min-h-10 rounded-full border px-4 text-left text-sm transition-colors ${active ? "border-pink-600 bg-pink-600 text-white" : "border-line bg-surface text-ink hover:border-pink-400"}`}>
+                    {scenarioTitle(scenario)}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
-    </div>
+
+      {turns.map((turn, index) => (
+        <div key={turn.id} className="mb-10">
+          <div className="mb-5 flex justify-end">
+            <p className="max-w-[85%] whitespace-pre-wrap rounded-bubble rounded-br-md bg-beige-100 px-4 py-3 text-sm leading-6">
+              <span className="sr-only">{t("guide.you")}: </span>{turn.question}
+            </p>
+          </div>
+          <Answer guidance={turn.answer} fallbackDisclaimer={fallbackDisclaimer}
+            headingRef={index === turns.length - 1 ? latestRef : undefined} />
+        </div>
+      ))}
+
+      {error && <div className="mb-4"><ErrorState>{error}</ErrorState></div>}
+
+      <form onSubmit={submit} className={started ? "sticky bottom-0 -mx-4 border-t border-line bg-background px-4 pb-4 pt-3 sm:-mx-6 sm:px-6" : "grid gap-3"}>
+        <label htmlFor="guide-text" className={started ? "sr-only" : "text-sm font-medium"}>
+          {t(started ? "guide.followUp" : "guide.orDescribe")}
+        </label>
+        {selected && !started && (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            {t("guide.selected", { title: scenarioTitle(selected) })}
+            <button type="button" onClick={() => setScenarioId("")} className="min-h-9 rounded-lg px-2 text-pink-700 hover:bg-pink-50">{t("guide.clearSituation")}</button>
+            <span className="w-full text-xs">{t("guide.chosenOnly")}</span>
+          </p>
+        )}
+        <div className={started ? "flex items-end gap-2" : "grid gap-3"}>
+          <Textarea id="guide-text" value={text} maxLength={4000} rows={started ? 2 : 5}
+            className={started ? "!min-h-[3.25rem] resize-none" : undefined}
+            placeholder={t(started ? "guide.followUp" : "guide.placeholder")}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void submit(); }} />
+          <div className={started ? "shrink-0" : "flex flex-wrap items-center justify-between gap-3"}>
+            {!started && <span className="text-xs text-muted">{t("guide.privacy")}</span>}
+            <Button type="submit" loading={sending} disabled={!text.trim() && !selected}>
+              {t(started ? "guide.send" : "guide.submit")}
+            </Button>
+          </div>
+        </div>
+        {started && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span className="hidden sm:inline">{t("guide.shortcut")}</span>
+            <button type="button" onClick={reset} className="min-h-9 rounded-lg px-2 text-pink-700 hover:bg-pink-50">{t("guide.newConversation")}</button>
+          </div>
+        )}
+        <p aria-live="polite" className="sr-only">{sending ? t("guide.thinking") : ""}</p>
+      </form>
+      {sending && <p className="mt-3 text-sm text-muted" aria-hidden="true">{t("guide.thinking")}</p>}
+    </PageContainer>
+  );
+}
+
+function Answer({ guidance, fallbackDisclaimer, headingRef }: {
+  guidance: Guidance;
+  fallbackDisclaimer: string;
+  headingRef?: React.Ref<HTMLHeadingElement>;
+}) {
+  const { t } = useI18n();
+  // Older API versions return only "content"; show it as text rather than nothing.
+  if (!guidance.sections?.length) {
+    return (
+      <article>
+        <h2 ref={headingRef} tabIndex={-1} className="font-display text-xl font-semibold outline-none">{t("guide.result")}</h2>
+        <div className="mt-3 whitespace-pre-wrap text-sm leading-7">{guidance.content}</div>
+      </article>
+    );
+  }
+  const position = (id: string) => guidance.sections.findIndex((s) => s.id === id) + 1;
+
+  return (
+    <article className="text-sm leading-7">
+      <h2 ref={headingRef} tabIndex={-1} className="sr-only outline-none">{t("guide.result")}</h2>
+
+      {guidance.notices?.map((notice) => (
+        <div key={notice.kind} role={notice.kind === "deadline" ? "note" : "alert"}
+          className={`mb-4 rounded-xl border-l-4 px-4 py-3 ${notice.kind === "deadline" ? "border-warning bg-[#f8f1e7]" : "border-danger bg-[#f8ecee]"}`}>
+          {notice.text}
+        </div>
+      ))}
+
+      {guidance.scenario_title && (
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-pink-700">{t("guide.situation", { title: guidance.scenario_title })}</p>
+      )}
+      {guidance.intro && <p className="text-ink">{guidance.intro}</p>}
+
+      {guidance.highlights && guidance.highlights.length > 0 && (
+        <section className="mt-5">
+          <h3 className="font-display text-lg font-semibold">{guidance.highlights_title}</h3>
+          <ul className="mt-2 grid gap-3">
+            {guidance.highlights.map((item) => (
+              <li key={item.text} className="border-l-2 border-pink-400 pl-4">
+                <p>{item.text}</p>
+                <p className="text-xs text-muted">{item.source_title}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <ol className="mt-6 divide-y divide-line border-y border-line">
+        {guidance.sections.map((section, index) => (
+          <li key={section.id}>
+            {section.same_as ? (
+              <div className="flex flex-wrap items-baseline gap-x-3 py-3">
+                <span className="w-6 text-muted tabular-nums">{index + 1}.</span>
+                <span className="font-medium">{section.title}</span>
+                <span className="text-muted">{t("guide.seeAbove", { n: String(position(section.same_as)) })}</span>
+              </div>
+            ) : (
+              <details open={section.relevant !== false} className="group">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-2 marker:content-none">
+                  <span className="w-6 text-muted tabular-nums">{index + 1}.</span>
+                  <span className="flex-1 font-medium">{section.title}</span>
+                  {section.relevant && <StatusBadge>{t("guide.relevant")}</StatusBadge>}
+                  <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">›</span>
+                </summary>
+                <p className="whitespace-pre-line pb-4 pl-9 text-ink">{section.body}</p>
+              </details>
+            )}
+          </li>
+        ))}
+      </ol>
+
+      {guidance.next_steps && guidance.next_steps.length > 0 && (
+        <nav aria-label={t("guide.nextTitle")} className="mt-6">
+          <h3 className="text-xs font-medium uppercase tracking-wide text-muted">{t("guide.nextTitle")}</h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {guidance.next_steps.map((step) => (
+              <li key={step.id}>
+                <Link href={step.href}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 font-medium text-ink transition-colors hover:border-pink-400 hover:bg-pink-50">
+                  {step.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      {guidance.sources.length > 0 && (
+        <p className="mt-6 text-xs text-muted">{t("guide.sources")}: {guidance.sources.map((s) => s.title).join(" · ")}</p>
+      )}
+      <p className="mt-2 text-xs leading-5 text-muted">{guidance.disclaimer || fallbackDisclaimer}</p>
+    </article>
   );
 }
