@@ -3,20 +3,22 @@
 import Link from "next/link";
 import { PageContainer } from "@/components/ui/FeatureLayout";
 import { PageHeader } from "@/components/ui/Feedback";
+import { landingCopy } from "@/lib/landing/copy";
 import { useI18n } from "@/lib/i18n";
 
 const linkClass = "inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-sm font-medium hover:border-pink-400 hover:bg-pink-50";
 
 export default function PublicLandingPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <PageContainer width="narrow">
       <PageHeader title={t("app.name")} description={t("public.intro")} />
       <nav aria-label={t("nav.label")} className="mb-8 flex flex-wrap gap-3">
+        <Link className={linkClass} href="/">{landingCopy[lang].about}</Link>
         <Link className={linkClass} href="/guidance">{t("nav.guidance")}</Link>
         <Link className={linkClass} href="/safety">{t("public.safety")}</Link>
-        <Link className={linkClass} href="/#find-support">{t("nav.support")}</Link>
-        <Link className={linkClass} href="/#emergency-help">{t("public.emergency")}</Link>
+        <Link className={linkClass} href="#find-support">{t("nav.support")}</Link>
+        <Link className={linkClass} href="#emergency-help">{t("public.emergency")}</Link>
       </nav>
       <div className="grid gap-4 sm:grid-cols-2">
         <section id="find-support" aria-labelledby="find-support-title" className="rounded-card border border-line bg-surface p-5">

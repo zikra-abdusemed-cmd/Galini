@@ -252,7 +252,7 @@ function shownBefore(earlier: Turn[]): Seen {
 
 const guestNextSteps: Record<string, string> = {
   "/safety-plan": "/safety",
-  "/support": "/#find-support",
+  "/support": "/support-directory",
 };
 
 function Answer({ guest, guidance, fallbackDisclaimer, headingRef, seen }: {
