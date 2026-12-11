@@ -14,6 +14,9 @@ import hmac
 import os
 import smtplib
 import secrets
+import urllib.error
+import urllib.request
+import json
 from email.message import EmailMessage
 from typing import NamedTuple
 
@@ -199,6 +202,35 @@ class LoginBody(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class CallbackBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    access_token: str = Field(min_length=20, max_length=4096)
+
+
+@router.post("/callback")
+def auth_callback(body: CallbackBody, request: Request, response: Response, db: Session = Depends(get_db)):
+    settings = request.app.state.settings
+    if not settings.supabase_auth_enabled:
+        raise AppError(404, "NOT_FOUND", "Not found.")
+    req = urllib.request.Request(settings.supabase_auth_url.rstrip("/") + "/auth/v1/user", headers={
+        "apikey": settings.supabase_anon_key, "Authorization": "Bearer " + body.access_token,
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=12) as provider_response:
+            remote_user = json.loads(provider_response.read())
+    except Exception as exc:
+        raise AppError(401, "EMAIL_NOT_VERIFIED", "This verification link is invalid or expired. Request a new one.") from exc
+    if not remote_user.get("email_confirmed_at"):
+        raise AppError(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.")
+    metadata = remote_user.get("user_metadata") or {}
+    user = _upsert_supabase_user(db, remote_user, metadata.get("display_name"))
+    raw, session = _start_session(db, user)
+    audit.record(db, user.id, "auth.email_verified")
+    db.commit()
+    _set_session_cookies(response, raw, session.csrf_token, settings)
+    return {"data": _account_payload(user, session.csrf_token)}
+
+
 class ForgotPasswordBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: str = Field(min_length=5, max_length=320)
@@ -214,7 +246,7 @@ class ForgotPasswordBody(BaseModel):
 
 class ResetPasswordBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    token: str = Field(min_length=32, max_length=128)
+    token: str = Field(default="", max_length=128)
     password: str = Field(min_length=10, max_length=128)
 
 
@@ -269,8 +301,73 @@ def _account_payload(user: User, csrf_token: str | None = None) -> dict:
             "csrf_token": csrf_token}
 
 
+def _supabase_auth(request: Request, operation: str, payload: dict) -> dict:
+    """Call Supabase Auth without exposing credentials or provider errors to clients."""
+    settings = request.app.state.settings
+    if not settings.supabase_auth_enabled or not settings.supabase_auth_url or not settings.supabase_anon_key:
+        raise AppError(503, "AUTH_NOT_CONFIGURED", "Account sign-in is temporarily unavailable.")
+    url = settings.supabase_auth_url.rstrip("/") + "/auth/v1/" + operation
+    data = json.dumps(payload).encode()
+    req = urllib.request.Request(url, data=data, method="POST", headers={
+        "Content-Type": "application/json", "apikey": settings.supabase_anon_key,
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        try:
+            error = json.loads(exc.read())
+        except Exception:
+            error = {}
+        code = str(error.get("code") or error.get("error_code") or "")
+        if operation == "signup" and code in {"user_already_exists", "email_exists"}:
+            raise AppError(409, "EMAIL_IN_USE", "An account with that email already exists.") from exc
+        if operation == "token?grant_type=password" and code in {"email_not_confirmed"}:
+            raise AppError(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.") from exc
+        if operation == "token?grant_type=password" and exc.code in {400, 401}:
+            raise AppError(401, "INVALID_CREDENTIALS", "The email or password is not correct.") from exc
+        raise AppError(503, "AUTH_PROVIDER_ERROR", "Account sign-in is temporarily unavailable.") from exc
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        raise AppError(503, "AUTH_PROVIDER_ERROR", "Account sign-in is temporarily unavailable.") from exc
+
+
+def _upsert_supabase_user(db: Session, auth_user: dict, display_name: str | None = None) -> User:
+    email = str(auth_user.get("email", "")).strip().lower()
+    if not email or not auth_user.get("id"):
+        raise AppError(503, "AUTH_PROVIDER_ERROR", "Account sign-in is temporarily unavailable.")
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email, display_name=display_name, alias=display_name or "Galini user",
+                    role="survivor", is_demo=False, verified=bool(auth_user.get("email_confirmed_at")))
+        db.add(user)
+    elif user.is_demo:
+        raise AppError(409, "EMAIL_IN_USE", "An account with that email already exists.")
+    # Do not silently attach an old local account (and its private records) to an
+    # unrelated Supabase identity. Existing users require a verified migration.
+    elif user.password_hash:
+        raise AppError(409, "ACCOUNT_MIGRATION_REQUIRED", "This account needs to be migrated before Supabase sign-in.")
+    user.verified = bool(auth_user.get("email_confirmed_at"))
+    return user
+
+
 @router.post("/register")
-def register(body: RegisterBody, response: Response, db: Session = Depends(get_db)):
+def register(body: RegisterBody, request: Request, response: Response, db: Session = Depends(get_db)):
+    if request.app.state.settings.supabase_auth_enabled:
+        frontend = os.environ.get("GALINI_PUBLIC_URL", "http://localhost:3000").rstrip("/")
+        result = _supabase_auth(request, "signup", {
+            "email": body.email, "password": body.password,
+            "data": {"display_name": body.display_name} if body.display_name else {},
+            "options": {"email_redirect_to": frontend + "/auth/callback"},
+        })
+        remote_user = result.get("user") or {}
+        if not remote_user.get("email_confirmed_at"):
+            return {"data": {"verification_required": True}}
+        user = _upsert_supabase_user(db, remote_user, body.display_name)
+        raw, session = _start_session(db, user)
+        audit.record(db, user.id, "auth.register")
+        db.commit()
+        _set_session_cookies(response, raw, session.csrf_token, request.app.state.settings)
+        return {"data": _account_payload(user, session.csrf_token)}
     existing = db.scalar(select(User).where(User.email == body.email))
     if existing:
         raise AppError(409, "EMAIL_IN_USE", "An account with that email already exists.")
@@ -287,6 +384,17 @@ def register(body: RegisterBody, response: Response, db: Session = Depends(get_d
 
 @router.post("/login")
 def login(body: LoginBody, request: Request, response: Response, db: Session = Depends(get_db)):
+    if request.app.state.settings.supabase_auth_enabled:
+        result = _supabase_auth(request, "token?grant_type=password", {"email": body.email.strip().lower(), "password": body.password})
+        remote_user = result.get("user") or {}
+        if not remote_user.get("email_confirmed_at"):
+            raise AppError(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.")
+        user = _upsert_supabase_user(db, remote_user)
+        raw, session = _start_session(db, user)
+        audit.record(db, user.id, "auth.login")
+        db.commit()
+        _set_session_cookies(response, raw, session.csrf_token, request.app.state.settings)
+        return {"data": _account_payload(user, session.csrf_token)}
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     if user is None or not verify_password(body.password, user.password_hash):
         audit.record(db, None, "auth.login_failed", meta={"email_present": bool(user)})
@@ -300,7 +408,13 @@ def login(body: LoginBody, request: Request, response: Response, db: Session = D
 
 
 @router.post("/forgot-password")
-def forgot_password(body: ForgotPasswordBody, db: Session = Depends(get_db)):
+def forgot_password(body: ForgotPasswordBody, request: Request, db: Session = Depends(get_db)):
+    if request.app.state.settings.supabase_auth_enabled:
+        frontend = os.environ.get("GALINI_PUBLIC_URL", "http://localhost:3000").rstrip("/")
+        _supabase_auth(request, "recover", {
+            "email": body.email, "options": {"redirect_to": frontend + "/reset-password"},
+        })
+        return {"data": {"message": "If an account exists for that email, password reset instructions will be sent."}}
     # Uniform response for existing and unknown addresses prevents account enumeration.
     user = db.scalar(select(User).where(User.email == body.email))
     if user and not user.is_demo and user.password_hash:
@@ -326,8 +440,45 @@ def forgot_password(body: ForgotPasswordBody, db: Session = Depends(get_db)):
     return {"data": {"message": "If an account exists for that email, password reset instructions will be sent."}}
 
 
+@router.post("/resend-verification")
+def resend_verification(body: ForgotPasswordBody, request: Request):
+    if not request.app.state.settings.supabase_auth_enabled:
+        raise AppError(404, "NOT_FOUND", "Not found.")
+    frontend = os.environ.get("GALINI_PUBLIC_URL", "http://localhost:3000").rstrip("/")
+    _supabase_auth(request, "resend", {
+        "type": "signup", "email": body.email,
+        "options": {"email_redirect_to": frontend + "/auth/callback"},
+    })
+    return {"data": {"message": "If verification is available for that email, a message will be sent."}}
+
+
 @router.post("/reset-password")
-def reset_password(body: ResetPasswordBody, db: Session = Depends(get_db)):
+def reset_password(body: ResetPasswordBody, request: Request, response: Response, db: Session = Depends(get_db)):
+    if request.app.state.settings.supabase_auth_enabled:
+        bearer = request.headers.get("authorization", "")
+        access_token = bearer.removeprefix("Bearer ").strip()
+        if not access_token:
+            raise AppError(400, "RESET_LINK_INVALID", "Open the password recovery link again and follow its instructions.")
+        settings = request.app.state.settings
+        req = urllib.request.Request(settings.supabase_auth_url.rstrip("/") + "/auth/v1/user", data=json.dumps({"password": body.password}).encode(),
+                                     method="PUT", headers={"Content-Type": "application/json", "apikey": settings.supabase_anon_key,
+                                                            "Authorization": "Bearer " + access_token})
+        try:
+            with urllib.request.urlopen(req, timeout=12) as response:
+                remote_user = json.loads(response.read())
+        except Exception as exc:
+            raise AppError(400, "RESET_LINK_INVALID", "This password reset link is invalid or expired. Request a new one.") from exc
+        user = db.scalar(select(User).where(User.email == str(remote_user.get("email", "")).lower()))
+        if user:
+            user.password_hash = None
+            db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+            audit.record(db, user.id, "auth.password_reset")
+            db.commit()
+        response.delete_cookie(COOKIE_NAME, path="/")
+        response.delete_cookie("galini_csrf", path="/")
+        return {"data": {"password_reset": True}}
+    if not request.app.state.settings.supabase_auth_enabled and len(body.token) < 32:
+        raise AppError(400, "RESET_LINK_INVALID", "This password reset link is invalid or expired. Request a new one.")
     token_hash = hashlib.sha256(body.token.encode()).hexdigest()
     record = db.get(PasswordResetToken, token_hash)
     now = utcnow()
@@ -363,7 +514,13 @@ class ReauthBody(BaseModel):
 
 
 @router.post("/reauthenticate")
-def reauthenticate(body: ReauthBody, ctx: Principal = Depends(require_unlocked), db: Session = Depends(get_db)):
+def reauthenticate(body: ReauthBody, request: Request, ctx: Principal = Depends(require_unlocked), db: Session = Depends(get_db)):
+    if request.app.state.settings.supabase_auth_enabled:
+        _supabase_auth(request, "token?grant_type=password", {"email": ctx.user.email, "password": body.password})
+        mark_reauthenticated(ctx.session.id)
+        audit.record(db, ctx.user.id, "auth.reauthenticated")
+        db.commit()
+        return {"data": {"reauthenticated": True, "window_minutes": 5}}
     if not verify_password(body.password, ctx.user.password_hash):
         audit.record(db, ctx.user.id, "auth.reauth_failed")
         db.commit()

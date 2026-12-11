@@ -27,6 +27,9 @@ class Settings:
     upload_dir: str = "./.galini_uploads"
     max_upload_bytes: int = 15 * 1024 * 1024
     supabase_url: str = ""
+    supabase_auth_url: str = ""
+    supabase_anon_key: str = ""
+    supabase_auth_enabled: bool = False
     supabase_service_role_key: str = ""
     supabase_evidence_bucket: str = "evidence-private"
     telegram_bot_token: str = ""
@@ -91,6 +94,12 @@ def load_settings() -> Settings:
     demo_auth = os.environ.get("GALINI_DEMO_AUTH", "1" if env != "production" else "0") == "1"
     if env == "production" and demo_auth:
         raise RuntimeError("GALINI_DEMO_AUTH must be disabled in production.")
+    supabase_auth_enabled = os.environ.get("SUPABASE_AUTH_ENABLED", "0").strip() == "1"
+    supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+    supabase_auth_url = os.environ.get("SUPABASE_AUTH_URL", "").strip() or supabase_url
+    supabase_anon_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    if supabase_auth_enabled and (not supabase_auth_url or not supabase_anon_key):
+        raise RuntimeError("SUPABASE_AUTH_URL (or SUPABASE_URL) and SUPABASE_ANON_KEY are required when SUPABASE_AUTH_ENABLED=1.")
     origins = tuple(
         o.strip()
         for o in os.environ.get("GALINI_ALLOWED_ORIGINS", "http://localhost:3000").split(",")
@@ -119,7 +128,10 @@ def load_settings() -> Settings:
         evidence_storage_backend=os.environ.get("EVIDENCE_STORAGE_BACKEND", "local").strip().lower(),
         upload_dir=os.environ.get("GALINI_UPLOAD_DIR", ".galini_uploads").strip(),
         max_upload_bytes=int(os.environ.get("GALINI_MAX_UPLOAD_BYTES", str(15 * 1024 * 1024))),
-        supabase_url=os.environ.get("SUPABASE_URL", "").strip(),
+        supabase_url=supabase_url,
+        supabase_auth_url=supabase_auth_url,
+        supabase_anon_key=supabase_anon_key,
+        supabase_auth_enabled=supabase_auth_enabled,
         supabase_service_role_key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
         supabase_evidence_bucket=os.environ.get("SUPABASE_EVIDENCE_BUCKET", "evidence-private").strip(),
         telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),

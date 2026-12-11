@@ -19,7 +19,8 @@ export default function RegisterPage() {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [registered, setRegistered] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [resent, setResent] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -30,7 +31,7 @@ export default function RegisterPage() {
     setPending(true);
     setError(null);
     try {
-      const response = await api<{data: Me}>("/api/v1/auth/register", {
+      const result = await api<{ data: { verification_required?: boolean } }>("/api/v1/auth/register", {
         method: "POST",
         body: JSON.stringify({
           email,
@@ -38,8 +39,11 @@ export default function RegisterPage() {
           display_name: displayName || null,
         }),
       });
-      signedIn(response.data);
-      setRegistered(true);
+      if (result.data.verification_required) {
+        setVerificationPending(true);
+        return;
+      }
+      router.replace("/home");
     } catch (err) {
       setError(errorText(err, t));
     } finally {
@@ -52,13 +56,13 @@ export default function RegisterPage() {
       <PublicHeader />
       <Link href="/emergency" className="mb-4 text-sm text-pink-700 underline">Emergency contacts (no account needed)</Link>
       <h1 className="font-display text-4xl">{t("auth.createTitle")}</h1>
-      {registered ? <div className="mt-6 rounded-xl border border-pink-200 bg-pink-50 p-4" role="status">
-        <p className="font-semibold">Your account is ready.</p>
-        <p className="mt-2 text-sm">You can sign in with your email and password. You can also use Get Guidance, Find Support, and emergency information without an account.</p>
-        <Link className="mt-3 inline-block text-pink-700 underline" href="/home">Continue to Galini</Link>
-      </div> : null}
-      <p className="mt-2 text-sm text-muted">{t("auth.createIntro")}</p>
-      {!registered ? <form className="mt-8 space-y-4" onSubmit={onSubmit}>
+      <p className="mt-2 text-sm text-muted">{verificationPending ? "Check your email for a verification link before signing in." : t("auth.createIntro")}</p>
+      {verificationPending ? <p role="status" className="mt-5 text-sm text-muted">Your account is not active until you verify your email. You can return here to sign in after verification.</p> : null}
+      {verificationPending ? <button type="button" className="mt-3 text-sm text-pink-600 underline" onClick={async () => {
+        try { await api("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }); setResent(true); }
+        catch (err) { setError(errorText(err, t)); }
+      }}>{resent ? "Verification email requested." : "Resend verification email"}</button> : null}
+      {!verificationPending ? <form className="mt-8 space-y-4" onSubmit={onSubmit}>
         <div>
           <FieldLabel htmlFor="display">{t("auth.displayName")}</FieldLabel>
           <Input id="display" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />

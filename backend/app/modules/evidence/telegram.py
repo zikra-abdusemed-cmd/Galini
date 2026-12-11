@@ -593,8 +593,6 @@ async def _cmd_clear(db: Session, chat: Chat, user_id: str, argument: str) -> No
         row.delete_at = now
     db.commit()
     await sweep_due_messages(db, chat.token, chat_id=chat.chat_id, limit=10_000)
-    await chat.say("Recent messages were cleared from this chat. Telegram may keep messages older than 48 hours.",
-                   delete_after=30)
 
 
 # --------------------------------------------------------------------------- evidence
