@@ -1,7 +1,4 @@
-"""Minimal shared identity/session layer (STAND-IN for the team's real auth module).
-
-Chat modules depend ONLY on: `User`, `current_user`, `user_from_cookie`, `require_csrf_header`.
-If the integration owner ships real auth, replace this file and keep those names.
+"""Shared account and session authentication.
 
 Demo limitation: sign-in is a persona picker, enabled only when GALINI_DEMO_AUTH=1 (never in production).
 Sessions are server-side; the cookie holds a random token, only its SHA-256 is stored.
@@ -27,13 +24,13 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.core.config import get_settings
 from app.core.database import Base, get_db, iso, utcnow
+from app.core.roles import PRO_ROLES, account_verified, can_use_chat
 from app.core.security import hash_password, hash_token, new_id, new_token, session_expiry, verify_password
 from app.shared import audit
 from app.shared.errors import AppError
 
 COOKIE_NAME = "galini_session"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-PRO_ROLES = {"lawyer", "counselor", "therapist"}
 
 
 class User(Base):
@@ -43,6 +40,7 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(16), nullable=False, default="survivor")
     alias: Mapped[str] = mapped_column(String(80), nullable=False, default="Galini user")
     verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    verified_professional_role: Mapped[str | None] = mapped_column(String(16), nullable=True)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     languages: Mapped[str] = mapped_column(String(80), default="English, Amharic", nullable=False)
     email: Mapped[str | None] = mapped_column(String(320), unique=True, index=True, nullable=True)
@@ -82,6 +80,14 @@ class Principal(NamedTuple):
 
 def require_csrf_header(request: Request) -> None:
     """Require the session-bound CSRF token, while accepting the demo test marker."""
+    _check_csrf(request, allow_demo_marker=True)
+
+
+def require_session_csrf(request: Request) -> None:
+    _check_csrf(request, allow_demo_marker=False)
+
+
+def _check_csrf(request: Request, *, allow_demo_marker: bool) -> None:
     if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password", "/assistant/guidance")):
         return
     header = request.headers.get("x-galini-csrf") or request.headers.get("x-csrf-token")
@@ -97,11 +103,12 @@ def require_csrf_header(request: Request) -> None:
             valid_session_token = bool(session and hmac.compare_digest(token, session.csrf_token))
         finally:
             db.close()
-    if header != "1" and not (header and valid_session_token and hmac.compare_digest(header, token or "")):
+    demo_marker = allow_demo_marker and header == "1" and request.app.state.settings.demo_auth
+    if not demo_marker and not (header and valid_session_token and hmac.compare_digest(header, token or "")):
         raise AppError(403, "CSRF_REJECTED", "This request could not be verified.")
 
 
-def _resolve(db: Session, settings, token: str | None) -> Principal | None:
+def _resolve(db: Session, settings, token: str | None, *, touch: bool = True) -> Principal | None:
     if not token:
         return None
     row = db.get(AuthSession, hash_token(token))
@@ -114,15 +121,19 @@ def _resolve(db: Session, settings, token: str | None) -> Principal | None:
         or now - row.created_at > timedelta(hours=settings.absolute_session_hours)
     )
     if expired:
-        db.delete(row)
-        db.commit()
+        if touch:
+            db.delete(row)
+            db.commit()
         return None
-    row.last_seen = now
-    row.last_seen_at = now
-    row.expires_at = session_expiry()
-    db.commit()
     user = db.get(User, row.user_id)
-    return Principal(user, row) if user else None
+    if user is None or (user.is_demo and not settings.demo_auth):
+        return None
+    if touch:
+        row.last_seen = now
+        row.last_seen_at = now
+        row.expires_at = session_expiry()
+        db.commit()
+    return Principal(user, row)
 
 
 def _resolve_session(db: Session, settings, token: str | None) -> User | None:
@@ -130,11 +141,11 @@ def _resolve_session(db: Session, settings, token: str | None) -> User | None:
     return p.user if p else None
 
 
-def user_from_cookie(app, token: str | None) -> tuple[User, bool] | None:
+def user_from_cookie(app, token: str | None, *, touch: bool = True) -> tuple[User, bool] | None:
     """Used by the WebSocket endpoint (no Request object). Returns (user, locked) or None."""
     db = app.state.session_factory()
     try:
-        p = _resolve(db, app.state.settings, token)
+        p = _resolve(db, app.state.settings, token, touch=touch)
         return (p.user, p.session.locked) if p else None
     finally:
         db.close()
@@ -154,6 +165,12 @@ def current_user(p: Principal = Depends(principal_allow_locked)) -> User:
     return p.user
 
 
+def require_chat_user(user: User = Depends(current_user)) -> User:
+    if not can_use_chat(user):
+        raise AppError(403, "FORBIDDEN", "Chat is available to survivors and verified professionals.")
+    return user
+
+
 AuthContext = Principal
 get_auth_context = principal_allow_locked
 
@@ -161,6 +178,12 @@ get_auth_context = principal_allow_locked
 def require_unlocked(ctx: Principal = Depends(principal_allow_locked)) -> Principal:
     if ctx.session.locked:
         raise AppError(423, "SESSION_LOCKED", "This session is locked.")
+    return ctx
+
+
+def require_admin(ctx: Principal = Depends(require_unlocked)) -> Principal:
+    if ctx.user.role != "admin" or ctx.user.is_demo:
+        raise AppError(403, "ADMIN_REQUIRED", "Administrator access is required.")
     return ctx
 
 
@@ -297,7 +320,7 @@ def _start_session(db: Session, user: User) -> tuple[str, AuthSession]:
 
 def _account_payload(user: User, csrf_token: str | None = None) -> dict:
     return {"id": user.id, "email": user.email, "display_name": user.display_name or user.alias,
-            "alias": user.alias, "role": user.role, "verified": user.verified, "is_demo": user.is_demo,
+            "alias": user.alias, "role": user.role, "verified": account_verified(user), "is_demo": user.is_demo,
             "csrf_token": csrf_token}
 
 
@@ -352,11 +375,11 @@ def _upsert_supabase_user(
     # mailbox. Preserve the existing Galini user ID and all owned data, while
     # dropping the legacy password hash so future reauthentication uses Supabase.
     elif user.password_hash:
-        user.password_hash = None
-        audit.record(db, user.id, "auth.supabase_account_linked")
-    # A successful password grant proves Supabase permits this user to sign in.
-    # That is sufficient when email confirmation is disabled; when it is enabled,
-    # Supabase rejects unconfirmed password grants before reaching this point.
+        raise AppError(409, "ACCOUNT_MIGRATION_REQUIRED", "This account needs to be migrated before Supabase sign-in.")
+    if user.role != "survivor" and not auth_user.get("email_confirmed_at"):
+        raise AppError(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.")
+    # A successful password grant proves Supabase permits survivor sign-in when
+    # email confirmation is disabled; provider/admin roles still require it.
     user.verified = (bool(auth_user.get("email_confirmed_at"))
                      if email_verified is None else email_verified)
     # User.id is generated by SQLAlchemy on INSERT, so flush before creating the
@@ -565,13 +588,13 @@ def _require_demo(request: Request) -> None:
 
 
 def _public(u: User) -> dict:
-    return {"id": u.id, "role": u.role, "alias": u.alias, "verified": u.verified, "is_demo": u.is_demo}
+    return {"id": u.id, "role": u.role, "alias": u.alias, "verified": account_verified(u), "is_demo": u.is_demo}
 
 
 @router.get("/demo/personas")
 def demo_personas(request: Request, db: Session = Depends(get_db)) -> dict:
     _require_demo(request)
-    users = db.scalars(select(User).where(User.is_demo.is_(True)).order_by(User.created_at, User.id)).all()
+    users = db.scalars(select(User).where(User.is_demo.is_(True), User.role != "admin").order_by(User.created_at, User.id)).all()
     return {"data": [_public(u) for u in users]}
 
 
@@ -579,7 +602,7 @@ def demo_personas(request: Request, db: Session = Depends(get_db)) -> dict:
 def demo_login(body: _LoginBody, request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
     _require_demo(request)
     user = db.get(User, body.persona_id)
-    if user is None or not user.is_demo:
+    if user is None or not user.is_demo or user.role == "admin":
         raise AppError(404, "NOT_FOUND", "Persona not found.")
     import secrets
 
@@ -600,8 +623,8 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
     if token:
         row = db.get(AuthSession, hash_token(token))
         if row is not None:
-            audit.record(db, row.user_id, "auth.logout")
             db.delete(row)
+            audit.record(db, row.user_id, "auth.logout")
             db.commit()
     response.delete_cookie(COOKIE_NAME, path="/")
     response.delete_cookie("galini_csrf", path="/")
@@ -629,5 +652,6 @@ DEMO_USERS = [
 def seed_demo(db: Session) -> None:
     if db.scalar(select(User.id).limit(1)) is None:
         for uid, role, alias, verified, langs in DEMO_USERS:
-            db.add(User(id=uid, role=role, alias=alias, verified=verified, is_demo=True, languages=langs, email=None))
+            db.add(User(id=uid, role=role, alias=alias, verified=verified, is_demo=True, languages=langs, email=None,
+                        verified_professional_role=role if role in PRO_ROLES and verified else None))
     db.commit()

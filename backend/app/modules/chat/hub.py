@@ -8,6 +8,28 @@ from __future__ import annotations
 from collections import defaultdict
 
 from fastapi import WebSocket
+from fastapi.concurrency import run_in_threadpool
+
+from app.core.auth import COOKIE_NAME, user_from_cookie
+from app.core.roles import can_use_chat
+from app.modules.chat.models import Conversation
+
+
+def _can_receive(ws: WebSocket, user_id: str, event: dict) -> bool:
+    app = ws.app
+    found = user_from_cookie(app, ws.cookies.get(COOKIE_NAME), touch=False)
+    if found is None:
+        return False
+    user, locked = found
+    if locked or user.id != user_id or not can_use_chat(user):
+        return False
+    if event["type"] == "conversation_removed":
+        # The authorized block/delete handler already selected the former participant.
+        return True
+    conv_id = event["message"]["conversation_id"] if event["type"] == "message" else event["conversation_id"]
+    with app.state.session_factory() as db:
+        conv = db.get(Conversation, conv_id)
+        return conv is not None and app.state.chat_service.participant_role(conv, user) is not None
 
 
 class Hub:
@@ -37,6 +59,8 @@ class Hub:
 
     async def publish(self, user_id: str, event: dict) -> None:
         for ws in list(self._conns.get(user_id, ())):
+            if not await run_in_threadpool(_can_receive, ws, user_id, event):
+                continue
             try:
                 await ws.send_json(event)
             except Exception:  # dead socket; the receive loop will clean it up

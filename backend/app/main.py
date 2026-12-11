@@ -33,6 +33,9 @@ from app.modules.evidence.telegram import maintenance_loop as telegram_maintenan
 from app.modules.evidence.telegram import router as telegram_router
 from app.modules.evidence.storage import CustodyWriteLock, check_vault_configuration, migrate_evidence, upload_directory
 from app.modules.support.router import router as support_router
+from app.modules.support.consultations import router as consultations_router
+from app.modules.admin.router import router as admin_dashboard_router
+from app.modules.professional_applications.router import router as professional_applications_router
 from app.modules.safety_plan import models as _plan_models  # noqa: F401  (register tables)
 from app.modules.safety_plan.router import router as plan_router
 from app.modules.safety_plan.router import public_router as public_plan_router
@@ -51,7 +54,7 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     migrate_legacy_schema(engine)
     Base.metadata.create_all(engine)  # MVP only; use Alembic migrations before production
 
-    service = ChatService(MessageCipher(settings.chat_key))
+    service = ChatService(MessageCipher(settings.chat_key), demo_auth=settings.demo_auth)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -151,6 +154,9 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     app.include_router(evidence_router, prefix="/api/v1")
     app.include_router(telegram_router)
     app.include_router(support_router, prefix="/api/v1")
+    app.include_router(consultations_router, prefix="/api/v1")
+    app.include_router(admin_dashboard_router, prefix="/api/v1")
+    app.include_router(professional_applications_router, prefix="/api/v1")
     app.include_router(privacy_router)
     app.include_router(plan_router)
     app.include_router(public_plan_router)

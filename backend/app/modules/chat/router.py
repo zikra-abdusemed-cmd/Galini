@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import COOKIE_NAME, User, current_user, require_csrf_header, user_from_cookie
 from app.core.database import get_db
+from app.core.roles import can_use_chat
 from app.core.security import hash_token
 from app.modules.chat import schemas
 from app.modules.chat.service import ChatService
@@ -103,7 +104,7 @@ async def end(conv_id: str, request: Request, user: User = Depends(current_user)
 @router.post("/conversations/{conv_id}/block")
 async def block(conv_id: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db), s: ChatService = Depends(svc)):
     conv = s.block(db, user, s.get_conversation(db, user, conv_id))
-    await request.app.state.hub.publish(conv.professional_id, {"type": "conversation", "conversation_id": conv.id})
+    await request.app.state.hub.publish(conv.professional_id, {"type": "conversation_removed", "conversation_id": conv.id})
     return ok(s.conversation_view(db, conv, user))
 
 
@@ -182,12 +183,22 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     if locked:
         await websocket.close(code=4423)  # session locked by Privacy Mode: no live data
         return
+    if not can_use_chat(user):
+        await websocket.close(code=4403)
+        return
     await websocket.accept()
     hub, service = app.state.hub, app.state.chat_service
     hub.connect(user.id, websocket, hash_token(token) if token else None)
     try:
         while True:
             event = await websocket.receive_json()
+            current = await run_in_threadpool(user_from_cookie, app, token, touch=False)
+            if current is None or current[1] or not can_use_chat(current[0]):
+                code = 4401 if current is None else 4403
+                if current and current[1]:
+                    code = 4423
+                await websocket.close(code=code)
+                break
             kind = event.get("type") if isinstance(event, dict) else None
             if kind == "ping":
                 await websocket.send_json({"type": "pong"})
@@ -195,7 +206,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                 conv_id = event.get("conversation_id")
                 if not isinstance(conv_id, str):
                     continue
-                other = await run_in_threadpool(_typing_target, app, user, conv_id, service)
+                other = await run_in_threadpool(_typing_target, app, current[0], conv_id, service)
                 if other:
                     await hub.publish(other, {"type": "typing", "conversation_id": conv_id})
     except (WebSocketDisconnect, ValueError):
@@ -212,7 +223,7 @@ def _typing_target(app, user: User, conv_id: str, service: ChatService) -> str |
         from app.modules.chat.models import Conversation
 
         conv = db.scalar(select(Conversation).where(Conversation.id == conv_id))
-        if conv is None or service._role_in(conv, user) is None or conv.status != "active":
+        if conv is None or service.participant_role(conv, user) is None or conv.status != "active":
             return None
         return service.counterpart_id(conv, user.id)
     finally:
