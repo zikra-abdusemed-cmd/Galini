@@ -4,6 +4,7 @@
 let lockListener: (() => void) | null = null;
 /** The auth provider registers here so ANY request answered with "locked" flips the app to the lock screen. */
 export function onSessionLocked(fn: (() => void) | null) { lockListener = fn; }
+export function notifySessionLocked() { lockListener?.(); }
 
 export class ApiError extends Error {
   constructor(
@@ -33,7 +34,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
   const json = await res.json().catch(() => null);
   if (!res.ok) {
     const e = json?.error;
-    if (res.status === 423) lockListener?.();
+    if (res.status === 423) notifySessionLocked();
     throw new ApiError(res.status, e?.code ?? "HTTP_ERROR", e?.message ?? "Something went wrong. Please try again.", e?.request_id);
   }
   return json.data as T;

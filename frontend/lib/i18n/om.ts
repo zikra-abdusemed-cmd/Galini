@@ -1,7 +1,8 @@
 // Draft interface translations. Qualified linguistic review is pending.
-import type { Dict } from "./en";
+import { en, type Dict } from "./en";
 
 export const om: Dict = {
+  ...en,
   "app.name": "Galini",
   "app.tagline": "Of eegi. Olkaa’i. Deebii kenni.",
   "common.cancel": "Dhiisi",
@@ -50,6 +51,7 @@ export const om: Dict = {
   "shell.offline": "Interneetii irraa citeera. Deebi’ee wal qunnamaa jira…",
   "role.survivor": "Nama deeggarsa barbaadu",
   "role.lawyer": "Abukaatoo",
+  "role.psychologist": "Ogeessa xiinsammuu",
   "role.counselor": "Gorsaa",
   "role.therapist": "Ogeessa wal’aansa sammuu",
   "role.unknown": "Hin beekamu",
@@ -522,4 +524,26 @@ export const om: Dict = {
   "home.mini.dizzy": "Wayyoo… mataan na naanna’a!",
   "home.mini.ouch": "Wayyoo!",
   "home.mini.scoot": "Dhifama, karaa sitti cufee?",
+  "dash.eyebrow": "Iddoo hojii ogeessaa",
+  "dash.title": "Daashboordii",
+  "dash.overview": "Cuunfaa",
+  "dash.assigned": "Mariilee ramadaman",
+  "dash.myConsultations": "Mariilee koo",
+  "dash.retry": "Irra deebi'i yaali",
+  "dash.category": "Ramaddii",
+  "dash.submitted": "Guyyaa ergame",
+  "dash.consent.granted": "Hayyamame",
+  "dash.consent.denied": "Dhowwame",
+  "dash.consent.withdrawn": "Haqame",
+  "dash.consent.pending": "Eegaa jira",
+  "dash.draft": "Hiikawwan daashboordii wixinee dha; ogeessa gahumsa qabuun ilaalamuu qabu.",
+  "consultation.status.submitted": "Ergame",
+  "consultation.status.assigned": "Ramadame",
+  "consultation.status.accepted": "Fudhatame",
+  "consultation.status.declined": "Didame",
+  "consultation.status.scheduled": "Saganteeffame",
+  "consultation.status.inProgress": "Adeemsa irra jira",
+  "consultation.status.completed": "Xumurame",
+  "consultation.status.cancelled": "Haqame",
+  "consultation.status.reassignment": "Irra deebi'anii ramaduun barbaachisa",
 };
