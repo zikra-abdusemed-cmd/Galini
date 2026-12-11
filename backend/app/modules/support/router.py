@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthContext, require_csrf_header, require_unlocked
+from app.core.auth import AuthContext, require_admin, require_csrf_header, require_unlocked
 from app.core.database import get_db
 from app.core.models import ConsultationRequest, Provider
 from app.core.security import MessageCipher
@@ -132,12 +132,6 @@ class ProviderAdminBody(BaseModel):
         return self
 
 
-def _require_admin(ctx: AuthContext = Depends(require_unlocked)) -> AuthContext:
-    if ctx.user.role != "admin" or ctx.user.is_demo:
-        raise AppError(403, "ADMIN_REQUIRED", "Administrator access is required.")
-    return ctx
-
-
 def _admin_provider_values(body: ProviderAdminBody) -> dict:
     value = body.model_dump()
     value["verified"] = body.verification_status == "DIRECTLY_VERIFIED"
@@ -147,20 +141,20 @@ def _admin_provider_values(body: ProviderAdminBody) -> dict:
 
 
 @router.get("/admin/providers/review-due")
-def review_due_providers(_: AuthContext = Depends(_require_admin), db: Session = Depends(get_db)):
+def review_due_providers(_: AuthContext = Depends(require_admin), db: Session = Depends(get_db)):
     today = date.today().isoformat()
     rows = db.scalars(select(Provider).where(Provider.demonstration.is_(False), Provider.review_due <= today).order_by(Provider.review_due)).all()
     return {"data": {"items": [_serialize_provider(row, include_pending_contacts=True) for row in rows]}}
 
 
 @router.get("/admin/providers")
-def admin_providers(_: AuthContext = Depends(_require_admin), db: Session = Depends(get_db)):
+def admin_providers(_: AuthContext = Depends(require_admin), db: Session = Depends(get_db)):
     rows = db.scalars(select(Provider).order_by(Provider.name.asc())).all()
     return {"data": {"items": [_serialize_provider(row, include_pending_contacts=True) for row in rows]}}
 
 
 @router.post("/admin/providers", status_code=201)
-def add_provider(body: ProviderAdminBody, ctx: AuthContext = Depends(_require_admin), db: Session = Depends(get_db)):
+def add_provider(body: ProviderAdminBody, ctx: AuthContext = Depends(require_admin), db: Session = Depends(get_db)):
     row = Provider(id=f"provider_{uuid4().hex}", **_admin_provider_values(body))
     db.add(row)
     append_audit(db, event_type="support.provider_added", user_id=ctx.user.id, resource_type="provider",
@@ -171,7 +165,7 @@ def add_provider(body: ProviderAdminBody, ctx: AuthContext = Depends(_require_ad
 
 
 @router.patch("/admin/providers/{provider_id}")
-def update_provider(provider_id: str, body: ProviderAdminBody, ctx: AuthContext = Depends(_require_admin), db: Session = Depends(get_db)):
+def update_provider(provider_id: str, body: ProviderAdminBody, ctx: AuthContext = Depends(require_admin), db: Session = Depends(get_db)):
     row = db.get(Provider, provider_id)
     if row is None:
         raise HTTPException(status_code=404, detail="NOT_FOUND")

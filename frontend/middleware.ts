@@ -43,8 +43,16 @@ export async function middleware(request: NextRequest) {
     if (session.status === 401) {
       return NextResponse.redirect(new URL("/login", request.url), { headers: noStore });
     }
-    if (session.ok && typeof (await session.json())?.data?.id === "string") {
-      return NextResponse.next({ headers: noStore });
+    if (session.ok) {
+      const account = (await session.json())?.data;
+      if (typeof account?.id === "string") {
+        const page = request.nextUrl.pathname;
+        if ((page.startsWith("/admin/professional-applications") && (account.role !== "admin" || account.is_demo)) ||
+            (page.startsWith("/professional-application") && account.is_demo)) {
+          return NextResponse.redirect(new URL("/home", request.url), { headers: noStore });
+        }
+        return NextResponse.next({ headers: noStore });
+      }
     }
   } catch {
     // A protected page is unavailable until the session can be checked.
@@ -53,5 +61,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/home/:path*", "/assistant/:path*", "/evidence/:path*", "/support/:path*", "/safety-plan/:path*", "/privacy/:path*"],
+  matcher: ["/home/:path*", "/assistant/:path*", "/evidence/:path*", "/support/:path*", "/safety-plan/:path*", "/privacy/:path*",
+    "/professional-application/:path*", "/admin/professional-applications/:path*"],
 };

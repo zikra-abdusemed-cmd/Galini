@@ -15,7 +15,7 @@ export class ApiClientError extends Error {
   }
 }
 
-function readCookie(name: string): string | null {
+export function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
   const parts = document.cookie.split(";").map((part) => part.trim());
   const match = parts.find((part) => part.startsWith(`${name}=`));

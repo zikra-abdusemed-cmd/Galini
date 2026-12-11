@@ -80,6 +80,14 @@ class Principal(NamedTuple):
 
 def require_csrf_header(request: Request) -> None:
     """Require the session-bound CSRF token, while accepting the demo test marker."""
+    _check_csrf(request, allow_demo_marker=True)
+
+
+def require_session_csrf(request: Request) -> None:
+    _check_csrf(request, allow_demo_marker=False)
+
+
+def _check_csrf(request: Request, *, allow_demo_marker: bool) -> None:
     if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password", "/assistant/guidance")):
         return
     header = request.headers.get("x-galini-csrf") or request.headers.get("x-csrf-token")
@@ -95,7 +103,7 @@ def require_csrf_header(request: Request) -> None:
             valid_session_token = bool(session and hmac.compare_digest(token, session.csrf_token))
         finally:
             db.close()
-    demo_marker = header == "1" and request.app.state.settings.demo_auth
+    demo_marker = allow_demo_marker and header == "1" and request.app.state.settings.demo_auth
     if not demo_marker and not (header and valid_session_token and hmac.compare_digest(header, token or "")):
         raise AppError(403, "CSRF_REJECTED", "This request could not be verified.")
 
@@ -170,6 +178,12 @@ get_auth_context = principal_allow_locked
 def require_unlocked(ctx: Principal = Depends(principal_allow_locked)) -> Principal:
     if ctx.session.locked:
         raise AppError(423, "SESSION_LOCKED", "This session is locked.")
+    return ctx
+
+
+def require_admin(ctx: Principal = Depends(require_unlocked)) -> Principal:
+    if ctx.user.role != "admin" or ctx.user.is_demo:
+        raise AppError(403, "ADMIN_REQUIRED", "Administrator access is required.")
     return ctx
 
 
@@ -593,8 +607,8 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
     if token:
         row = db.get(AuthSession, hash_token(token))
         if row is not None:
-            audit.record(db, row.user_id, "auth.logout")
             db.delete(row)
+            audit.record(db, row.user_id, "auth.logout")
             db.commit()
     response.delete_cookie(COOKIE_NAME, path="/")
     response.delete_cookie("galini_csrf", path="/")

@@ -11,6 +11,7 @@ from app.core.database import Base
 from app.core import models as _core_models  # noqa: F401
 from app.modules.chat import models as _chat_models  # noqa: F401
 from app.modules.privacy_mode import models as _privacy_models  # noqa: F401
+from app.modules.professional_applications import models as _application_models  # noqa: F401
 from app.modules.safety_plan import models as _plan_models  # noqa: F401
 
 config = context.config

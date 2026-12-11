@@ -47,6 +47,24 @@ Private Vault records and saved Guidance remain owner-scoped, including evidence
 
 Registration provisions the `survivor` role. Operations provisions privileged roles and records reviewed chat credentials. For each role change, clear `users.verified_professional_role` in the same transaction. After credential review, set it to the current professional role. Clear it to revoke access. Legacy therapists continue under `therapist`. A psychologist credential requires a separate review. Email confirmation cannot grant chat credentials. Existing passwordless, email-linked professional accounts need credential review after migration because their legacy verification flag may record email confirmation.
 
+## Role-based dashboards Phase 2 professional applications
+
+Ordinary registration still creates a survivor account. A signed-in, unlocked, non-demo survivor can request `lawyer`, `psychologist`, or `counselor` status at `/professional-application`. Non-demo accounts can check their own latest application on that page after approval. Legacy therapists keep their Phase 1 role and credentials.
+
+| Method | Path relative to `/api/v1` | Contract |
+| --- | --- | --- |
+| POST | `/professional-applications` | Accepts `{requested_role, credential_summary}`. Returns 201 and a pending application summary. Only one pending application per account. |
+| GET | `/professional-applications/me` | Returns the latest own summary or `{"data": null}`. |
+| DELETE | `/professional-applications/me` | Withdraws the latest own pending application and returns its summary. Returns null when there is no application and 409 when the latest application is resolved. |
+| GET | `/admin/professional-applications` | Returns `{items, has_more}`. Filter by optional `status`, paginate with `limit` and `offset`. |
+| GET | `/admin/professional-applications/{id}` | Returns one application, its applicant identity, credential summary, and private review reason. |
+| POST | `/admin/professional-applications/{id}/approve` | Requires `{credentials_verified: true, reason?}` after independent credential review. |
+| POST | `/admin/professional-applications/{id}/reject` | Requires `{reason}`. The reason stays private to reviewers. Rejected and withdrawn applicants can reapply while eligible. |
+
+Admin routes and the review page at `/admin/professional-applications` require a non-demo administrator. API requests require an unlocked session; writes require the session CSRF token. Decisions return summaries with the ID, requested role, status, and UTC timestamps. Duplicate submissions and conflicting decisions return 409. Reviewers cannot decide their own applications. The workflow records human credential verification and performs no registry lookup or document submission.
+
+Approval changes the applicant's role, role-specific verification, application state, audit event and session revocations in one transaction. The applicant signs in again to use professional access. Existing WebSockets in the approving process close after commit and chat continues checking session validity on inbound and outbound traffic. Ownership of existing records stays with the original account. The credential summary and review reason use row- and field-bound encryption with `GALINI_CHAT_KEY`. List responses and audit events omit them. Set an operational retention policy for application history and keep the key available for existing records.
+
 ## Frontend routes
 
 `/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/home`, `/assistant`, `/guidance`, `/support`, `/support-directory`, `/emergency`, `/evidence`, `/safety-plan`, `/privacy`
