@@ -50,6 +50,16 @@ def migrate_legacy_schema(engine: Engine) -> None:
         "auth_sessions": {
             "id": "VARCHAR(40)", "csrf_token": "VARCHAR(64)", "last_seen_at": "DATETIME", "expires_at": "DATETIME",
         },
+        "consultation_requests": {"encrypted_message": "TEXT", "encrypted_contact_preference": "TEXT"},
+        "providers": {
+            "phone_number": "VARCHAR(80)", "email": "VARCHAR(254)", "website": "VARCHAR(500)",
+            "eligibility_information": "TEXT", "verification_source": "VARCHAR(500)",
+            "last_verified": "VARCHAR(10)", "verification_status": "VARCHAR(40) NOT NULL DEFAULT 'PENDING_VERIFICATION'",
+            "source_publication_date": "VARCHAR(10)", "verification_method": "VARCHAR(200) NOT NULL DEFAULT ''",
+            "direct_verification_date": "VARCHAR(10)", "review_due": "VARCHAR(10)",
+            "phone_verification_status": "VARCHAR(24) NOT NULL DEFAULT 'PENDING_VERIFICATION'",
+            "email_verification_status": "VARCHAR(24) NOT NULL DEFAULT 'PENDING_VERIFICATION'",
+        },
     }
     with engine.begin() as connection:
         for table, columns in additions.items():

@@ -31,6 +31,7 @@ from app.core.auth import AuthContext, User, require_csrf_header, require_recent
 from app.core.database import Base, get_db, utcnow
 from app.core.models import AssistantMessage, AssistantSession, EvidenceRecord, Provider
 from app.core.security import encrypt_bytes
+from app.core.private_text import decrypt_private_text, encrypt_private_text
 from app.modules.assistant.engine import build_response, load_knowledge
 from app.modules.safety_plan.content import GROUPS, ITEMS
 from app.modules.safety_plan.models import SafetyPlanProgress
@@ -494,7 +495,7 @@ async def _handle_message(request: Request, db: Session, message: dict) -> Chat 
     elif command:
         await chat.say("I don't recognize that command. Send /help to see what I can do.")
     elif text:
-        await _answer(db, chat, user_id, text[:4000], None)
+        await _answer(db, chat, user_id, text[:4000], None, request.app.state.settings.chat_key)
     else:
         await chat.say("Send a file to save it, ask Galini a question, or send /help.")
     return chat
@@ -898,7 +899,7 @@ async def _cmd_guide(db: Session, chat: Chat, user_id: str, argument: str) -> No
                    keyboard=_keyboard([[(s["title"][:60], f"guide:{s['id']}")] for s in scenarios]))
 
 
-async def _answer(db: Session, chat: Chat, user_id: str, text: str, scenario_id: str | None) -> None:
+async def _answer(db: Session, chat: Chat, user_id: str, text: str, scenario_id: str | None, key: bytes) -> None:
     session_link = db.get(TelegramAssistantSession, user_id)
     session = db.get(AssistantSession, session_link.session_id) if session_link else None
     if not session or session.user_id != user_id:
@@ -909,14 +910,19 @@ async def _answer(db: Session, chat: Chat, user_id: str, text: str, scenario_id:
         db.add(session)
         db.flush()
         db.add(TelegramAssistantSession(user_id=user_id, session_id=session.id))
-    history = list(db.scalars(
-        select(AssistantMessage.content)
+    history_rows = list(db.scalars(
+        select(AssistantMessage)
         .where(AssistantMessage.session_id == session.id, AssistantMessage.role == "user")
         .order_by(AssistantMessage.created_at.asc())
     ).all())[-3:]
+    history = [decrypt_private_text(row.content, key=key, context=f"assistant:{row.id}") for row in history_rows]
     result = build_response(text, scenario_id, history=history)
-    db.add(AssistantMessage(session_id=session.id, role="user", content=text))
-    db.add(AssistantMessage(session_id=session.id, role="assistant", content=result["content"],
+    import uuid
+    user_message_id, answer_id = str(uuid.uuid4()), str(uuid.uuid4())
+    db.add(AssistantMessage(id=user_message_id, session_id=session.id, role="user",
+                            content=encrypt_private_text(text, key=key, context=f"assistant:{user_message_id}")))
+    db.add(AssistantMessage(id=answer_id, session_id=session.id, role="assistant",
+                            content=encrypt_private_text(result["content"], key=key, context=f"assistant:{answer_id}"),
                             sources=json.dumps({"refs": result["sources"], "sections": result["sections"],
                                                 "intro": result["intro"]})))
     db.commit()
@@ -956,7 +962,7 @@ async def _handle_callback(request: Request, db: Session, query: dict) -> Chat |
     elif kind == "guide":
         scenario = next((s for s in load_knowledge()["scenarios"] if s["id"] == rest), None)
         if scenario:
-            await _answer(db, chat, user_id, scenario["title"], scenario["id"])
+            await _answer(db, chat, user_id, scenario["title"], scenario["id"], request.app.state.settings.chat_key)
     elif kind == "plan":
         action, _, item_id = rest.partition(":")
         known = {item["id"] for item in ITEMS}

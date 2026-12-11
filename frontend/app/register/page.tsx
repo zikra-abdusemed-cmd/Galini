@@ -6,13 +6,14 @@ import { PrivacyNotice } from "@/components/ui/Feedback";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
 import { errorText, useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth/AuthContext";
+import type { Me } from "@/types/chat";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function RegisterPage() {
   const { t } = useI18n();
-  const router = useRouter();
+  const { signedIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -53,6 +54,7 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <PublicHeader />
+      <Link href="/emergency" className="mb-4 text-sm text-pink-700 underline">Emergency contacts (no account needed)</Link>
       <h1 className="font-display text-4xl">{t("auth.createTitle")}</h1>
       <p className="mt-2 text-sm text-muted">{verificationPending ? "Check your email for a verification link before signing in." : t("auth.createIntro")}</p>
       {verificationPending ? <p role="status" className="mt-5 text-sm text-muted">Your account is not active until you verify your email. You can return here to sign in after verification.</p> : null}

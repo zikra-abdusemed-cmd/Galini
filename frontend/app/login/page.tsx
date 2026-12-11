@@ -5,12 +5,15 @@ import { FieldLabel, Input } from "@/components/ui/Input";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
 import { errorText, useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth/AuthContext";
+import type { Me } from "@/types/chat";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function LoginPage() {
   const { t } = useI18n();
+  const { signedIn } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,10 +26,11 @@ export default function LoginPage() {
     setPending(true);
     setError(null);
     try {
-      await api("/api/v1/auth/login", {
+      const response = await api<{data: Me}>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
+      signedIn(response.data);
       router.replace("/home");
     } catch (err) {
       setError(errorText(err, t));

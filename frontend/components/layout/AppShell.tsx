@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { QuickExit } from "@/components/shared/QuickExit";
 import { DemoSignIn } from "@/features/auth/DemoSignIn";

@@ -10,7 +10,7 @@ This repository is the hackathon MVP for the BRUH-Enat *Protecting Women Online*
 
 1. **Get Guidance** — scenario-based answers from a reviewed knowledge base (no invented statutes).
 2. **Evidence Vault** — encrypted uploads, SHA-256 hashing and verification, export manifest, deletion.
-3. **Find Support** — filterable directory of **demonstration** provider listings.
+3. **Find Support** — public directory with source-backed Ethiopian support information, visible verification status, and withheld unconfirmed contact details.
 4. **Privacy & Security** — quick exit, session lock, hashed PIN, idle timeout, honest limitations.
 5. **Safety Plan** — grouped checklist with complete / incomplete / not applicable, reset.
 
@@ -59,6 +59,9 @@ For a hosted hackathon deployment, see [DEPLOYMENT.md](DEPLOYMENT.md). Hosted ev
 ## Safety notes for demos
 
 - Do not use real survivor data.
-- Support listings are labeled demo data.
+- The support directory contains source-backed records for EWLA, AWSAD, UNHCR Ethiopia, Menelik II and Gandhi Memorial One-Stop Centres, and Setaweet. A source review is not direct provider confirmation; records disclose pending and inactive status.
+- Guest access is available at `/guidance`, `/support-directory`, and `/emergency` without registration.
+- Password reset emails use the SMTP settings in `.env.example`; account registration and sign-in do not require email verification.
+- Application-level AES-256-GCM encrypts assistant conversation text and consultation request text/contact preference with `GALINI_CHAT_KEY`. Keep this key backed up separately from the database.
 - Quick exit opens Wikipedia by default; it does not wipe history.
 - Hash verification only shows that file bytes match.
