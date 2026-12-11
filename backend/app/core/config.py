@@ -20,7 +20,7 @@ class Settings:
     anthropic_api_key: str | None = None  # optional Anthropic fallback for AI translation
     gemini_api_key: str | None = None  # optional: enables Gemini translation in chat
     translate_model: str = "claude-haiku-5-5"
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.1-flash-lite"
     evidence_encryption_key: str = ""
     evidence_storage_backend: str = "local"
     environment: str | None = None
@@ -127,7 +127,7 @@ def load_settings() -> Settings:
         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY", "").strip() or None,
         gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip() or None,
         translate_model=os.environ.get("GALINI_TRANSLATE_MODEL", "claude-haiku-5-5").strip(),
-        gemini_model=os.environ.get("GEMINI_MODEL", "gemini-2.0-flash").strip(),
+        gemini_model=os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip(),
         evidence_encryption_key=os.environ.get("EVIDENCE_ENCRYPTION_KEY", "").strip(),
         environment=env,
         cookie_secure=env == "production",

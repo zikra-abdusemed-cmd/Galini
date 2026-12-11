@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/ui/Feedback";
 import { PageContainer } from "@/components/ui/FeatureLayout";
+import { DashboardHeader } from "@/components/ui/DashboardHeader";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { ApiClientError } from "@/lib/api";
 import { addConfidentialNote, getConfidentialNotes, getProfessionalDetail, getProfessionalList, getProfessionalProfile, setConsultationStatus, setProfessionalAvailability, type ConsultationNote, type ConsultationStatus, type CounselorConsultation, type LawyerConsultation, type ProfessionalProfile, type PsychologistConsultation } from "@/lib/api/consultations";
@@ -121,8 +122,14 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
   const visible = items.filter((item) => !["completed", "cancelled"].includes(item.status));
   const actions = (detail?.allowed_actions ?? []).filter((action): action is ConsultationStatus => Object.hasOwn(statusKeys, action));
   const selected = items.find((item) => item.id === selectedId) ?? null;
+  function categoryLabel(item: Item) {
+    if (item.category === "lawyer" || item.category === "psychologist" || item.category === "counselor") {
+      return t(`role.${item.category}`);
+    }
+    return item.category || topicFor(item, role) || t("dash.categoryPending");
+  }
   return <PageContainer>
-    <PageHeader eyebrow={t("dash.eyebrow")} title={`${t(`role.${role}` as Key)} · ${t("dash.title")}`} description={t("dash.description")} />
+    <DashboardHeader context={t("dash.eyebrow")} title={`${t(`role.${role}` as Key)} · ${t("dash.title")}`} description={t("dash.description")} />
     {lang !== "en" && <p lang={lang} className="-mt-5 mb-6 rounded-xl bg-beige-50 p-3 text-sm text-muted">{t("dash.draft")}</p>}
     <section aria-labelledby="dash-overview" className="product-card mb-6">
       <h2 id="dash-overview" className="font-display text-xl font-semibold">{t("dash.overview")}</h2>
@@ -137,7 +144,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
           <ul className="grid gap-3">{visible.map((item) => <li key={item.id}>
             <button type="button" aria-current={selectedId === item.id ? "true" : undefined} onClick={() => void openConsultation(item)} className={`w-full rounded-2xl border p-4 text-left transition-colors hover:border-pink-300 ${selectedId === item.id ? "border-pink-400 bg-pink-50" : "product-paper border-line"}`}>
               <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{item.reference || t("dash.consultation")}</span><StatusBadge tone={statusTone(item.status)}>{t(statusLabel(item.status))}</StatusBadge></span>
-              <span className="mt-2 block text-sm text-muted">{item.category || topicFor(item, role) || t("dash.categoryPending")}</span>
+              <span className="mt-2 block text-sm text-muted">{categoryLabel(item)}</span>
               {safeDate(item.submitted_at, lang) && <span className="mt-1 block text-xs text-muted">{t("dash.submitted")}: {safeDate(item.submitted_at, lang)}</span>}
             </button>
           </li>)}</ul>
@@ -148,7 +155,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
             <StatusBadge tone={statusTone(selected.status)}>{t(statusLabel(selected.status))}</StatusBadge>
             {detailError ? <div className="mt-4" role="alert"><p className="text-sm text-danger">{t("dash.detailUnavailable")}</p><button type="button" className="mt-2 min-h-11 px-2 underline" onClick={() => selected && void openConsultation(selected)}>{t("dash.retry")}</button></div> : detail ? <>
               <dl className="mt-4 space-y-3 text-sm">
-                <div><dt className="font-medium">{t("dash.category")}</dt><dd className="text-muted">{detail.category || topicFor(detail, role) || t("dash.categoryPending")}</dd></div>
+                <div><dt className="font-medium">{t("dash.category")}</dt><dd className="text-muted">{categoryLabel(detail)}</dd></div>
                 {detail.submitted_at && <div><dt className="font-medium">{t("dash.submitted")}</dt><dd className="text-muted">{safeDate(detail.submitted_at, lang) ?? t("dash.dateUnavailable")}</dd></div>}
                 {detail.consent_status && <div><dt className="font-medium">{t("dash.consent")}</dt><dd className="text-muted">{t(Object.hasOwn({ granted: true, denied: true, withdrawn: true, pending: true }, detail.consent_status) ? `dash.consent.${detail.consent_status}` as Key : "dash.statusUnknown")}</dd></div>}
                 {detail.consent_status === "granted" && detail.survivor_alias && <div><dt className="font-medium">{t("dash.personAlias")}</dt><dd className="text-muted">{detail.survivor_alias}</dd></div>}
@@ -170,7 +177,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
         </div>
       </section>}
 
-    <section aria-labelledby="profile-title" className="mt-8 rounded-2xl border border-line bg-surface p-5">
+    <section aria-labelledby="profile-title" className="product-card mt-8">
       <h2 id="profile-title" className="font-display text-xl font-semibold">{t("dash.profile")}</h2>
       {profileError ? <div className="mt-3 text-sm text-muted"><p>{t("dash.profileUnavailable")}</p><button className="mt-2 min-h-11 px-2 underline" onClick={() => void reload()}>{t("dash.retry")}</button></div> : profile ? (
         <div className="mt-3">

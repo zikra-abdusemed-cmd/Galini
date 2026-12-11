@@ -109,6 +109,7 @@ function Frame({ children }: { children: ReactNode }) {
     </button>
   );
   const isActive = (href: string) => {
+    if (href.includes("#")) return false;
     const base = href.split("#")[0];
     return path === base || path.startsWith(`${base}/`);
   };
@@ -151,7 +152,6 @@ function Frame({ children }: { children: ReactNode }) {
         <div className="grid gap-2 border-t border-line px-5 py-5">
           <p className="truncate text-xs text-muted">{t("shell.signedInAs", { alias: me?.alias ?? "" })}</p>
           <div className="flex flex-wrap items-center gap-1.5">
-            <LanguageSwitcher />
             {lockButton}
             {signOutButton}
           </div>
@@ -166,8 +166,8 @@ function Frame({ children }: { children: ReactNode }) {
               <p className="truncate text-xs text-muted">{t("shell.signedInAs", { alias: me?.alias ?? "" })}</p>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <LanguageSwitcher />
               <span className="contents lg:hidden">
-                <LanguageSwitcher />
                 {lockButton}
                 {signOutButton}
               </span>

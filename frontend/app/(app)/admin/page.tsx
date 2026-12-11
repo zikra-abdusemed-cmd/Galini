@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { locale, useI18n, type Key } from "@/lib/i18n";
 import { ActivityList, Heading, LoadState, panelClass, roleKey, statuses, categories, useAdminData, verificationKey, type Activity } from "@/features/admin/shared";
 
@@ -29,9 +30,9 @@ export default function AdminOverview() {
           ["/admin/professional-applications", "admin.pending", stats.pending_professional_applications],
           ["/admin/users", "admin.approved", stats.approved_professionals],
           ["/admin/providers", "admin.verifiedProviders", stats.providers_by_verification.DIRECTLY_VERIFIED ?? 0],
-        ] as const).map(([path, label, value]) => <Link key={label} href={path} className={`${panelClass} hover:border-pink-400`}>
-          <p className="text-sm text-muted">{t(label)}</p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums text-pink-700">{number.format(value)}</p>
+        ] as const).map(([path, label, value]) => <Link key={label} href={path} className={`${panelClass} product-interactive flex flex-col justify-between gap-4`}>
+          <div className="flex items-start justify-between gap-2 text-sm text-muted">{t(label)}<ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-pink-700" /></div>
+          <p className="font-display text-4xl tabular-nums text-pink-700">{number.format(value)}</p>
         </Link>)}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

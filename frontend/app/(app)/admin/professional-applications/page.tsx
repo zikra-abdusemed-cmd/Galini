@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { DashboardHeader } from "@/components/ui/DashboardHeader";
 import { useI18n, type Key } from "@/lib/i18n";
 import { applications, applicationError, states, type Application, type ApplicationDetail, type ApplicationStatus } from "@/features/professional-applications/api";
 
@@ -82,8 +83,9 @@ export default function ApplicationReviewPage() {
 
   if (!authorized) return <p className="p-6">{t("professional.denied")}</p>;
   return (
-    <section className="mx-auto grid max-w-3xl gap-5 p-5 sm:p-8">
-      <h1 className="product-title font-display">{t("professional.review")}</h1>
+    <section>
+      <DashboardHeader title={t("professional.review")} />
+      <div className="grid gap-5">
       {error && <p role="alert" className="text-danger">{t(error)}</p>}
       {result && <p role="status">{t(`professional.${result}`)}</p>}
       {detail ? <div className="grid gap-4 rounded-xl border border-line bg-surface p-4">
@@ -141,6 +143,7 @@ export default function ApplicationReviewPage() {
             onClick={() => { setError(undefined); setOffset(offset + pageSize); }}>{t("professional.next")}</button>}
         </div>
       </>}
+      </div>
     </section>
   );
 }

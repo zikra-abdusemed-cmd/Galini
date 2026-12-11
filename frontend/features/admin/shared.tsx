@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { DashboardHeader } from "@/components/ui/DashboardHeader";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { api, ApiError } from "@/lib/api/client";
 import { locale, useI18n, type Key } from "@/lib/i18n";
@@ -12,7 +13,7 @@ export const statuses = ["submitted", "assigned", "accepted", "declined", "in_pr
 export const verifications = ["SOURCE_CHECKED", "DIRECTLY_VERIFIED", "PENDING_VERIFICATION", "INACTIVE"] as const;
 export const sessionStates = ["active", "locked", "signed_out"] as const;
 export const PAGE_SIZE = 25;
-export const fieldClass = "min-h-11 min-w-0 rounded-lg border border-line bg-surface p-2";
+export const fieldClass = "product-field px-3 py-2 text-ink";
 export const panelClass = "product-card";
 export type Page<T> = { items: T[]; has_more: boolean };
 export type Activity = { id: number; at: string; action: string };
@@ -55,7 +56,7 @@ export function verificationKey(value: string): Key {
 }
 
 export function Heading({ children }: { children: React.ReactNode }) {
-  return <h1 className="product-title mb-5 font-display text-ink">{children}</h1>;
+  return <DashboardHeader title={children} />;
 }
 
 export function Filter({ label, value, onChange, options, all = true }: {

@@ -7,7 +7,9 @@ export type TargetLanguage = "en" | "am" | "om" | "ti";
 
 /** Opt-in AI translation. Nothing is sent to the provider until the user has accepted the disclosure. */
 export function useTranslation(enabled: boolean) {
-  const [available, setAvailable] = useState(false);
+  const [availability, setAvailability] = useState<"loading" | "ready" | "unconfigured" | "error">("loading");
+  const [statusRequest, setStatusRequest] = useState(0);
+  const retryStatus = useCallback(() => setStatusRequest((n) => n + 1), []);
   const [consented, setConsented] = useState(false);
   const [asking, setAsking] = useState(false);
   // Automatic incoming-message translation state (opt-in, off by default).
@@ -25,7 +27,19 @@ export function useTranslation(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
-    chatApi.translationStatus().then((s) => { setAvailable(s.available); setConsented(s.consented); }).catch(() => setAvailable(false));
+    let current = true;
+    setAvailability("loading");
+    chatApi.translationStatus().then((s) => {
+      if (!current) return;
+      setAvailability(s.available ? "ready" : "unconfigured");
+      setConsented(s.consented);
+    }).catch(() => { if (current) setAvailability("error"); });
+    window.addEventListener("online", retryStatus);
+    return () => { current = false; window.removeEventListener("online", retryStatus); };
+  }, [enabled, statusRequest, retryStatus]);
+
+  useEffect(() => {
+    if (!enabled) return;
     chatApi.translationAutomaticStatus().then((s) => {
       setAutoEnabled(!!s.enabled);
       setAutoTargetLanguage((s.target_language as TargetLanguage | null) ?? null);
@@ -71,7 +85,7 @@ export function useTranslation(enabled: boolean) {
   }, []);
 
   return {
-    available, consented, asking, ensure, accept, cancel, withdraw,
+    available: availability === "ready", availability, retryStatus, consented, asking, ensure, accept, cancel, withdraw,
     autoEnabled, autoTargetLanguage, autoLoading, autoError, setAutomaticTranslation,
     message: (convId: string, id: string, target: TargetLanguage): Promise<TranslationResult> => chatApi.translateMessage(convId, id, target),
     draft: (text: string, target: TargetLanguage): Promise<TranslationResult> => chatApi.translateDraft(text, target),

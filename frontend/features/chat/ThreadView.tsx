@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Languages } from "lucide-react";
 import { ConfirmAction, type ConfirmSpec } from "@/components/shared/ConfirmAction";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
@@ -69,19 +70,20 @@ export function ThreadView({
 
   // ---- automatic translation of NEW incoming messages only ----
   useEffect(() => {
-    for (const m of planAutoTranslations(items, seenRef.current, autoTranslatedRef.current, tr.autoEnabled, preferredTarget)) {
-      void autoTranslateMsg(m, preferredTarget);
+    for (const m of planAutoTranslations(items, seenRef.current, autoTranslatedRef.current, tr.autoEnabled && tr.available && tr.consented, preferredTarget)) {
+      void requestTranslation(m, preferredTarget);
     }
-  }, [items, tr.autoEnabled, tr.autoTargetLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [items, tr.autoEnabled, tr.available, tr.consented, preferredTarget]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const autoTranslateMsg = async (m: ChatMessage, target: TargetLanguage) => {
+  const requestTranslation = async (m: ChatMessage, target: TargetLanguage) => {
     if (!(await tr.ensure())) return;
-    setTranslations((x) => ({ ...x, [m.id]: { status: "loading" } }));
+    const key = `${m.id}:${target}`;
+    setTranslations((x) => ({ ...x, [key]: { status: "loading" } }));
     try {
       const r = await tr.message(conv.id, m.id, target);
-      setTranslations((x) => ({ ...x, [m.id]: { status: "done", text: r.translation, aiGenerated: r.ai_generated } }));
+      setTranslations((x) => ({ ...x, [key]: { status: "done", text: r.translation, aiGenerated: r.ai_generated } }));
     } catch (e) {
-      setTranslations((x) => ({ ...x, [m.id]: { status: "error", error: errorKey(e) } }));
+      setTranslations((x) => ({ ...x, [key]: { status: "error", error: errorKey(e) } }));
     }
   };
 
@@ -107,21 +109,15 @@ export function ThreadView({
 
   // One button per message: Translate -> toggles original/translation -> retry on error.
   const translateMsg = async (m: ChatMessage) => {
-    const cur = translations[m.id];
+    const key = `${m.id}:${preferredTarget}`;
+    const cur = translations[key];
     if (cur?.status === "loading") return; // button is disabled too; belt and braces
     if (cur?.status === "done") {
       // Toggle between original and translation without another provider call.
-      setTranslations((x) => ({ ...x, [m.id]: { ...cur, hidden: !cur.hidden } }));
+      setTranslations((x) => ({ ...x, [key]: { ...cur, hidden: !cur.hidden } }));
       return;
     }
-    if (!(await tr.ensure())) return;
-    setTranslations((x) => ({ ...x, [m.id]: { status: "loading" } }));
-    try {
-      const r = await tr.message(conv.id, m.id, preferredTarget);
-      setTranslations((x) => ({ ...x, [m.id]: { status: "done", text: r.translation, aiGenerated: r.ai_generated } }));
-    } catch (e) {
-      setTranslations((x) => ({ ...x, [m.id]: { status: "error", error: errorKey(e) } }));
-    }
+    await requestTranslation(m, preferredTarget);
   };
 
   const ask = (spec: ConfirmSpec) => { setMenuOpen(false); setConfirm(spec); };
@@ -143,6 +139,11 @@ export function ThreadView({
           </p>
         </div>
         {conv.disappearing_seconds && <StatusBadge>⏳ {t(timerKey(conv.disappearing_seconds))}</StatusBadge>}
+        <button type="button" aria-label={t("menu.translation")} title={t("menu.translation")}
+          className="product-action inline-flex shrink-0 items-center justify-center gap-2 px-3 text-sm" data-variant="secondary"
+          onClick={() => setTranslationSettingsOpen(true)}>
+          <Languages size={18} aria-hidden="true" /><span className="hidden xl:inline">{t("menu.translation")}</span>
+        </button>
         <div className="relative">
           <button
             onClick={() => setMenuOpen((v) => !v)}
@@ -186,9 +187,6 @@ export function ThreadView({
                     run: actions.remove,
                   })}>{t("menu.delete")}</MenuItem>
                 )}
-                {!closed && (
-                  <MenuItem onClick={() => { setMenuOpen(false); setTranslationSettingsOpen(true); }}>{t("menu.translation")}</MenuItem>
-                )}
               </div>
             </>
           )}
@@ -196,6 +194,10 @@ export function ThreadView({
       </header>
 
       <Modal open={translationSettingsOpen} onClose={() => setTranslationSettingsOpen(false)} title={t("tr.settingsTitle")}>
+        {!tr.available && <div role="status" className="mb-3 rounded-xl bg-beige-50 p-3 text-sm">
+          {t(tr.availability === "loading" ? "common.loading" : tr.availability === "unconfigured" ? "priv.tr.unavailable" : "err.TRANSLATION_UNAVAILABLE")}
+          {tr.availability !== "loading" && <button type="button" className="ml-2 underline" onClick={tr.retryStatus}>{t("dash.retry")}</button>}
+        </div>}
         <p className="text-sm leading-relaxed">{t("tr.settingsIntro")}</p>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted">
           {(["tr.settings.1", "tr.settings.2", "tr.settings.3"] as const).map((k) => <li key={k}>{t(k)}</li>)}
@@ -204,6 +206,7 @@ export function ThreadView({
           <input
             type="checkbox"
             checked={tr.autoEnabled}
+            disabled={tr.autoLoading || (!tr.available && !tr.autoEnabled)}
             onChange={async (e) => {
               const enabled = e.target.checked;
               // Enabling auto-translation is a separate explicit opt-in: require the
@@ -223,7 +226,7 @@ export function ThreadView({
             onChange={(e) => void tr.setAutomaticTranslation(tr.autoEnabled, e.target.value as "en" | "am" | "om" | "ti")}
             disabled={tr.autoLoading}
             aria-label={t("tr.targetLanguage")}
-            className="min-h-9 rounded-xl border border-line bg-background px-3 py-2 text-sm focus:border-pink-600 focus:outline-none disabled:bg-surface disabled:text-muted cursor-not-allowed"
+            className="product-field px-3 py-2 text-sm disabled:cursor-not-allowed disabled:text-muted"
           >
             {[
               { code: "en", label: t("tr.langEn") },
@@ -270,7 +273,7 @@ export function ThreadView({
           {grouped.map(({ m, newDay }) => (
             <div key={m.id} className="flex flex-col gap-2">
               {newDay && <div className="my-1 self-center rounded-full bg-beige-100 px-3 py-0.5 text-xs text-muted">{dayLabel(m.created_at, lang, t)}</div>}
-              <MessageBubble m={m} onRetry={onRetry} canTranslate={tr.available} translation={translations[m.id]} onTranslate={translateMsg} />
+              <MessageBubble m={m} onRetry={onRetry} canTranslate={tr.available} translation={translations[`${m.id}:${preferredTarget}`]} onTranslate={translateMsg} />
             </div>
           ))}
 

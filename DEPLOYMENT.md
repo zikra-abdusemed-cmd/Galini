@@ -36,7 +36,7 @@ The active application uses the shared Galini session/auth system and expects th
 - `GALINI_PUBLIC_URL`, `GALINI_SMTP_HOST`, `GALINI_SMTP_PORT`, `GALINI_SMTP_USER`, `GALINI_SMTP_PASSWORD`, `GALINI_SMTP_FROM`, `GALINI_SMTP_STARTTLS` (optional SMTP password-reset delivery; configure a verified sender and HTTPS frontend URL)
 - `EVIDENCE_ENCRYPTION_KEY`: a Fernet key
 - `DATABASE_URL`: a PostgreSQL URL; `postgres://` and `postgresql://` are normalized automatically
-- `GEMINI_API_KEY`: optional; enables opt-in Amharic/English translation
+- For opt-in Gemini chat translation, set `GEMINI_API_KEY` on the Render API service and select `GEMINI_MODEL=gemini-3.1-flash-lite`. Redeploy the API after changing these values. A signed-in chat participant can check `GET /api/v1/chat/translation` for provider configuration and use **Translation settings** in a conversation to select English, Amharic, Afaan Oromoo, or Tigrinya.
 - `GALINI_ALLOWED_ORIGINS`: the exact deployed frontend origin(s)
 
 Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotating either key without a migration makes existing encrypted data unreadable.

@@ -118,7 +118,7 @@ def set_automatic_translation(
 ) -> dict:
     # Automatic translation requires the same translation consent (the user has
     # already acknowledged that text is sent to a third-party provider).
-    if db.get(TranslationConsent, user.id) is None:
+    if body.enabled and db.get(TranslationConsent, user.id) is None:
         raise AppError(403, "TRANSLATION_CONSENT_REQUIRED", "Please accept how translation works first.")
     if body.target_language not in SUPPORTED_TARGETS:
         raise AppError(422, "VALIDATION_ERROR", "Unsupported target language.")

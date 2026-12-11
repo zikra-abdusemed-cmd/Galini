@@ -143,6 +143,9 @@ def test_automatic_translation_defaults_off(survivor):
 
 
 def test_automatic_translation_requires_consent(survivor):
+    preference = survivor.post(f"{B}/translation/automatic", json={"enabled": False, "target_language": "am"}, headers=CSRF)
+    assert preference.status_code == 200
+    assert preference.json()["data"] == {"enabled": False, "target_language": "am"}
     r = survivor.post(f"{B}/translation/automatic", json={"enabled": True, "target_language": "am"}, headers=CSRF)
     assert r.status_code == 403 and r.json()["error"]["code"] == "TRANSLATION_CONSENT_REQUIRED"
 

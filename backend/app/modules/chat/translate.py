@@ -103,7 +103,7 @@ class AnthropicTranslator:
 class GeminiTranslator:
     """Google Gemini implementation using the generateContent REST API."""
 
-    def __init__(self, api_key: str, model: str = "gemini-2.0-flash", *, timeout: float = 25.0,
+    def __init__(self, api_key: str, model: str = "gemini-3.1-flash-lite", *, timeout: float = 25.0,
                  client: httpx.AsyncClient | None = None) -> None:
         self._key, self._model, self._timeout, self._client = api_key, model, timeout, client
 
