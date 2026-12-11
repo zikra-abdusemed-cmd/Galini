@@ -14,6 +14,7 @@ import { landingCopy } from "@/lib/landing/copy";
 import { education, statMessages } from "@/lib/landing/messages";
 import { learning, statistics, topics } from "@/lib/landing/research";
 import s from "./landing.module.css";
+import ProductShowcase from "./showcase/ProductShowcase";
 import { landingSections, useLandingNavigation } from "./useLandingNavigation";
 
 const paths = {
@@ -154,13 +155,13 @@ export function Landing() {
             <Link id="emergency-help" href="/emergency" className={s.emergency}>{t("nav.emergency")}<Icon name="external" size={15} /></Link>
           </div>
           <div className={s.meadow}><Image src="/landing/meadow.webp" alt="" width={1672} height={941} unoptimized priority /><div className={s.heroScrim} /></div>
-          <a className={s.explore} href="#awareness" aria-label={c.awareness}><Icon name="down" size={19} /></a>
+          <a className={s.explore} href="#tools" aria-label={c.tools}><Icon name="down" size={19} /></a>
         </section>
         <section id="tools" className={s.tools} aria-labelledby="tools-heading">
           <div className={s.wrap}>
             <div className={s.sectionIntro}><p className={s.label}>{c.tools}</p><h2 id="tools-heading">{c.toolTitle}</h2><p>{c.toolIntro}</p></div>
             <div className={s.entryGrid}>
-              {links.slice(0, 2).map((item) => <article className={s.entry} key={item.href}>
+              {links.slice(0, 2).map((item) => <article className={s.entry} data-entry-trace key={item.href}>
                 <div className={s.entryMeta}><span className={s.iconTile}><Icon name={item.icon} size={23} /></span><span>{c.noAccount}</span></div>
                 <h3><Link className={s.entryLink} href={item.href}>{item.title}<Icon name="arrow" /></Link></h3>
                 <p>{item.detail}</p>
@@ -179,6 +180,7 @@ export function Landing() {
           </div>
         </section>
         {lang !== "en" && <p className={s.review}>{c.review}</p>}
+        <ProductShowcase />
         <Dashboard />
         <section className={`${s.wrap} ${s.section}`} aria-labelledby="education-heading">
           <div className={s.sectionIntro}><p className={s.label}>{c.education}</p><h2 id="education-heading">{c.educationTitle}</h2><p>{c.educationIntro}</p></div>
@@ -193,7 +195,8 @@ export function Landing() {
             <p className={s.label}>{c.campaign}</p><h2 id="campaign-heading">{c.campaignTitle}</h2><p>{c.campaignBody}</p>
             <div className={s.actions}><CTA href="/guidance">{t("nav.getGuidance")}</CTA><CTA href="#digital-safety" secondary>{c.online}</CTA><Link className={s.textLink} href="/support-directory">{t("nav.findSupport")}<Icon name="arrow" size={15} /></Link></div>
           </div>
-          <div className={s.campaignDetails}>
+          <div className={s.campaignDetails} data-privacy-reading>
+            <span className={s.readingMarker} aria-hidden="true" />
             <article><span className={s.iconTile}><Icon name="shield" /></span><h3>{c.privacy}</h3><p>{c.privacyBody}</p><Link className={s.textLink} href="/safety">{t("public.safety")}<Icon name="arrow" size={15} /></Link></article>
             <article id="digital-safety"><span className={s.iconTile}><Icon name="screen" /></span><h3>{c.online}</h3><p>{c.onlineBody}</p><p>{c.onlineTip}</p><Link className={s.textLink} href="/safety-plan">{c.plan}<Icon name="arrow" size={15} /></Link><small>{c.signInRequired}</small></article>
           </div>

@@ -9,6 +9,9 @@
   --gutter: clamp(1rem, 5vw, 4.5rem);
   --section: clamp(2.8rem, 6vw, 6rem);
   --anchor-offset: 8.5rem;
+  --header-height: 7rem;
+  --art-inset: clamp(.65rem, 1.7vw, 1.5rem);
+  --art-radius: clamp(.9rem, 2.1vw, 2rem);
   --feedback: 170ms ease-out;
   min-height: 100vh;
   color: var(--ink);
@@ -40,7 +43,7 @@
   top: 0;
   margin-top: .6rem;
 }
-/* No boxed navbar. A flat page-colored backing keeps the sticky links readable over content. */
+/* The artwork is the header backdrop at the top. Keep sticky controls legible over later sections. */
 .landing[data-scrolled] .header { background: var(--cream); }
 .headerInner { width: min(calc(100% - 2rem), 82rem); margin-inline: auto; display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; min-height: 4.25rem; padding: .45rem clamp(.6rem, 2vw, 1.25rem); }
 .brand { display: inline-flex; align-items: center; flex: none; min-height: 44px; }
@@ -86,7 +89,7 @@
 .hero h1 { margin: .55rem 0 1rem; font-size: clamp(2.65rem, 8.9vw, 4rem); letter-spacing: -.055em; line-height: 1.02; }
 .hero h1 em { color: var(--rose); font-weight: 400; }
 .heroIntro { max-width: 35ch; margin: 0 0 1.2rem; font-size: clamp(.98rem, 1.4vw, 1.14rem); }
-.meadow { position: relative; margin-inline: clamp(.65rem, 1.7vw, 1.5rem); border-radius: clamp(.9rem, 2.1vw, 2rem); overflow: hidden; }
+.meadow { position: relative; margin-inline: var(--art-inset); border-radius: var(--art-radius); overflow: hidden; }
 .meadow img { display: block; width: 100%; height: auto; }
 .heroScrim { display: none; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
@@ -162,7 +165,6 @@
 .source[open] > summary, .more[open] > summary, .topic[open] > summary { background: var(--color-pink-50); }
 .source summary:active, .more > summary:active, .topic summary:active { background: var(--color-pink-100); }
 .disclosureMark { flex: none; }
-.landing details[open] > summary .disclosureMark path:last-child { opacity: 0; }
 .more[open] .moreGrid { margin-top: .7rem; }
 .topic { padding: 0; }
 .topic summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding: .7rem; border-radius: .8rem; color: var(--ink); }
@@ -194,7 +196,8 @@
   .hero {
     display: grid; align-items: center;
     min-height: clamp(40rem, 51vw, 52rem);
-    padding-block: 3.6rem 4rem;
+    margin-top: calc(-1 * var(--header-height));
+    padding-block: calc(var(--header-height) + 3.6rem) 4rem;
   }
   .heroContent { padding: 0 var(--gutter) 0 max(var(--gutter), 39%); }
   .hero h1 { font-size: clamp(3.25rem, 5vw, 5.35rem); }
@@ -202,8 +205,28 @@
   .meadow img { height: 100%; object-fit: cover; object-position: center 56%; }
   .heroScrim {
     display: block; position: absolute; inset: 0;
-    background: radial-gradient(ellipse 54% 66% at 68% 46%, var(--cream) 5%, color-mix(in srgb, var(--cream) 92%, transparent) 37%, transparent 82%);
+    background:
+      linear-gradient(to bottom, color-mix(in srgb, var(--cream) 80%, transparent) 0, color-mix(in srgb, var(--cream) 55%, transparent) var(--header-height), transparent calc(var(--header-height) + 3rem)),
+      radial-gradient(ellipse 54% 66% at 68% 46%, var(--cream) 5%, color-mix(in srgb, var(--cream) 92%, transparent) 37%, transparent 82%);
   }
+}
+@media (min-width: 70.01rem) {
+  .landing { --header-height: 4.25rem; }
+}
+@media (max-width: 57.999rem) {
+  /* Keep the figure below the actions on small screens and use the meadow's sky behind the nav. */
+  .header::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--art-inset);
+    z-index: -1;
+    border-radius: var(--art-radius) var(--art-radius) 0 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, color-mix(in srgb, var(--cream) 78%, transparent) 0 75%, var(--cream)),
+      url("/landing/meadow.webp") center top / 100% auto no-repeat;
+  }
+  .landing[data-scrolled] .header::before { content: none; }
 }
 @media (max-width: 70rem) {
   .headerInner { flex-wrap: wrap; row-gap: 0; }
@@ -240,4 +263,40 @@
     :is(.primary, .secondary, .entryLink, .textLink) svg { transition: translate var(--feedback); }
     :is(.primary, .secondary, .entryLink, .textLink):is(:hover, :focus-visible) svg { translate: 3px 0; }
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .meadow img {
+    position: absolute; inset: -16px 0 auto;
+    height: calc(100% + 16px); object-fit: cover; object-position: center 56%;
+    translate: 0 var(--meadow-drift, 0px);
+  }
+  @media (max-width: 57.999rem) {
+    .meadow { aspect-ratio: 1672 / 941; }
+  }
+}
+.entry { position: relative; }
+.entry::before {
+  content: ""; position: absolute; top: 0; inset-inline: .75rem; height: 1px;
+  background: var(--rose); scale: 0 1; transform-origin: left; pointer-events: none;
+}
+.campaignDetails { position: relative; }
+.readingMarker {
+  position: absolute; inset-inline-start: -.55rem; top: .55rem;
+  width: 2px; height: 1.3rem; border-radius: 999px; background: var(--rose);
+  translate: 0 var(--marker-y, 0px); pointer-events: none;
+}
+.disclosureMark path:last-child { transform-box: view-box; transform-origin: center; }
+.landing details[open] > summary .disclosureMark path:last-child { scale: 1 0; opacity: 0; }
+@keyframes trace-entry { to { scale: 1 1; } }
+@keyframes open-disclosure { from { opacity: .68; translate: 0 -3px; } to { opacity: 1; translate: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .entry[data-entered]::before { animation: trace-entry 380ms ease-out both; }
+  .entry:nth-child(2)[data-entered]::before { animation-delay: 60ms; }
+  .readingMarker { transition: translate 180ms ease-out; }
+  .disclosureMark path:last-child { transition: scale 160ms ease-out, opacity 160ms ease-out; }
+  :is(.source, .more, .topic)[open] > :not(summary) { animation: open-disclosure 160ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry[data-entered]::before { scale: 1 1; }
 }
