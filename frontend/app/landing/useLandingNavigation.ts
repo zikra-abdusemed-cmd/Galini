@@ -16,9 +16,11 @@ export function useLandingNavigation(root: RefObject<HTMLDivElement | null>) {
     let scrolled = false;
     function measure() {
       const top = Number.parseFloat(getComputedStyle(header!).top) || 0;
-      const nextOffset = Math.ceil(header!.offsetHeight + top + 12);
+      const height = header!.offsetHeight;
+      const nextOffset = Math.ceil(height + top + 12);
       if (nextOffset !== offset) {
         offset = nextOffset;
+        page!.style.setProperty("--header-height", `${height}px`);
         page!.style.setProperty("--anchor-offset", `${offset}px`);
       }
     }
@@ -50,6 +52,7 @@ export function useLandingNavigation(root: RefObject<HTMLDivElement | null>) {
       cancelAnimationFrame(frame);
       page.removeAttribute("data-scrolled");
       page.style.removeProperty("--anchor-offset");
+      page.style.removeProperty("--header-height");
     };
   }, [root]);
   return active;
