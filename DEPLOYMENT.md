@@ -18,8 +18,9 @@ Check Supabase's current object storage limits and inactivity policy before laun
 The active application uses the shared Galini session/auth system and expects these canonical variables. Do not use the legacy `ENVIRONMENT`, `SECRET_KEY`, or `SESSION_IDLE_MINUTES` names from older branches:
 
 - `GALINI_ENV=production`
-- `GALINI_DEMO_AUTH=0` (demo personas are off; Find Support still starts with four sample listings, labelled "demonstration" and "unverified", that the API adds on first start when the providers table is empty)
-- `GALINI_CHAT_KEY`: a base64url encoding of exactly 32 random bytes
+- `GALINI_DEMO_AUTH=0` (demo personas are off; startup seeds source-backed support listings and removes legacy demo listings)
+- `GALINI_CHAT_KEY` (required in production; 32 random bytes base64url, protects chat, assistant guidance and consultation text)
+- `GALINI_PUBLIC_URL`, `GALINI_SMTP_HOST`, `GALINI_SMTP_PORT`, `GALINI_SMTP_USER`, `GALINI_SMTP_PASSWORD`, `GALINI_SMTP_FROM`, `GALINI_SMTP_STARTTLS` (optional SMTP password-reset delivery; configure a verified sender and HTTPS frontend URL)
 - `EVIDENCE_ENCRYPTION_KEY`: a Fernet key
 - `DATABASE_URL`: a PostgreSQL URL; `postgres://` and `postgresql://` are normalized automatically
 - `GEMINI_API_KEY`: optional; enables opt-in Amharic/English translation
@@ -40,7 +41,9 @@ Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotatin
 
 4. Wait for the service health check at `/api/v1/health` to pass. Copy the service's `https://...onrender.com` URL.
 
-The Blueprint connects the API to Render Postgres using its internal connection string. The backend creates tables on startup. The first deployment starts with a new cloud database; local SQLite accounts and local uploads are not copied automatically. Render Postgres plan availability, storage, expiry, and backup features vary by plan, so confirm the current terms in the Render dashboard before creating the database.
+The Blueprint connects the API to Render Postgres using its internal connection string. Back up an existing database before deploying this update, then run `alembic upgrade head` from `backend/` with the production database URL. Startup retains an MVP `create_all` compatibility fallback. Keep the existing `GALINI_CHAT_KEY` so legacy assistant and consultation text can be migrated and decrypted. The first deployment to a new cloud database starts empty; local SQLite accounts and local uploads are not copied automatically. Render Postgres plan availability, storage, expiry, and backup features vary by plan, so confirm the current terms in the Render dashboard before creating the database.
+
+New accounts can sign in and use protected modules immediately; account email ownership is not checked. SMTP is only needed if password-reset links should be delivered. Password reset uses `GALINI_PUBLIC_URL` and the `GALINI_SMTP_*` settings. Guest `/guidance`, `/support-directory`, and `/emergency` pages remain public.
 
 ### Optional Galini Telegram bot
 

@@ -32,5 +32,5 @@ Modules may **link** to another feature’s route. They must not query another f
 ## Default local stack
 
 - Frontend: Next.js App Router, TypeScript, Tailwind, design tokens in `frontend/styles/tokens.css`
-- Backend: FastAPI, SQLAlchemy, PBKDF2 password/PIN hashes, Fernet file encryption, SHA-256 integrity
+- Backend: FastAPI, SQLAlchemy, scrypt password/PIN hashes, AES-GCM private text encryption, Fernet evidence encryption, SHA-256 integrity
 - Database: SQLite file under `backend/data/` unless `DATABASE_URL` points at PostgreSQL

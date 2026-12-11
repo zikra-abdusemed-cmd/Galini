@@ -79,7 +79,7 @@ class Principal(NamedTuple):
 
 def require_csrf_header(request: Request) -> None:
     """Require the session-bound CSRF token, while accepting the demo test marker."""
-    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password")):
+    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password", "/assistant/guidance")):
         return
     header = request.headers.get("x-galini-csrf") or request.headers.get("x-csrf-token")
     token = request.cookies.get("galini_csrf")
@@ -162,8 +162,6 @@ def require_unlocked(ctx: Principal = Depends(principal_allow_locked)) -> Princi
 
 
 _reauth_at: dict[str, float] = {}
-
-
 def mark_reauthenticated(session_id: str) -> None:
     _reauth_at[session_id] = utcnow().timestamp()
 
@@ -272,7 +270,7 @@ def _account_payload(user: User, csrf_token: str | None = None) -> dict:
 
 
 @router.post("/register")
-def register(body: RegisterBody, request: Request, response: Response, db: Session = Depends(get_db)):
+def register(body: RegisterBody, response: Response, db: Session = Depends(get_db)):
     existing = db.scalar(select(User).where(User.email == body.email))
     if existing:
         raise AppError(409, "EMAIL_IN_USE", "An account with that email already exists.")
@@ -454,17 +452,4 @@ def seed_demo(db: Session) -> None:
     if db.scalar(select(User.id).limit(1)) is None:
         for uid, role, alias, verified, langs in DEMO_USERS:
             db.add(User(id=uid, role=role, alias=alias, verified=verified, is_demo=True, languages=langs, email=None))
-    from app.core.models import Provider
-    if db.scalar(select(Provider.id).limit(1)) is None:
-        providers = [
-            Provider(id="provider_demo_legal", name="Demo Legal Support Listing", service_type="legal",
-                     description="Demonstration-only legal information listing.", service_area="Ethiopia (demo)",
-                     languages="English, Amharic", contact_method="Demo request form", availability="Demo availability",
-                     accessibility="Ask about accessibility", verified=False, demonstration=True),
-            Provider(id="provider_demo_counseling", name="Demo Counseling Support Listing", service_type="counseling",
-                     description="Demonstration-only psychosocial support listing.", service_area="Ethiopia (demo)",
-                     languages="English, Amharic", contact_method="Demo request form", availability="Demo availability",
-                     accessibility="Ask about accessibility", verified=False, demonstration=True),
-        ]
-        db.add_all(providers)
     db.commit()

@@ -4,6 +4,8 @@ export type Role = "survivor" | ProRole;
 
 export interface Me {
   id: string;
+  email?: string | null;
+  display_name?: string | null;
   role: Role;
   alias: string;
   verified: boolean;
