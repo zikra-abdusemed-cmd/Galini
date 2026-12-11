@@ -5,9 +5,9 @@
   --line: var(--color-border);
   --ink: var(--color-text);
   --muted: var(--color-text-muted);
-  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Sans Ethiopic", serif;
-  --gutter: clamp(1rem, 5vw, 4rem);
-  --section: clamp(2rem, 5vw, 4rem);
+  --display: var(--galini-display);
+  --gutter: var(--galini-gutter);
+  --section: var(--galini-section);
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -97,7 +97,6 @@
   pointer-events: none;
   background: linear-gradient(to bottom, var(--hero-sky), transparent 28%);
 }
-.headlineReveal { display: inline-block; }
 .exploreTools {
   position: absolute;
   inset-inline-start: clamp(1rem, 3vw, 3rem);
@@ -194,13 +193,19 @@
 @media (min-width: 64rem) {
   .home { --hero-navigation-space: 4.5rem; }
 }
-.footer .footerReveal::before { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .headlineReveal { animation: headline-type 620ms steps(24, end) both; }
-  .footerReveal[data-revealed] { animation: footer-rise 460ms ease-out both; }
-  @keyframes headline-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-  @keyframes footer-rise { from { translate: 0 18px; } to { translate: 0 0; } }
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .homeArt {
+      height: calc(100% + 14px);
+      margin-top: -14px;
+      animation: meadow-depth linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 200px;
+    }
+    @keyframes meadow-depth { to { transform: translateY(14px); } }
+  }
 }
+.footer .footerReveal::before { z-index: 1; width: 100%; height: 1px; }
 .pageTitle { padding-block: 2rem 1.4rem; }
 .pageTitle p { margin-top: .75rem; color: var(--muted); font-size: .85rem; }
 .awareness, .future { padding-block: var(--section); border-top: 1px solid var(--line); }
@@ -244,6 +249,7 @@
 .landing details[open] > summary .disclosureMark path:last-child { scale: 1 0; opacity: 0; }
 .campaign, .futureInner { display: grid; gap: 1.4rem clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
 .campaignMessage { padding: clamp(1rem, 3vw, 2rem); background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; }
+.campaignMessage h1, .pageTitle h1 { font: 400 clamp(2rem, 3vw, 2.75rem)/1.15 var(--display); }
 .campaignMessage p { margin-top: .85rem; }
 .campaignDetails { display: grid; gap: 1rem; }
 .campaignDetails article { padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
@@ -301,8 +307,16 @@
   padding: 1.15rem 1.2rem 1.2rem;
   color: var(--ink);
   background: color-mix(in srgb, var(--color-beige-50) 78%, transparent);
-  border-inline-start: 2px solid var(--color-pink-400);
-  backdrop-filter: blur(8px);
+}
+.situationNote::before {
+  width: 2px;
+  height: 100%;
+  background: var(--color-pink-400);
+  transform-origin: top;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .situationNote[data-revealed]::before { animation: note-edge 300ms var(--galini-settle); }
+  @keyframes note-edge { from { transform: scaleY(.2); } }
 }
 @media (min-width: 64rem) {
   .situation .wrap { grid-template-columns: minmax(0, 1.2fr) minmax(16rem, .8fr); }
@@ -332,15 +346,24 @@
 .solutionList a {
   display: block;
   padding: 1.15rem 0;
-  border-top: 1px solid var(--line);
-  transition: padding-inline-start 220ms ease;
+  padding-inline: .5rem;
 }
+.rowEdge::before { width: 100%; height: 1px; background: var(--line); }
 .solutionList li:last-child a { border-bottom: 1px solid var(--line); }
-.solutionList h3 { font-size: clamp(1.45rem, 2.4vw, 2rem); }
+.solutionList h3 { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: clamp(1.45rem, 2.4vw, 2rem); }
 .solutionList p { margin-top: .35rem; max-width: 52ch; color: var(--muted); }
 .solutionList small { display: block; margin-top: .55rem; font-size: .78rem; font-weight: 650; color: var(--rose); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .solutionList a:hover { padding-inline-start: .45rem; }
+.solutionList svg { flex: none; color: var(--rose); }
+.solutionList a:focus-visible { background: var(--color-pink-50); }
+@media (hover: hover) and (pointer: fine) {
+  .solutionList a:hover { background: var(--color-pink-50); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .solutionList svg { transition: transform 160ms var(--galini-settle); }
+  .solutionList a:focus-visible svg { transform: translateX(3px); }
+  @media (hover: hover) and (pointer: fine) {
+    .solutionList a:hover svg { transform: translateX(3px); }
+  }
 }
 @media (min-width: 64rem) {
   .homeSolution { grid-template-columns: minmax(16rem, .7fr) minmax(0, 1.3fr); align-items: start; }
@@ -420,3 +443,14 @@
   text-decoration: none;
 }
 .footerOverlay .primary { color: var(--color-surface); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .topic, .source, .more { interpolate-size: allow-keywords; }
+    :is(.topic, .source, .more)::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 180ms var(--galini-settle), content-visibility 180ms allow-discrete;
+    }
+    :is(.topic, .source, .more)[open]::details-content { block-size: auto; }
+  }
+}

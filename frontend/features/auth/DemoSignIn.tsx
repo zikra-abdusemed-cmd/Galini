@@ -1,4 +1,5 @@
 "use client";
+import { Wordmark } from "@/components/shared/Wordmark";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
@@ -54,7 +55,7 @@ export function DemoSignIn() {
     <div className="galini-product">
       <main className="product-account mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-10">
         <div className="mb-6 flex justify-end"><LanguageSwitcher /></div>
-        <h1 className="product-title font-display">{t("app.name")}</h1>
+        <h1 className="product-title font-display"><Wordmark label={t("app.name")} /></h1>
         <p className="mt-1 text-muted">{t("app.tagline")}</p>
         {demoEnabled && <div className="mt-6"><InlineNotice tone="warning">{t("signin.demoNotice")}</InlineNotice></div>}
         {err && <p role="alert" className="mt-4 text-sm text-danger">{t(err)}</p>}

@@ -1,4 +1,5 @@
 "use client";
+import { Wordmark } from "@/components/shared/Wordmark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -129,7 +130,7 @@ function Frame({ children }: { children: ReactNode }) {
       {/* Desktop: a quiet sidebar keeps the six areas visible without competing with page content. */}
       <aside className="product-paper hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-line lg:flex">
         <div className="px-6 pb-6 pt-7">
-          <p className="font-display text-2xl font-semibold tracking-tight text-pink-700">{t("app.name")}</p>
+          <p className="font-display text-2xl font-semibold tracking-tight text-pink-700"><Wordmark label={t("app.name")} /></p>
           <p className="mt-1 text-xs leading-5 text-muted">{t("app.tagline")}</p>
         </div>
         <nav aria-label={t("nav.label")} className="flex-1 px-3">
@@ -161,7 +162,7 @@ function Frame({ children }: { children: ReactNode }) {
         <header className="product-chrome border-b border-line">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 lg:justify-end lg:px-10">
             <div className="min-w-0 lg:hidden">
-              <p className="font-display text-lg font-semibold leading-tight text-pink-700">{t("app.name")}</p>
+              <p className="font-display text-lg font-semibold leading-tight text-pink-700"><Wordmark label={t("app.name")} /></p>
               <p className="truncate text-xs text-muted">{t("shell.signedInAs", { alias: me?.alias ?? "" })}</p>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -173,6 +174,7 @@ function Frame({ children }: { children: ReactNode }) {
               <QuickExit />
             </div>
           </div>
+          <p className="px-3 pb-1 text-xs text-muted lg:px-10 lg:text-end">{t("public.exitLimits")}</p>
           <nav aria-label={t("nav.label")} className="flex gap-1 overflow-x-auto px-2 py-1 lg:hidden">
             {navigation.map((n) => {
               const active = isActive(n.href);

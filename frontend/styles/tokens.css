@@ -1,5 +1,9 @@
 /* Galini design tokens (from the master prompt). The single source of color truth. */
 :root {
+  --galini-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Sans Ethiopic", serif;
+  --galini-gutter: clamp(1rem, 5vw, 4rem);
+  --galini-section: clamp(2rem, 5vw, 4rem);
+  --galini-settle: cubic-bezier(.22,.65,.26,1);
   --color-background: #fffbfa;
   --color-surface: #ffffff;
   --color-pink-50: #fff1f3;

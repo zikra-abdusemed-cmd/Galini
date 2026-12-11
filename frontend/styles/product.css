@@ -2,7 +2,7 @@
   --product-cream: var(--color-beige-50);
   --product-paper: var(--color-background);
   --product-rose: var(--color-pink-700);
-  --product-gutter: clamp(1rem, 3vw, 2.5rem);
+  --product-gutter: var(--galini-gutter);
   --product-feedback: 170ms ease-out;
   min-inline-size: 0;
   background: var(--product-cream);
@@ -33,7 +33,7 @@
 }
 .product-heading { margin-block-end: clamp(1.25rem, 3vw, 2rem); }
 .product-title {
-  font-size: clamp(1.8rem, 2.5vw, 2.5rem);
+  font-size: clamp(2rem, 3vw, 2.75rem);
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: -.025em;
@@ -49,10 +49,16 @@
   border-radius: .85rem;
   background: var(--color-background);
 }
-.product-chrome {
-  background: var(--product-paper);
-  background: color-mix(in srgb, var(--product-paper) 74%, transparent);
-  backdrop-filter: blur(.5rem);
+.product-chrome, .galini-glass { background: var(--color-background); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .galini-glass {
+    background: color-mix(in srgb, var(--color-background) 93%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .galini-glass { background: var(--color-background); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 .product-nav-link {
   display: inline-flex;
@@ -64,8 +70,8 @@
 .product-nav-link[aria-current="page"] { background: var(--color-pink-50); color: var(--product-rose); font-weight: 650; }
 .product-nav-link[href="/emergency"] { color: var(--color-danger); text-decoration: underline; font-weight: 650; }
 .product-account { min-block-size: 100dvh; }
-.product-account-panel { max-inline-size: 34rem; margin-inline: auto; }
-.product-account-panel :where(h1) { font-size: clamp(1.8rem, 2.5vw, 2.5rem); font-weight: 400; line-height: 1.2; }
+.product-account-panel { max-inline-size: 30rem; margin-inline: auto; }
+.product-account-panel :where(h1) { font-size: clamp(2rem, 3vw, 2.75rem); font-weight: 400; line-height: 1.2; }
 .product-field {
   min-inline-size: 0;
   min-block-size: 44px;
@@ -126,3 +132,37 @@
     .product-nav-link:hover .product-arrow { transform: translateX(2px); }
   }
 }
+.product-note {
+  padding: .85rem 1rem;
+  border-inline-start: 2px solid var(--color-pink-400);
+  background: var(--color-background);
+  max-width: 70ch;
+}
+.product-scenarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .5rem;
+}
+.product-choice[aria-pressed="true"] { box-shadow: inset 3px 0 var(--color-pink-700); }
+.product-nav-link[aria-current="page"] { text-decoration: underline; text-underline-offset: .3em; }
+.product-dialog { border-radius: 1.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .product-dialog[open] { animation: galini-settle-dialog 180ms var(--galini-settle); }
+  @keyframes galini-settle-dialog { from { transform: translateY(5px); } }
+  .product-action:not(:disabled):not([data-variant="danger"]):active,
+  .product-choice:active { transform: translateY(1px); transition: transform 90ms ease-out; }
+}
+.product-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 1.25rem;
+}
+.product-directory article { align-self: start; }
+.product-directory a { overflow-wrap: anywhere; }
+.galini-product :is(h1, h2, h3):is(:lang(am), :lang(ti)) { line-height: 1.35; letter-spacing: normal; }
+.product-file { background: var(--color-surface); }
+.product-file:focus-within { border-color: var(--color-pink-700); }
+.product-file:has(input:disabled) { opacity: .7; }
+.product-field:user-invalid { border-color: var(--color-danger); border-inline-start-width: 3px; }
+.product-choice[aria-checked="true"] { box-shadow: inset 0 -2px var(--color-pink-700); }
+.galini-product table :where(th, td) { vertical-align: top; }

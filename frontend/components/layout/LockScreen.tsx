@@ -1,4 +1,5 @@
 "use client";
+import { Wordmark } from "@/components/shared/Wordmark";
 
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
@@ -40,7 +41,7 @@ export function LockScreen({
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-beige-50 p-6">
       <div className="w-full max-w-md rounded-card border border-border bg-surface p-8 shadow-card">
-        <p className="font-display text-3xl italic text-pink-600">{t("app.name")}</p>
+        <p className="font-display text-3xl italic text-pink-600"><Wordmark label={t("app.name")} /></p>
         <p className="mt-3 text-sm leading-6 text-muted">{t("lock.legacyBody")}</p>
         <form className="mt-6 space-y-4" onSubmit={unlock}>
           {hasPin ? (

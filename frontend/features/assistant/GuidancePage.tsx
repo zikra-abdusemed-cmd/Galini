@@ -159,7 +159,7 @@ export function GuidancePage({ guest = false }: { guest?: boolean }) {
     <PageContainer width="narrow">
       <PageHeader eyebrow={t("nav.guidance")} title={t("guide.title")} description={t("guide.description")} />
 
-      {guest && <p className="mb-6 text-sm leading-6 text-muted">{t("public.guidancePrivacy")}</p>}
+      {guest && <p className="product-note mb-6 text-sm leading-6">{t("public.guidancePrivacy")}</p>}
 
       {!started && knowledge && knowledge.scenarios.length > 0 && (
         <section aria-labelledby="guide-common" className="mb-8">
@@ -168,14 +168,14 @@ export function GuidancePage({ guest = false }: { guest?: boolean }) {
               reviewRequired={knowledge.translation_review?.[lang] === "review_required"} />
           )}
           <h2 id="guide-common" className="font-display text-xl text-ink">{t("guide.common")}</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="product-scenarios mt-3">
             {knowledge.scenarios.map((scenario) => {
               const active = scenario.id === scenarioId;
               const title = scenarioTitle(scenario);
               return (
                 <li key={scenario.id}>
                   <button type="button" aria-pressed={active} onClick={() => setScenarioId(active ? "" : scenario.id)}
-                    className={`product-choice min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${active ? "font-semibold" : "product-paper border-line text-ink hover:border-pink-400"}`}>
+                    className={`product-choice h-full w-full min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${active ? "font-semibold" : "product-paper border-line text-ink hover:border-pink-400"}`}>
                     <span lang={title.lang}>{title.text}</span>
                   </button>
                 </li>
@@ -294,7 +294,7 @@ function Answer({ guest, guidance, fallbackDisclaimer, headingRef, seen }: {
       {notice}
 
       {guidance.scenario_title && (
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-pink-700">{t(guidance.follow_up ? "guide.continuing" : "guide.situation", { title: guidance.scenario_title })}</p>
+        <p className="mb-2 text-xs font-medium text-pink-700">{t(guidance.follow_up ? "guide.continuing" : "guide.situation", { title: guidance.scenario_title })}</p>
       )}
       {guidance.intro && !seen.texts.has(guidance.intro) && <p lang={guidance.lang} className="text-ink">{guidance.intro}</p>}
       {nothingNew && <p className="text-ink">{t("guide.nothingNew")}</p>}
@@ -342,7 +342,7 @@ function Answer({ guest, guidance, fallbackDisclaimer, headingRef, seen }: {
       {nextSteps.length > 0 && (
         <nav aria-label={t("guide.nextTitle")} className="mt-6">
           <h3 className="font-display text-xl text-ink">{t("guide.nextTitle")}</h3>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="product-scenarios mt-3">
             {nextSteps.map((step) => (
               <li key={step.id}>
                 <Link lang={guidance.lang} href={guest ? guestNextSteps[step.href]! : step.href}

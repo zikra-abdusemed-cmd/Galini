@@ -61,7 +61,7 @@ export default function ProfessionalApplicationPage() {
 
   if (!me || me.is_demo) return <p className="p-6">{t("professional.denied")}</p>;
   return (
-    <section className="mx-auto grid max-w-2xl gap-5 p-5 sm:p-8">
+    <section className="product-frame grid max-w-3xl gap-5">
       <h1 className="product-title font-display">{t("professional.title")}</h1>
       {error && <p role="alert" className="text-danger">{t(error)}</p>}
       {!loaded && <p role="status">{t("common.loading")}</p>}

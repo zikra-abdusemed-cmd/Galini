@@ -20,7 +20,7 @@ export default function PublicLandingPage() {
       <section className="product-paper border-b border-line">
         <div className="product-frame max-w-6xl">
           <div>
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[.18em] text-pink-700">Galini · Protect. Preserve. Respond.</p>
+            <p className="mb-4 text-sm font-semibold text-pink-700">Galini · Protect. Preserve. Respond.</p>
             <h1 className="product-title max-w-2xl font-display text-ink">Your safety. Your voice. Your choice.</h1>
             <p className="product-intro mt-4 text-muted">{labels.intro} Galini addresses gender-based violence at home, in relationships, at work and online. Explore information without pressure and choose what feels right for you.</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -36,7 +36,7 @@ export default function PublicLandingPage() {
 
       <section id="awareness" className={section} aria-labelledby="awareness-heading">
         <div className="max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-pink-700">{labels.statistics}</p>
+          <p className="text-sm font-semibold text-pink-700">{labels.statistics}</p>
           <h2 id="awareness-heading" className="mt-3 font-display text-3xl font-semibold text-stone-900 sm:text-4xl">{labels.awareness}</h2>
           <p className="mt-3 leading-relaxed text-muted">These figures come from different surveys and definitions. Read each source and measure before comparing them; they are national research, never Galini incident reports.</p>
           {lang !== "en" && <p className="mt-3 rounded-xl bg-beige-50 p-3 text-sm text-stone-700" lang={lang}>{labels.draft}</p>}
@@ -55,13 +55,13 @@ export default function PublicLandingPage() {
       </section>
 
       <section className="border-y border-line" aria-labelledby="education-heading"><div className={section}>
-        <p className="text-sm font-semibold uppercase tracking-widest text-pink-700">Education · 12 topics</p><h2 id="education-heading" className="mt-3 font-display text-3xl font-semibold">{labels.education}</h2>
+        <p className="text-sm font-semibold text-pink-700">Education · 12 topics</p><h2 id="education-heading" className="mt-3 font-display text-3xl font-semibold">{labels.education}</h2>
         {lang !== "en" && <p lang={lang} className="mt-3 text-sm text-muted">{labels.draft}</p>}
         <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{education[lang].map((item, i) => <details key={item.title} className="product-card product-disclosure group"><summary className="min-h-11 cursor-pointer list-none font-semibold"><span className="mr-3 inline-flex h-8 w-8 items-center justify-center rounded-xl bg-pink-50 text-pink-700" aria-hidden="true">{["◈", "♡", "✳", "◌", "↗", "⌘"][i % 6]}</span>{item.title}<span className="float-right text-pink-700 group-open:rotate-45" aria-hidden="true">＋</span></summary><p lang={lang} className="mt-3 text-sm leading-relaxed text-muted">{item.body}</p></details>)}</div>
       </div></section>
 
       <section className={section} aria-labelledby="campaign-heading"><div className="product-card grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-        <div><p className="text-sm font-semibold uppercase tracking-widest text-pink-700">Survivor safety · privacy · protection</p><h2 id="campaign-heading" className="mt-3 font-display text-3xl font-semibold">{labels.campaign}</h2><p className="mt-4 max-w-2xl leading-relaxed text-ink">You deserve support without judgment, pressure or unnecessary exposure. Explore digital safety, guidance and support options at your own pace. Changes to passwords, tracking or evidence can sometimes increase risk; consider what is safest in your circumstances.</p><p className="mt-4 text-sm text-muted">{labels.noPressure}</p></div>
+        <div><p className="text-sm font-semibold text-pink-700">Survivor safety · privacy · protection</p><h2 id="campaign-heading" className="mt-3 font-display text-3xl font-semibold">{labels.campaign}</h2><p className="mt-4 max-w-2xl leading-relaxed text-ink">You deserve support without judgment, pressure or unnecessary exposure. Explore digital safety, guidance and support options at your own pace. Changes to passwords, tracking or evidence can sometimes increase risk; consider what is safest in your circumstances.</p><p className="mt-4 text-sm text-muted">{labels.noPressure}</p></div>
         <div className="flex flex-wrap gap-3 md:max-w-56"><Link href="/guidance" className={`${button} bg-pink-700 text-white hover:bg-pink-600`}>Get Guidance</Link><Link href="/safety" className={`${button} border border-beige-300 text-pink-700 hover:bg-pink-50`}>Explore safety</Link><Link href="/safety-plan" className={`${button} border border-beige-300 text-pink-700 hover:bg-pink-50`}>Create a Safety Plan</Link></div>
       </div></section>
 

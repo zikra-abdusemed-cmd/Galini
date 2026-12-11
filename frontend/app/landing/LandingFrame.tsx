@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Wordmark } from "@/components/shared/Wordmark";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ResourceReveal } from "@/components/ui/ResourceReveal";
@@ -26,10 +27,10 @@ export function LandingFrame({ active, children, home = false }: { active?: stri
   return (
     <div className={home ? `${s.landing} ${s.home}` : s.landing}>
       <a className={s.skip} href="#main-content">{c.skip}</a>
-      <header className={s.header}>
+      <header className={home ? s.header : `${s.header} galini-glass`}>
         <div className={s.headerInner}>
           <Link href="/" className={s.brand}>
-            <Image src="/landing/galini-wordmark.webp" alt="Galini" width={120} height={37} unoptimized />
+            <Wordmark label={t("app.name")} />
           </Link>
           <nav className={s.mainNav} aria-label={t("nav.label")}>
             {links.map(({ href, label }) => (
@@ -54,7 +55,7 @@ export function LandingFrame({ active, children, home = false }: { active?: stri
             <Image className={s.footerArt} src="/landing/meadow-footer.webp" alt="" width={1672} height={941} unoptimized />
             <div className={s.footerOverlay}>
               <Link href="/" className={s.brand}>
-                <Image src="/landing/galini-wordmark.webp" alt="Galini" width={104} height={32} unoptimized />
+                <Wordmark label={t("app.name")} width={104} />
               </Link>
               <p>{c.end}</p>
               <div className={s.actions}>

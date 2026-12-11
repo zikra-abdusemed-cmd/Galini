@@ -1,4 +1,5 @@
 "use client";
+import { Wordmark } from "@/components/shared/Wordmark";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,7 +18,7 @@ export function QuickExitButton({ url = DEFAULT_EXIT_URL }: { url?: string }) {
     <button
       type="button"
       onClick={() => quickExit(url)}
-      className="min-h-11 cursor-pointer rounded-full border border-beige-300 bg-beige-50 px-4 text-sm font-medium text-text transition-colors duration-200 hover:bg-beige-100"
+      className="min-h-11 cursor-pointer rounded-lg border border-beige-300 bg-beige-50 px-4 text-sm font-medium text-text transition-colors duration-200 hover:bg-beige-100"
     >
       {t("ui.leavePage")}
     </button>
@@ -30,7 +31,7 @@ export function PublicHeader() {
   const path = usePathname();
   return (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-      <Link href="/" className="inline-flex min-h-11 items-center font-display text-2xl text-pink-700">{t("app.name")}</Link>
+      <Link href="/" className="inline-flex min-h-11 items-center font-display text-2xl text-pink-700"><Wordmark label={t("app.name")} /></Link>
       <div className="flex flex-wrap items-center gap-2">
         <Link href="/guidance" aria-current={path === "/guidance" ? "page" : undefined} className="product-nav-link text-sm text-pink-700 underline">{t("nav.getGuidance")}</Link>
         <Link href="/support-directory" aria-current={path === "/support-directory" ? "page" : undefined} className="product-nav-link text-sm text-pink-700 underline">{t("nav.findSupport")}</Link>

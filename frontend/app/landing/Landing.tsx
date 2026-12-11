@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown } from "lucide-react";
+import { ResourceReveal } from "@/components/ui/ResourceReveal";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { solutionCopy } from "@/lib/landing/solution";
@@ -29,7 +30,7 @@ export function Landing() {
         <div className={`${s.wrap} ${s.homeIntro}`}>
           <div className={s.heroCopy}>
             <h1 id="hero-heading">
-              <span key={lang} className={s.headlineReveal}>{c.homeTitle}</span>
+              {c.homeTitle}
             </h1>
             <p className={s.heroIntro}>{c.intro}</p>
             <div className={s.actions}>
@@ -63,7 +64,7 @@ export function Landing() {
             <h2 id="situation-heading">{c.online}</h2>
             <p>{c.onlineBody}</p>
           </div>
-          <p className={s.situationNote}>{c.onlineTip}</p>
+          <ResourceReveal className={s.situationNote}><p>{c.onlineTip}</p></ResourceReveal>
         </div>
       </section>
 
@@ -81,11 +82,13 @@ export function Landing() {
           <ol id="landing-tools" className={s.solutionList}>
             {visibleTools.map(({ href, title, description, account }) => (
               <li key={title}>
-                <Link href={href}>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                  {account ? <small>{c.signInRequired}</small> : null}
-                </Link>
+                <ResourceReveal className={s.rowEdge}>
+                  <Link href={href}>
+                    <h3>{title}<ArrowRight size={16} aria-hidden="true" /></h3>
+                    <p>{description}</p>
+                    {account ? <small>{c.signInRequired}</small> : null}
+                  </Link>
+                </ResourceReveal>
               </li>
             ))}
           </ol>

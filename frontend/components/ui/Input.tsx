@@ -45,7 +45,7 @@ export function FileInput({ className, fileName, ...props }: Omit<InputHTMLAttri
   const { t } = useI18n();
   const descriptionId = useId();
   return (
-    <span className={cn("relative flex min-h-11 min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2 focus-within:outline focus-within:outline-2 focus-within:outline-pink-600", className)}>
+    <span className={cn("product-file relative flex min-h-11 min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2 focus-within:outline focus-within:outline-2 focus-within:outline-pink-600", className)}>
       <input {...props} type="file" aria-describedby={descriptionId} className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
       <span aria-hidden="true" className="rounded-full bg-pink-50 px-3 py-1 text-sm font-medium text-pink-700">{t("ui.chooseFile")}</span>
       <span id={descriptionId} className="min-w-0 break-all text-sm text-muted">{fileName || t("ui.noFile")}</span>

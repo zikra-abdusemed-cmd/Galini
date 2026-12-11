@@ -71,7 +71,7 @@ export default function HomePage() {
         </div>
         {scenarios.length > 0 && (
           <div className="mt-6 border-t border-pink-200 pt-5">
-            <p className="text-xs font-medium uppercase tracking-wide text-pink-700">{t("home.common")}</p>
+            <p className="text-sm font-medium text-pink-700">{t("home.common")}</p>
             <ContentLanguageNotice actual={scenarios.some((scenario) => scenario.lang !== lang) ? "en" : lang}
               reviewRequired={catalog?.translation_review?.[lang] === "review_required"} />
             <ul className="mt-3 flex flex-wrap gap-2">
@@ -92,16 +92,16 @@ export default function HomePage() {
       <section aria-labelledby="home-more" className="mt-10">
         <h2 id="home-more" className="font-display text-2xl font-semibold text-ink">{t("home.more")}</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{t("home.connectNote")}</p>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-5 divide-y divide-line border-y border-line">
           {areas.map((area) => (
-            <li key={area.href} className="product-card product-interactive flex flex-col">
+            <li key={area.href} className="grid items-start gap-2 py-5 md:grid-cols-[minmax(10rem,1fr)_minmax(0,2fr)] md:gap-x-8">
               <h3 className="font-display text-lg font-semibold text-ink">
                 <Link href={area.href} className="rounded-sm hover:text-pink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-700">
                   {t(area.title)}
                 </Link>
               </h3>
-              <p className="mt-2 flex-1 text-sm leading-6 text-muted">{t(area.body)}</p>
-              <div className="mt-4 flex flex-wrap gap-3">
+              <p className="text-sm leading-6 text-muted">{t(area.body)}</p>
+              <div className="flex flex-wrap gap-3 md:col-start-2">
                 <Link href={area.href} className="product-nav-link text-sm font-semibold text-pink-700 underline">
                   {area.href === "/assistant" ? t("home.guidance.cta") : t("plan.open")} <span aria-hidden="true" className="product-arrow ml-2">→</span>
                 </Link>
@@ -119,7 +119,7 @@ export default function HomePage() {
       {me?.role === "counselor" && <Link href="/counsellor/dashboard" className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-pink-700 px-4 font-medium text-white">{t("role.counselor")} · {t("dash.title")}</Link>}
       <SurvivorConsultationOverview />
       {(me?.role === "user" || me?.role === "survivor") && <section aria-labelledby="survivor-awareness" className="product-card mt-10">
-        <p className="text-xs font-semibold uppercase tracking-wide text-pink-700">{awarenessLabels[lang].statistics}</p>
+        <p className="text-xs font-semibold text-pink-700">{awarenessLabels[lang].statistics}</p>
         <h2 id="survivor-awareness" className="mt-2 font-display text-2xl font-semibold">{awarenessLabels[lang].awareness}</h2>
         {lang !== "en" && <p lang={lang} className="mt-2 text-sm text-muted">{awarenessLabels[lang].draft}</p>}
         <p lang="en" className="mt-3 max-w-3xl text-sm leading-6 text-muted"><strong className="mr-1 font-display text-xl text-pink-700">{awarenessStats[0]!.value}</strong>{awarenessStats[0]!.detail} <a className="underline" href={awarenessStats[0]!.url} target="_blank" rel="noreferrer">{awarenessStats[0]!.organization} · {awarenessStats[0]!.published}</a></p>

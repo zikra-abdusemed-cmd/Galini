@@ -29,7 +29,7 @@ const config: Config = {
       fontFamily: {
         // System stack on purpose: no third-party font requests that could leak that someone visited Galini.
         // Headings: a locally installed book serif gives Galini a calm, editorial voice without web-font requests.
-        display: ["Iowan Old Style", "Palatino Linotype", "Palatino", "Charter", "Georgia", "Noto Sans Ethiopic", "serif"],
+        display: ["var(--galini-display)"],
         sans: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Noto Sans", "Noto Sans Ethiopic", "Abyssinica SIL", "sans-serif"],
       },
     },

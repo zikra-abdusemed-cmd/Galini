@@ -22,7 +22,7 @@ export default function ProductShowcase() {
         <h1 id="product-showcase-title">Product demo</h1>
         <p>Illustrative previews with fictional data. Nothing is uploaded, saved, or sent.</p>
       </div>
-      <div className="gp-picker" role="group" aria-label="Choose a product preview">
+      <div className="gp-picker" data-selected={id} role="group" aria-label="Choose a product preview">
         {sceneIds.map((value) => {
           const item = previews[value];
           const Icon = item.icon;
@@ -38,7 +38,7 @@ export default function ProductShowcase() {
           <button type="button" onClick={() => setMode("result")} aria-pressed={mode === "result"}>Show result</button>
         </div>
       </div>
-      <div className="gp-display" data-preview={id}>
+      <div key={id} className="gp-display" data-preview={id}>
         <PreviewStage key={`${id}-${mode}-${run}`} id={id} mode={mode} />
       </div>
       <div className="gp-caption"><p>{feature.result}</p><Link href={feature.path} prefetch={false}>Open {feature.title}<ArrowRight size={17} aria-hidden="true" /></Link></div>

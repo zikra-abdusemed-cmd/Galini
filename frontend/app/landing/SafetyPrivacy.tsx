@@ -18,7 +18,7 @@ export function SafetyPrivacy() {
           </div>
           <div className={s.campaignDetails}>
             <article><span className={s.iconTile}><Icon name="shield" /></span><h3>{c.privacy}</h3><p>{c.privacyBody}</p><Link className={s.textLink} href="/safety">{t("public.safety")}<Icon name="arrow" size={15} /></Link></article>
-            <article id="digital-safety"><span className={s.iconTile}><Icon name="screen" /></span><h3>{c.online}</h3><p>{c.onlineBody}</p><p>{c.onlineTip}</p><Link className={s.textLink} href="/safety-plan">{c.plan}<Icon name="arrow" size={15} /></Link><small>{c.signInRequired}</small></article>
+            <article id="digital-safety"><span className={s.iconTile}><Icon name="screen" /></span><h3>{c.online}</h3><p>{c.onlineBody}</p><p className="product-note">{c.onlineTip}</p><Link className={s.textLink} href="/safety-plan">{c.plan}<Icon name="arrow" size={15} /></Link><small>{c.signInRequired}</small></article>
           </div>
         </section>
     </LandingFrame>
