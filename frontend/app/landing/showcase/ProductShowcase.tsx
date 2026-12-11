@@ -9,7 +9,7 @@ import { sceneIds, type SceneId } from "./scenes";
 export default function ProductShowcase() {
   const [id, setId] = useState<SceneId>("guidance");
   const [run, setRun] = useState(0);
-  const [still, setStill] = useState(false);
+  const [mode, setMode] = useState<"idle" | "play" | "result">("idle");
   useEffect(() => {
     const requested = new URLSearchParams(location.search).get("showcase");
     const scene = sceneIds.find((value) => value === requested);
@@ -28,19 +28,19 @@ export default function ProductShowcase() {
           const item = previews[value];
           const Icon = item.icon;
           return <button key={value} type="button" aria-pressed={id === value} onClick={() => {
-            if (id !== value) { setId(value); setStill(false); }
+            if (id !== value) { setId(value); setMode("idle"); }
           }}><Icon size={18} aria-hidden="true" />{item.title}</button>;
         })}
       </div>
       <div className="gp-controls">
         <p>{feature.summary}</p>
         <div className="gp-playback" role="group" aria-label="Playback controls">
-          <button type="button" onClick={() => { setStill(false); setRun((n) => n + 1); }}><RotateCcw size={16} aria-hidden="true" /> Replay</button>
-          <button type="button" onClick={() => setStill(true)} aria-pressed={still}>Show result</button>
+          <button type="button" onClick={() => { setMode("play"); setRun((n) => n + 1); }}><RotateCcw size={16} aria-hidden="true" /> {mode === "play" ? "Replay" : "Play preview"}</button>
+          <button type="button" onClick={() => setMode("result")} aria-pressed={mode === "result"}>Show result</button>
         </div>
       </div>
       <div className="gp-display" data-preview={id}>
-        <PreviewStage key={`${id}-${run}`} id={id} still={still} />
+        <PreviewStage key={`${id}-${mode}-${run}`} id={id} mode={mode} />
       </div>
       <div className="gp-caption"><p>{feature.result}</p><Link href={feature.path} prefetch={false}>Open {feature.title}<ArrowRight size={17} aria-hidden="true" /></Link></div>
     </div>

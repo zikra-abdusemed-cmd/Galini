@@ -14,6 +14,20 @@ export function useLandingNavigation(root: RefObject<HTMLDivElement | null>) {
     let frame = 0;
     let offset = 0;
     let scrolled = false;
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    const entries = page.querySelectorAll("[data-entry-trace]");
+    const stage = page.querySelector(".gp-display");
+    const reading = page.querySelector<HTMLElement>("[data-privacy-reading]");
+    const digital = reading?.querySelector<HTMLElement>("#digital-safety");
+    const reveal = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.setAttribute("data-entered", "");
+        reveal?.unobserve(target);
+      }
+    }, { threshold: 0.15 });
+    entries.forEach((entry) => reveal?.observe(entry));
+    if (stage) reveal?.observe(stage);
     function measure() {
       const top = Number.parseFloat(getComputedStyle(header!).top) || 0;
       const height = header!.offsetHeight;
@@ -31,6 +45,13 @@ export function useLandingNavigation(root: RefObject<HTMLDivElement | null>) {
         scrolled = nextScrolled;
         page!.toggleAttribute("data-scrolled", scrolled);
       }
+      const drift = motion.matches ? Math.min(200, Math.max(0, window.scrollY)) * 0.08 : 0;
+      page!.style.setProperty("--meadow-drift", `${drift}px`);
+      if (reading && digital) {
+        const readingLine = Math.max(offset + 24, window.innerHeight * 0.48);
+        const atDigital = digital.getBoundingClientRect().top <= readingLine;
+        reading.style.setProperty("--marker-y", atDigital ? `${digital.offsetTop}px` : "0px");
+      }
       let current: string | undefined;
       for (const section of sections) {
         if (section && section.getBoundingClientRect().top <= offset + 16) current = section.id;
@@ -42,13 +63,19 @@ export function useLandingNavigation(root: RefObject<HTMLDivElement | null>) {
     measure();
     update();
     window.addEventListener("scroll", schedule, { passive: true });
+    motion.addEventListener("change", schedule);
     window.addEventListener("resize", resize);
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(resize);
     observer?.observe(header);
+    if (reading) observer?.observe(reading);
     return () => {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", resize);
       observer?.disconnect();
+      reveal?.disconnect();
+      motion.removeEventListener("change", schedule);
+      page.style.removeProperty("--meadow-drift");
+      reading?.style.removeProperty("--marker-y");
       cancelAnimationFrame(frame);
       page.removeAttribute("data-scrolled");
       page.style.removeProperty("--anchor-offset");

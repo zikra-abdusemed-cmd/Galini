@@ -1,6 +1,6 @@
 # Galini showcase rehearsal
 
-The showcase sits after the practical links and before Awareness. One preview plays once in view and holds its result. Selecting another preview or choosing Replay remounts the scene. Show result and reduced motion use the same completed poster. The decorative UI is inert; the actual picker, playback controls and destination links sit outside it.
+The showcase sits after the practical links and before Awareness. The preview starts still. Play preview runs the selected scene once and holds its result. Selecting another preview returns to a still, and Replay restarts playback. Scrolling only reveals the frame. Show result and reduced motion use the same completed poster. The decorative UI is inert; the actual picker, playback controls and destination links sit outside it.
 
 | Scene | Stageshow reference | Beats |
 | --- | --- | --- |

@@ -109,20 +109,24 @@ function Plan({ s }: { s: SceneState }) {
 }
 const views = { guidance: Guidance, vault: Vault, support: Support, plan: Plan };
 
-export default function PreviewStage({ id, still }: { id: SceneId; still: boolean }) {
+export default function PreviewStage({ id, mode }: { id: SceneId; mode: "idle" | "play" | "result" }) {
   const View = views[id];
   const { title, path } = previews[id];
   const FeatureIcon = previews[id].icon;
   return <div className="gp-stage-slot" aria-hidden="true" inert>
     <Stage
       width={820} height={326} compact={{ below: 655, width: 358, height: 440 }}
-      initial={initial} poster={posters[id]} script={still ? undefined : scripts[id]} play="once"
-      cursor={{ at: { wide: { x: 765, y: 300 }, compact: { x: 325, y: 416 } }, ripple: true }}
+      initial={initial} poster={mode === "idle" ? initial : posters[id]} script={mode === "play" ? scripts[id] : undefined} play="on-request"
+      cursor={mode === "play" ? { at: { wide: { x: 765, y: 300 }, compact: { x: 325, y: 416 } }, ripple: true } : undefined}
       tokens={tokens} fidelity="realistic" className="gp-stage"
     >
       {(s, _, layout) => {
+        const step = s.words ? 2 : s.scenario ? 1 : 0;
         const app = <div className="gp-app" data-layout={layout}>
           <div className="gp-toolbar"><span className="gp-feature"><FeatureIcon size={17} />{title}</span><Badge tone="accent">Preview</Badge></div>
+          {id === "guidance" && <div className="gp-steps">
+            {["Choose", "Ask", "Read"].map((label, index) => <span key={label} data-current={mode !== "idle" && step === index ? "" : undefined}>{label}</span>)}
+          </div>}
           <View s={s} />
         </div>;
         return layout === "compact"

@@ -157,7 +157,6 @@
 .source[open] > summary, .more[open] > summary, .topic[open] > summary { background: var(--color-pink-50); }
 .source summary:active, .more > summary:active, .topic summary:active { background: var(--color-pink-100); }
 .disclosureMark { flex: none; }
-.landing details[open] > summary .disclosureMark path:last-child { opacity: 0; }
 .more[open] .moreGrid { margin-top: .7rem; }
 .topic { padding: 0; }
 .topic summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding: .7rem; border-radius: .8rem; color: var(--ink); }
@@ -256,4 +255,40 @@
     :is(.primary, .secondary, .entryLink, .textLink) svg { transition: translate var(--feedback); }
     :is(.primary, .secondary, .entryLink, .textLink):is(:hover, :focus-visible) svg { translate: 3px 0; }
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .meadow img {
+    position: absolute; inset: -16px 0 auto;
+    height: calc(100% + 16px); object-fit: cover; object-position: center 56%;
+    translate: 0 var(--meadow-drift, 0px);
+  }
+  @media (max-width: 57.999rem) {
+    .meadow { aspect-ratio: 1672 / 941; }
+  }
+}
+.entry { position: relative; }
+.entry::before {
+  content: ""; position: absolute; top: 0; inset-inline: .75rem; height: 1px;
+  background: var(--rose); scale: 0 1; transform-origin: left; pointer-events: none;
+}
+.campaignDetails { position: relative; }
+.readingMarker {
+  position: absolute; inset-inline-start: -.55rem; top: .55rem;
+  width: 2px; height: 1.3rem; border-radius: 999px; background: var(--rose);
+  translate: 0 var(--marker-y, 0px); pointer-events: none;
+}
+.disclosureMark path:last-child { transform-box: view-box; transform-origin: center; }
+.landing details[open] > summary .disclosureMark path:last-child { scale: 1 0; opacity: 0; }
+@keyframes trace-entry { to { scale: 1 1; } }
+@keyframes open-disclosure { from { opacity: .68; translate: 0 -3px; } to { opacity: 1; translate: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .entry[data-entered]::before { animation: trace-entry 380ms ease-out both; }
+  .entry:nth-child(2)[data-entered]::before { animation-delay: 60ms; }
+  .readingMarker { transition: translate 180ms ease-out; }
+  .disclosureMark path:last-child { transition: scale 160ms ease-out, opacity 160ms ease-out; }
+  :is(.source, .more, .topic)[open] > :not(summary) { animation: open-disclosure 160ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry[data-entered]::before { scale: 1 1; }
 }

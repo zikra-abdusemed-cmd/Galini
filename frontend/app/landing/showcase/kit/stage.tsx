@@ -15,7 +15,7 @@ import { clamp, easeInOutCubic, isDev, warn } from './util'
 // the look context looks.ts.
 
 /** loop: repeats while on screen. once: plays when first seen, then holds the end. hover: plays while the pointer is over it, settles back when it leaves; on a screen with no hover (a phone) it plays once. */
-export type Play = 'loop' | 'once' | 'hover'
+export type Play = 'loop' | 'once' | 'hover' | 'on-request'
 
 /** Design tokens for a look: `--ss-accent`, `--ss-radius-md`, `--ss-font` and the rest. */
 export type LookTokens = { [token: `--ss-${string}`]: string }
@@ -420,7 +420,7 @@ export function Stage<S extends object>({
     reset()
     const root = fitRef.current!
     let ctrl: AbortController | null = null
-    let onScreen = false
+    let onScreen = play === 'on-request'
     let hovering = false
     let done = false
 
@@ -507,7 +507,7 @@ export function Stage<S extends object>({
           if (play === 'loop' && isDev()) checkSeam(stateRef.current, initial, pos.current, cursor ? resolve(restAt()) : null)
         } while (play === 'loop' && !signal.aborted)
         // Once holds its end state for good; hover holds it until the pointer leaves.
-        if (play === 'once' && !signal.aborted) {
+        if ((play === 'once' || play === 'on-request') && !signal.aborted) {
           done = true
           finishIdle()
         }
@@ -523,14 +523,15 @@ export function Stage<S extends object>({
 
     const markOffscreen = () => stage.toggleAttribute('data-offscreen', !onScreen || document.hidden)
     markOffscreen()
-    const io = new IntersectionObserver(([entry]) => {
+    const io = play === 'on-request' ? null : new IntersectionObserver(([entry]) => {
       if (!entry) return
       onScreen = entry.isIntersecting
       // Off screen its CSS animations pause too, so nothing runs out of view
       markOffscreen()
       onScreen ? start() : stop()
     })
-    io.observe(root)
+    io?.observe(root)
+    if (play === 'on-request') start()
     const onVisibility = () => {
       markOffscreen()
       document.hidden ? stop() : start()
@@ -549,7 +550,7 @@ export function Stage<S extends object>({
       root.addEventListener('pointerleave', leave)
     }
     return () => {
-      io.disconnect()
+      io?.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
       root.removeEventListener('pointerenter', enter)
       root.removeEventListener('pointerleave', leave)

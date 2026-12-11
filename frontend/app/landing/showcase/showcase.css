@@ -53,3 +53,12 @@
   .gp-showcase .gp-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gp-showcase .gp-controls, .gp-showcase .gp-caption { flex-wrap: wrap; }
 }
+.gp-showcase .gp-steps { display: flex; align-items: center; gap: .45rem; padding-block-start: .5rem; font-size: 12px; font-weight: 650; }
+.gp-showcase .gp-steps span { color: var(--color-text-muted); padding: 1px 7px; border-radius: 999px; }
+.gp-showcase .gp-steps span + span::before { content: "→"; margin-inline-end: .35rem; color: var(--color-text-muted); }
+.gp-showcase .gp-steps [data-current] { color: var(--color-pink-700); background: var(--color-pink-50); }
+@keyframes gp-reveal-frame { from { opacity: .78; translate: 0 5px; } to { opacity: 1; translate: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .gp-showcase .gp-display[data-entered] { animation: gp-reveal-frame 230ms ease-out both; }
+  .gp-showcase .gp-steps span { transition: background-color 160ms ease-out, color 160ms ease-out; }
+}
