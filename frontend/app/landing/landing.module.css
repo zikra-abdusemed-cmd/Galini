@@ -44,7 +44,7 @@
 .hero { position: relative; isolation: isolate; min-height: min(47rem, max(39rem, 79svh)); display: grid; justify-items: center; align-items: start; background: var(--cream); text-align: center; }
 .heroImage { z-index: -2; object-fit: cover; object-position: center 58%; }
 .heroScrim { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 51% 32%, color-mix(in srgb, var(--cream) 89%, transparent), color-mix(in srgb, var(--cream) 54%, transparent) 33%, transparent 60%); }
-.heroContent { margin-inline: 1.1rem; width: min(calc(100% - 2.2rem), 46rem); padding: clamp(3rem, 7vh, 5.8rem) 0 7.2rem; animation: arrival .85s ease-out both; }
+.heroContent { margin-inline: 1.1rem; width: min(calc(100% - 2.2rem), 46rem); padding: clamp(3rem, 7vh, 5.8rem) 0 7.2rem; }
 .hero .label { display: flex; justify-content: center; align-items: center; gap: .6rem; }
 .hero .label span { width: .4rem; height: .4rem; border-radius: 50%; background: var(--rose); }
 .hero h1 { margin: .65rem 0 1.2rem; font-size: clamp(3.2rem, 6.15vw, 6.1rem); letter-spacing: -.064em; line-height: .98; text-wrap: balance; }
@@ -118,11 +118,42 @@
 .footer { border-top: 1px solid var(--line); }
 .footer > div, .footer nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1.35rem; }
 .footer > div { padding-block: 1.2rem; }
-@keyframes arrival { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .sectionIntro:not(:focus-within), .campaignMessage:not(:focus-within) { animation: arrival linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
-  }
+/* Entrance is CSS so it starts with the first paint, before the GSAP chunk loads. */
+@keyframes arrival {
+  from { opacity: .8; translate: 0 10px; }
+  to { opacity: 1; translate: 0; }
+}
+@keyframes meadowArrival {
+  from { scale: 1.035; }
+  to { scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero { overflow: clip; }
+  .heroImage { animation: meadowArrival 1.45s cubic-bezier(.22,.61,.36,1) both; }
+  .heroContent > * { animation: arrival .66s cubic-bezier(.2,.68,.24,1) both; }
+  .heroContent h1 { animation-delay: .06s; }
+  .heroContent .heroIntro { animation-delay: .12s; }
+  .heroContent .actions, .heroContent .guest { animation-delay: .18s; }
+  .landing details[open] > :not(summary) { animation: arrival .28s ease-out both; }
+  .landing details:focus-within > :not(summary) { opacity: 1; }
+}
+.mainNav a { position: relative; }
+.mainNav a::after {
+  content: ""; position: absolute; inset: auto .05rem .33rem;
+  height: 1px; background: var(--rose); border-radius: 2px;
+  scale: 0 1; transform-origin: center; transition: scale .24s ease;
+}
+.mainNav a[aria-current="location"] { color: var(--rose); }
+.mainNav a[aria-current="location"]::after { scale: 1; }
+.mainNav a:hover { text-decoration: none; }
+.primary svg, .secondary svg, .textLink svg, .explore svg { transition: translate .22s ease; }
+.primary:active, .secondary:active { transform: translateY(0) scale(.98); }
+.topic { transition: background-color .24s ease, border-color .24s ease; }
+.topic[open] { border-color: var(--color-pink-200); background-color: color-mix(in srgb, var(--color-pink-50) 30%, white); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .primary:hover svg, .secondary:hover svg, .textLink:hover svg { translate: 3px 0; }
+  .explore:hover svg { translate: 0 2px; }
+  .topic:hover { border-color: var(--color-pink-400); }
 }
 @media (max-width: 66rem) {
   .headerInner { flex-wrap: wrap; row-gap: 0; }
@@ -154,6 +185,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :global(html):has(.landing) { scroll-behavior: auto; }
-  .heroContent { animation: none; }
-  .landing a:hover { transform: none; }
+  .landing a:hover, .landing a:active { transform: none; }
 }

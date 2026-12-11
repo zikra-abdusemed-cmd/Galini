@@ -11,6 +11,7 @@ import { landingCopy } from "@/lib/landing/copy";
 import { education, statMessages } from "@/lib/landing/messages";
 import { learning, statistics, topics } from "@/lib/landing/research";
 import s from "./landing.module.css";
+import { landingSections, useLandingMotion } from "./useLandingMotion";
 
 const paths = {
   arrow: "M4 12h15m-6-6 6 6-6 6", down: "M12 4v15m-6-6 6 6 6-6", external: "M6 18 18 6M8 6h10v10",
@@ -81,7 +82,7 @@ function Dashboard() {
   const card = (item: (typeof statistics)[number]) => {
     const [title, description] = statMessages[lang][item.id];
     return (
-      <article key={item.id} className={item.id === "physical" ? s.leadStat : s.stat} aria-labelledby={`stat-${item.id}`}>
+      <article key={item.id} className={item.id === "physical" ? s.leadStat : s.stat} aria-labelledby={`stat-${item.id}`} data-reveal>
         <button type="button" className={s.dismiss} aria-label={`${c.hide} · ${title}`} onClick={() => {
           setHidden((previous) => [...previous, item.id]);
           setAnnouncement(`${c.hidden} ${title}`);
@@ -107,7 +108,7 @@ function Dashboard() {
   return (
     <section id="awareness" className={s.awareness} aria-labelledby="awareness-heading">
       <div className={s.wrap}>
-        <div className={s.sectionIntro}>
+        <div className={s.sectionIntro} data-reveal>
           <p className={s.label}>{c.research}</p>
           <h2 id="awareness-heading" tabIndex={-1} ref={returnFocus}>{c.researchTitle}</h2>
           <p>{c.researchIntro}</p>
@@ -130,6 +131,8 @@ function Dashboard() {
 }
 
 export function Landing() {
+  const page = useRef<HTMLDivElement>(null);
+  const activeSection = useLandingMotion(page);
   const { lang, t } = useI18n();
   const c = landingCopy[lang];
   const links = [
@@ -139,13 +142,13 @@ export function Landing() {
     { href: "/safety-plan", title: c.plan, detail: c.planDescription, icon: "list", private: true },
   ] as const;
   return (
-    <div className={s.landing} id="top">
+    <div className={s.landing} id="top" ref={page}>
       <a className={s.skip} href="#main-content">{c.skip}</a>
       <header className={s.header}>
         <div className={s.headerInner}>
           <Link href="/" className={s.brand}><Image src="/landing/galini-wordmark.webp" alt="Galini" width={120} height={37} unoptimized priority /></Link>
           <nav className={s.mainNav} aria-label={t("nav.label")}>
-            <a href="#awareness">{c.awareness}</a><a href="#tools">{c.tools}</a><a href="#privacy">{c.privacy}</a><a href="#learning">{c.learning}</a>
+            {landingSections.map((id) => <a key={id} href={`#${id}`} aria-current={activeSection === id ? "location" : undefined}>{c[id]}</a>)}
           </nav>
           <div className={s.headerActions}><LanguageSwitcher /><QuickExitButton /></div>
         </div>
@@ -167,17 +170,17 @@ export function Landing() {
         {lang !== "en" && <p className={s.review}>{c.review}</p>}
         <Dashboard />
         <section className={`${s.wrap} ${s.section}`} aria-labelledby="education-heading">
-          <div className={s.sectionIntro}><p className={s.label}>{c.education}</p><h2 id="education-heading">{c.educationTitle}</h2><p>{c.educationIntro}</p></div>
+          <div className={s.sectionIntro} data-reveal><p className={s.label}>{c.education}</p><h2 id="education-heading">{c.educationTitle}</h2><p>{c.educationIntro}</p></div>
           <div className={s.topicGrid}>{topics.map((id) => {
             const [name, description] = education[lang][id];
             const href = id === "support" || id === "health" ? "/support-directory" : id === "digital" ? "#digital-safety" : "/guidance";
-            return <details className={s.topic} key={id}><summary><span className={s.iconTile}><Icon name={topicIcons[id]} /></span><span>{name}</span><Icon name="plus" size={17} /></summary><div><p>{description}</p><Link className={s.textLink} href={href}>{href === "/support-directory" ? t("nav.findSupport") : href === "#digital-safety" ? c.online : t("nav.getGuidance")}<Icon name="arrow" size={15} /></Link></div></details>;
+            return <details className={s.topic} key={id} data-reveal><summary><span className={s.iconTile}><Icon name={topicIcons[id]} /></span><span>{name}</span><Icon name="plus" size={17} /></summary><div><p>{description}</p><Link className={s.textLink} href={href}>{href === "/support-directory" ? t("nav.findSupport") : href === "#digital-safety" ? c.online : t("nav.getGuidance")}<Icon name="arrow" size={15} /></Link></div></details>;
           })}</div>
         </section>
         <section id="tools" className={s.tools} aria-labelledby="tools-heading">
           <div className={s.wrap}>
-            <div className={s.sectionIntro}><p className={s.label}>{c.tools}</p><h2 id="tools-heading">{c.toolTitle}</h2><p>{c.toolIntro}</p></div>
-            <div className={s.toolGrid}>{links.map((item) => <article className={s.tool} key={item.href}>
+            <div className={s.sectionIntro} data-reveal><p className={s.label}>{c.tools}</p><h2 id="tools-heading">{c.toolTitle}</h2><p>{c.toolIntro}</p></div>
+            <div className={s.toolGrid} data-reveal>{links.map((item) => <article className={s.tool} key={item.href} data-reveal-item>
               <span className={s.iconTile}><Icon name={item.icon} size={23} /></span><h3>{item.title}</h3><p>{item.detail}</p>
               <Link className={s.textLink} href={item.href}>{item.title}<Icon name="arrow" size={16} /></Link>
               {"private" in item && <small>{c.signInRequired}</small>}
@@ -186,13 +189,13 @@ export function Landing() {
           </div>
         </section>
         <section id="privacy" className={`${s.wrap} ${s.section} ${s.campaign}`} aria-labelledby="campaign-heading">
-          <div className={s.campaignMessage}>
+          <div className={s.campaignMessage} data-reveal>
             <p className={s.label}>{c.campaign}</p><h2 id="campaign-heading">{c.campaignTitle}</h2><p>{c.campaignBody}</p>
             <div className={s.actions}><CTA href="/guidance">{t("nav.getGuidance")}</CTA><CTA href="#digital-safety" secondary>{c.online}</CTA><Link className={s.textLink} href="/support-directory">{t("nav.findSupport")}<Icon name="arrow" size={15} /></Link></div>
           </div>
-          <div className={s.campaignDetails}>
-            <article><span className={s.iconTile}><Icon name="shield" /></span><h3>{c.privacy}</h3><p>{c.privacyBody}</p><Link className={s.textLink} href="/safety">{t("public.safety")}<Icon name="arrow" size={15} /></Link></article>
-            <article id="digital-safety"><span className={s.iconTile}><Icon name="screen" /></span><h3>{c.online}</h3><p>{c.onlineBody}</p><p>{c.onlineTip}</p><Link className={s.textLink} href="/safety-plan">{c.plan}<Icon name="arrow" size={15} /></Link><small>{c.signInRequired}</small></article>
+          <div className={s.campaignDetails} data-reveal>
+            <article data-reveal-item><span className={s.iconTile}><Icon name="shield" /></span><h3>{c.privacy}</h3><p>{c.privacyBody}</p><Link className={s.textLink} href="/safety">{t("public.safety")}<Icon name="arrow" size={15} /></Link></article>
+            <article id="digital-safety" data-reveal-item><span className={s.iconTile}><Icon name="screen" /></span><h3>{c.online}</h3><p>{c.onlineBody}</p><p>{c.onlineTip}</p><Link className={s.textLink} href="/safety-plan">{c.plan}<Icon name="arrow" size={15} /></Link><small>{c.signInRequired}</small></article>
           </div>
         </section>
         <section className={s.future} aria-labelledby="future-heading">
@@ -202,11 +205,11 @@ export function Landing() {
           </div>
         </section>
         <section id="learning" className={`${s.wrap} ${s.section}`} aria-labelledby="learning-heading">
-          <div className={s.sectionIntro}><p className={s.label}>{c.learning}</p><h2 id="learning-heading">{c.learningTitle}</h2><p>{c.learningNote}</p></div>
-          <div className={s.resourceGrid}>{learning.map((item) => <article className={s.tool} key={item.id}><span className={s.iconTile}><Icon name="book" size={23} /></span><h3 lang="en">{item.name}</h3><p>{c[item.id]}</p><External href={item.url}>{item.name}</External><small>{c.checked} <time dateTime={item.checked}>{item.checked}</time></small></article>)}</div>
+          <div className={s.sectionIntro} data-reveal><p className={s.label}>{c.learning}</p><h2 id="learning-heading">{c.learningTitle}</h2><p>{c.learningNote}</p></div>
+          <div className={s.resourceGrid} data-reveal>{learning.map((item) => <article className={s.tool} key={item.id} data-reveal-item><span className={s.iconTile}><Icon name="book" size={23} /></span><h3 lang="en">{item.name}</h3><p>{c[item.id]}</p><External href={item.url}>{item.name}</External><small>{c.checked} <time dateTime={item.checked}>{item.checked}</time></small></article>)}</div>
         </section>
         <section className={s.about} aria-labelledby="about-heading"><div className={`${s.wrap} ${s.futureInner}`}><div><p className={s.label}>{c.about}</p><h2 id="about-heading">{c.aboutTitle}</h2><p>{c.aboutBody}</p></div><div><h3>{c.languages}</h3><ul className={s.languageList}>{LANGS.map((language) => <li key={language.code} lang={language.code}>{language.label}</li>)}</ul><LanguageSwitcher /></div></div></section>
-        <section className={s.end}><p className={s.label}>{c.motto}</p><h2>{c.end}</h2><div className={s.actions}><CTA href="/guidance">{t("nav.getGuidance")}</CTA><CTA href="/support-directory" secondary>{t("nav.findSupport")}</CTA></div></section>
+        <section className={s.end}><div data-reveal><p className={s.label}>{c.motto}</p><h2>{c.end}</h2><div className={s.actions}><CTA href="/guidance">{t("nav.getGuidance")}</CTA><CTA href="/support-directory" secondary>{t("nav.findSupport")}</CTA></div></div></section>
       </main>
       <footer className={s.footer}><div className={s.wrap}><Link href="#top" className={s.brand}><Image src="/landing/galini-wordmark.webp" alt="Galini" width={104} height={32} unoptimized /></Link><nav aria-label={t("nav.label")}><Link href="/emergency" className={s.emergency}>{t("nav.emergency")}</Link><Link href="/safety">{t("public.safety")}</Link><Link href="/login">{t("auth.signIn")}</Link></nav><QuickExitButton /></div></footer>
     </div>
