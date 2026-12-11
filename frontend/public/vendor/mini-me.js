@@ -1,6 +1,7 @@
 /* mini-me widget, copied on 2026-12-05 from https://mini-me-teal.vercel.app/mini-me.js and reviewed:
  * no network requests, no cookies; it only uses sessionStorage to show its intro once per tab.
- * Served from Galini on purpose so visiting Home makes no third-party request. Re-review before updating. */
+ * Served from Galini on purpose so visiting Home makes no third-party request.
+ * Local adaptation: Galini supplies translated speech and labels through ui-copy. Re-review before updating. */
 //#region src/character/look.ts
 var e = (e) => e.map(([e, t]) => ({
 	id: e,
@@ -1263,6 +1264,7 @@ var dt = [
 		"name",
 		"tagline",
 		"lines",
+		"ui-copy",
 		"size",
 		"static"
 	];
@@ -1388,7 +1390,18 @@ var dt = [
 			click: st(this.getAttribute("lines")).map((e) => e.slice(0, 140)),
 			covered: this.look.hijab !== "none" && this.look.hijab !== "turban",
 			hasHair: this.look.hair !== "none" && this.look.hijab === "none"
-		}), this.ui?.btn.setAttribute("aria-label", `${e || "Mini me"}. Click to say hi`);
+		});
+		let label = `${e || "Mini me"}. Click to say hi`;
+		try {
+			const copy = JSON.parse(this.getAttribute("ui-copy") || "{}");
+			const strings = ["welcomeBack", "softLanding", "dizzy", "ouch", "scoot"];
+			for (const key of strings) if (typeof copy[key] === "string" && copy[key]) this.lines[key] = copy[key];
+			for (const key of ["intro", "pickup", "angry"]) {
+				if (Array.isArray(copy[key]) && copy[key].length && copy[key].every(line => typeof line === "string" && line)) this.lines[key] = copy[key];
+			}
+			if (typeof copy.label === "string" && copy.label) label = copy.label;
+		} catch { /* keep the widget defaults if localized copy is missing or invalid */ }
+		this.ui?.btn.setAttribute("aria-label", label);
 	}
 	applySize() {
 		let e = this.m;

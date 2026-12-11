@@ -42,5 +42,5 @@ Pages (all inside one shared shell): `/support/chat`, `/safety-plan`, `/privacy`
 - **Amharic UI text is an AI draft and needs review by a native speaker**, ideally someone with GBV-support experience. This includes the safety plan content.
 - Auto-lock timing runs in the browser; closing the tab does not lock the server session (it expires by the normal idle timeout).
 - A PIN is a screen lock, not strong authentication: 4 digits is guessable by someone with unlimited device access, which is why attempts are limited and the page says so.
-- Translation consent is per account, not per conversation. Afaan Oromoo and Tigrinya are not supported yet.
+- Translation consent is per account, not per conversation. The chat translation service still accepts English and Amharic only. Phases 3B and 3C supply Afaan Oromoo and Tigrinya interface and curated content drafts. Missing curated translations use labeled English fallback. See the [locale contract](integration-guide.md#locale-contract-phase-3) for coverage and review requirements.
 - Not tested with a screen reader or on PostgreSQL.

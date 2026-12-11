@@ -1,14 +1,14 @@
 "use client";
 
 import { PageHeader } from "@/components/ui/Feedback";
+import { ContentLanguageNotice } from "@/components/shared/ContentLanguageNotice";
 import { PageContainer } from "@/components/ui/FeatureLayout";
 import { api } from "@/lib/api";
 import { useI18n, type Key } from "@/lib/i18n";
+import { localizeField, type GuidanceCatalog } from "@/lib/i18n/content";
 import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useState } from "react";
-
-type Scenario = { id: string; title: string; title_am?: string };
 
 // The companion character's appearance, exactly as provided for the Home page.
 const MINI_ME_LOOK =
@@ -23,13 +23,25 @@ const areas: { href: string; title: Key; body: Key }[] = [
 
 export default function HomePage() {
   const { t, lang } = useI18n();
-  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [catalog, setCatalog] = useState<GuidanceCatalog | null>(null);
+  const scenarios = catalog?.scenarios.map((scenario) => ({ id: scenario.id, ...localizeField(scenario, "title", lang) })) ?? [];
+  const companionCopy = {
+    label: t("home.mini.label"),
+    intro: [t("home.mini.hello"), t("home.mini.intro"), t("home.mini.tagline"), t("home.mini.look")],
+    welcomeBack: t("home.mini.back"),
+    pickup: t("home.mini.pickup").split("|").map((line) => line.trim()),
+    angry: t("home.mini.angry").split("|").map((line) => line.trim()),
+    softLanding: t("home.mini.landing"),
+    dizzy: t("home.mini.dizzy"),
+    ouch: t("home.mini.ouch"),
+    scoot: t("home.mini.scoot"),
+  };
 
   useEffect(() => {
     // Optional shortcuts only: if this fails, the main route into guidance still works.
-    api<{ data: { scenarios: Scenario[] } }>("/api/v1/assistant/scenarios")
-      .then((response) => setScenarios(response.data.scenarios))
-      .catch(() => setScenarios([]));
+    api<{ data: GuidanceCatalog }>("/api/v1/assistant/scenarios")
+      .then((response) => setCatalog(response.data))
+      .catch(() => setCatalog(null));
   }, []);
 
   return (
@@ -37,7 +49,7 @@ export default function HomePage() {
       {/* Self-hosted copy: loading it from its original domain would reveal every Home visit to a third party. */}
       <Script src="/vendor/mini-me.js" type="module" strategy="afterInteractive" />
       {/* A floating companion: it positions itself over the page and removes itself when you leave Home. */}
-      <mini-me name={t("app.name")} tagline={t("home.mini.tagline")} look={MINI_ME_LOOK} lines={t("home.mini.lines")} />
+      <mini-me name={t("app.name")} look={MINI_ME_LOOK} lines={t("home.mini.lines")} ui-copy={JSON.stringify(companionCopy)} />
       <PageHeader eyebrow={t("home.eyebrow")} title={t("home.title")} description={t("home.description")} />
 
       <section aria-labelledby="home-guidance" className="rounded-card border border-pink-100 bg-pink-50 p-6 sm:p-8">
@@ -54,12 +66,15 @@ export default function HomePage() {
         {scenarios.length > 0 && (
           <div className="mt-6 border-t border-pink-200 pt-5">
             <p className="text-xs font-medium uppercase tracking-wide text-pink-700">{t("home.common")}</p>
+            <ContentLanguageNotice actual={scenarios.some((scenario) => scenario.lang !== lang) ? "en" : lang}
+              reviewRequired={catalog?.translation_review?.[lang] === "review_required"} />
             <ul className="mt-3 flex flex-wrap gap-2">
               {scenarios.map((scenario) => (
                 <li key={scenario.id}>
                   <Link href={`/assistant?scenario=${encodeURIComponent(scenario.id)}`}
+                    lang={scenario.lang}
                     className="inline-flex min-h-10 items-center rounded-full border border-pink-200 bg-surface px-4 text-sm text-ink transition-colors hover:border-pink-400">
-                    {(lang === "am" && scenario.title_am) || scenario.title}
+                    {scenario.text}
                   </Link>
                 </li>
               ))}

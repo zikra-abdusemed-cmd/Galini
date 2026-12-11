@@ -2,16 +2,17 @@ import json
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth import AuthContext, require_csrf_header, require_unlocked
 from app.core.database import get_db
 from app.core.models import AssistantMessage, AssistantSession
-from app.modules.assistant.engine import build_response, load_knowledge
+from app.modules.assistant.engine import TRANSLATED_LOCALES, build_response, load_knowledge
 
 router = APIRouter(prefix="/assistant", tags=["assistant"], dependencies=[Depends(require_csrf_header)])
+public_router = APIRouter(prefix="/public/assistant", tags=["public guidance"])
 
 
 class CreateSessionBody(BaseModel):
@@ -21,7 +22,11 @@ class CreateSessionBody(BaseModel):
 class MessageBody(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     scenario_id: str | None = Field(default=None, max_length=80)
-    lang: Literal["en", "am"] = "en"
+    lang: Literal["en", "am", "om", "ti"] = "en"
+
+
+class GuestMessageBody(MessageBody):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
 def _serialize_message(message: AssistantMessage) -> dict:
@@ -45,16 +50,33 @@ def _serialize_message(message: AssistantMessage) -> dict:
     }
 
 
-@router.get("/scenarios")
-def list_scenarios(_: AuthContext = Depends(require_unlocked)):
+def _scenarios() -> dict:
     knowledge = load_knowledge()
     return {
         "data": {
             "disclaimer": knowledge["disclaimer"],
-            "disclaimer_am": knowledge.get("disclaimer_am", knowledge["disclaimer"]),
+            **{f"disclaimer_{lang}": knowledge[f"disclaimer_{lang}"] for lang in TRANSLATED_LOCALES
+               if knowledge.get(f"disclaimer_{lang}")},
             "scenarios": knowledge["scenarios"],
+            "translation_review": knowledge.get("translation_review", {}),
         }
     }
+
+
+@router.get("/scenarios")
+def list_scenarios(_: AuthContext = Depends(require_unlocked)):
+    return _scenarios()
+
+
+@public_router.get("/scenarios")
+def list_guest_scenarios():
+    return _scenarios()
+
+
+@public_router.post("/answer")
+def answer_guest(body: GuestMessageBody):
+    # The public operation has no session, database dependency, or conversation history.
+    return {"data": build_response(body.content, body.scenario_id, body.lang)}
 
 
 @router.post("/sessions")
@@ -148,6 +170,9 @@ def post_message(
             "id": assistant_message.id,
             "role": "assistant",
             "content": assistant_message.content,
+            "lang": result["lang"],
+            "requested_lang": result["requested_lang"],
+            "translation_review": result["translation_review"],
             "sections": result["sections"],
             "sources": result["sources"],
             "scenario_id": result["scenario_id"],

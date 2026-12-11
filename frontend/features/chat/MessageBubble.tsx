@@ -1,9 +1,9 @@
 "use client";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Key } from "@/lib/i18n";
 import type { ChatMessage } from "@/types/chat";
 import { clock } from "./labels";
 
-export interface TranslationView { status: "loading" | "done" | "error"; text?: string; aiGenerated?: boolean; error?: string }
+export interface TranslationView { status: "loading" | "done" | "error"; text?: string; aiGenerated?: boolean; error?: Key }
 
 function Receipt({ m }: { m: ChatMessage }) {
   const { t } = useI18n();
@@ -37,7 +37,7 @@ export function MessageBubble({
         {translation && (
           <div className={`mt-2 border-t pt-2 ${mine ? "border-white/30" : "border-line"}`}>
             {translation.status === "loading" && <p className="text-sm opacity-80">{t("tr.translating")}</p>}
-            {translation.status === "error" && <p role="alert" className={`text-sm ${mine ? "text-white" : "text-danger"}`}>{translation.error}</p>}
+            {translation.status === "error" && <p role="alert" className={`text-sm ${mine ? "text-white" : "text-danger"}`}>{t(translation.error ?? "err.generic")}</p>}
             {translation.status === "done" && (
               <>
                 <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{translation.text}</p>

@@ -1,25 +1,68 @@
 import { describe, expect, it } from "vitest";
 import { am } from "./am";
 import { en } from "./en";
-import { translate } from "./index";
+import { om } from "./om";
+import { ti } from "./ti";
+import { isLang, LANGS, locale, preferredLanguage, translate } from "./index";
+import { localizeField } from "./content";
+import { safetyContentLanguage, type SafetyInstructions } from "@/lib/api/plan";
 
 describe("dictionaries", () => {
-  it("Amharic has exactly the English keys (nothing missing, nothing extra)", () => {
-    expect(Object.keys(am).sort()).toEqual(Object.keys(en).sort());
+  it.each([["am", am], ["om", om], ["ti", ti]])("%s has exactly the English keys", (_lang, dict) => {
+    expect(Object.keys(dict).sort()).toEqual(Object.keys(en).sort());
   });
-  it("every Amharic string is non-empty and uses the same {placeholders} as English", () => {
+  it.each([["am", am], ["om", om], ["ti", ti]])("%s preserves placeholders and non-empty output", (_lang, dict) => {
     const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
     for (const k of Object.keys(en) as (keyof typeof en)[]) {
-      expect(am[k].trim(), k).not.toBe("");
-      expect(ph(am[k]), `placeholders in ${k}`).toBe(ph(en[k]));
+      expect(dict[k].trim(), k).not.toBe("");
+      expect(ph(dict[k]), `placeholders in ${k}`).toBe(ph(en[k]));
     }
   });
-  it("Amharic strings actually contain Ethiopic script (catches accidental English copies)", () => {
-    const allowedLatin = new Set(["tr.draftToEn", "tr.consent.2", "about.1"]); // contain brand/technical Latin by design
-    for (const k of Object.keys(am) as (keyof typeof am)[]) {
-      if (k === "app.name" || allowedLatin.has(k)) continue;
-      expect(/[ሀ-፿]/.test(am[k]), k).toBe(true);
+  const intentionalEnglish = new Set(["app.name", "priv.qe.wikipedia", "ev.cat.url", "ev.badge.telegram"]);
+  it.each([["am", am], ["om", om], ["ti", ti]])("%s has no unintended English copies", (_lang, dict) => {
+    for (const key of Object.keys(en) as (keyof typeof en)[]) {
+      if (!intentionalEnglish.has(key)) expect(dict[key], key).not.toBe(en[key]);
     }
+  });
+  it.each([["am", am], ["ti", ti]])("%s uses Ethiopic script in ordinary interface strings", (_lang, dict) => {
+    for (const key of Object.keys(dict) as (keyof typeof en)[]) {
+      if (!intentionalEnglish.has(key)) expect(/\p{Script=Ethiopic}/u.test(dict[key]), key).toBe(true);
+    }
+  });
+});
+
+describe("locale selection", () => {
+  it.each(LANGS)("accepts and restores $code or detects its browser locale", ({ code, locale: tag }) => {
+    expect(isLang(code)).toBe(true);
+    expect(preferredLanguage(code, "fr-FR")).toBe(code);
+    expect(preferredLanguage(null, tag)).toBe(code);
+    expect(locale(code)).toBe(tag);
+  });
+  it("falls back safely for invalid values", () => {
+    expect(isLang("__proto__")).toBe(false);
+    expect(preferredLanguage("invalid", "TI-et")).toBe("ti");
+    expect(preferredLanguage("invalid", "fr-FR")).toBe("en");
+  });
+  it.each(["om", "ti"] as const)("localizes the safety advisory in %s", (lang) => {
+    expect(translate(lang, "plan.safetyBody")).not.toBe(en["plan.safetyBody"]);
+  });
+});
+
+describe("curated content", () => {
+  it("reports the actual language of a localized or missing Guidance field", () => {
+    const scenario = { title: "English scenario", title_om: "Haala", title_ti: "ኩነታት" };
+    expect(localizeField(scenario, "title", "om")).toEqual({ text: "Haala", lang: "om" });
+    expect(localizeField(scenario, "title", "ti")).toEqual({ text: "ኩነታት", lang: "ti" });
+    expect(localizeField(scenario, "title", "am")).toEqual({ text: "English scenario", lang: "en" });
+  });
+
+  it("falls back to English for a checklist with an incomplete locale", () => {
+    const title = { en: "Group", om: "Garee", ti: "ጉጅለ" };
+    const groups: SafetyInstructions["groups"] = [{ id: "group", title, items: [{
+      id: "step", title, why: title, caution: { en: "Caution", om: "Of eeggadhu" },
+    }] }];
+    expect(safetyContentLanguage(groups, "om")).toBe("om");
+    expect(safetyContentLanguage(groups, "ti")).toBe("en");
   });
 });
 

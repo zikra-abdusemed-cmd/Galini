@@ -1,10 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { am } from "@/lib/i18n/am";
+import { en } from "@/lib/i18n/en";
+import { om } from "@/lib/i18n/om";
+import { ti } from "@/lib/i18n/ti";
+import { LANGUAGE_COOKIE, preferredLanguage } from "@/lib/i18n/preference";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
+function sessionUnavailable(request: NextRequest) {
+  const browserLanguage = request.headers.get("accept-language")?.split(/[,;]/)[0];
+  const lang = preferredLanguage(request.cookies.get(LANGUAGE_COOKIE)?.value ?? null, browserLanguage);
+  const dictionary = { en, am, om, ti }[lang];
+  return new NextResponse(
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Galini</title></head><body><main><h1>${dictionary["ui.sessionUnavailable"]}</h1><a href="/">${dictionary["nav.home"]}</a></main></body></html>`,
+    { status: 503, headers: { ...noStore, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'" } },
+  );
+}
+
 export async function middleware(request: NextRequest) {
-  const cookie = request.headers.get("cookie");
-  if (!cookie) return NextResponse.redirect(new URL("/login", request.url), { headers: noStore });
+  if (!request.cookies.get("galini_session")?.value) {
+    return NextResponse.redirect(new URL("/login", request.url), { headers: noStore });
+  }
+  const cookie = request.headers.get("cookie") ?? "";
 
   // This is the same trusted backend target as the API rewrite. Never follow a
   // redirect with the incoming credentials or accept a client-supplied target.
@@ -14,10 +31,7 @@ export async function middleware(request: NextRequest) {
       : ""
   );
   if (!backend) {
-    return new NextResponse("API_PROXY_TARGET is not configured.", {
-      status: 503,
-      headers: { ...noStore, "Content-Type": "text/plain; charset=utf-8" },
-    });
+    return sessionUnavailable(request);
   }
   try {
     const session = await fetch(new URL("/api/v1/auth/me", backend), {
@@ -35,10 +49,7 @@ export async function middleware(request: NextRequest) {
   } catch {
     // A protected page is unavailable until the session can be checked.
   }
-  return new NextResponse("Unable to verify your session. Please try again.", {
-    status: 503,
-    headers: { ...noStore, "Content-Type": "text/plain; charset=utf-8" },
-  });
+  return sessionUnavailable(request);
 }
 
 export const config = {

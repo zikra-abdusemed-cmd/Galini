@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
-import { errorText, useI18n } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,7 +14,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
@@ -28,7 +28,7 @@ export default function LoginPage() {
       });
       router.replace("/home");
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     } finally {
       setPending(false);
     }
@@ -49,7 +49,7 @@ export default function LoginPage() {
             required
             value={email}
             onBlur={() => {
-              if (email && !email.includes("@")) setError(t("auth.invalidEmail"));
+              if (email && !email.includes("@")) setError("auth.invalidEmail");
             }}
             onChange={(event) => setEmail(event.target.value)}
           />
@@ -65,7 +65,7 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-danger">{t(error)}</p> : null}
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? t("auth.signingIn") : t("auth.signIn")}
         </Button>

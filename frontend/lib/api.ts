@@ -28,16 +28,16 @@ export async function apiResponse(path: string, init: RequestInit = {}): Promise
   if (!(init.body instanceof FormData) && !headers.has("Content-Type") && init.body) {
     headers.set("Content-Type", "application/json");
   }
-  if (method !== "GET" && method !== "HEAD") {
+  if (init.credentials !== "omit" && method !== "GET" && method !== "HEAD") {
     const csrf = readCookie("galini_csrf");
     if (csrf) headers.set("X-CSRF-Token", csrf);
   }
   headers.set("X-Request-Id", crypto.randomUUID());
 
   const response = await fetch(path, {
+    credentials: "include",
     ...init,
     headers,
-    credentials: "include",
   });
 
   if (!response.ok) {

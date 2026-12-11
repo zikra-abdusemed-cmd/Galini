@@ -10,17 +10,34 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import User, current_user, require_csrf_header
 from app.core.database import get_db, iso, utcnow
-from app.modules.safety_plan.content import GROUPS, ITEM_IDS, ITEMS
+from app.modules.safety_plan.content import GROUPS, ITEM_IDS, ITEMS, TRANSLATION_REVIEW
 from app.modules.safety_plan.models import SafetyPlanProgress
 from app.shared import audit
 from app.shared.errors import AppError
 
 router = APIRouter(prefix="/api/v1/safety-plan", tags=["safety plan"], dependencies=[Depends(require_csrf_header)])
+public_router = APIRouter(prefix="/api/v1/public/safety-plan", tags=["public safety"])
 
 
 class ItemPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: Literal["complete", "incomplete", "not_applicable"]
+
+
+@public_router.get("")
+def get_general_safety():
+    groups = [
+        {
+            "id": group["id"],
+            "title": group["title"],
+            "items": [
+                {key: item[key] for key in ("id", "title", "why", "caution")}
+                for item in ITEMS if item["group"] == group["id"]
+            ],
+        }
+        for group in GROUPS
+    ]
+    return {"data": {"groups": groups, "translation_review": TRANSLATION_REVIEW}}
 
 
 def _plan(db: Session, user: User) -> dict:
@@ -32,7 +49,7 @@ def _plan(db: Session, user: User) -> dict:
     applicable = sum(1 for i in ITEMS if marks.get(i["id"]) != "not_applicable")
     done = sum(1 for i in ITEMS if marks.get(i["id"]) == "complete")
     items = [item for group in groups for item in group["items"]]
-    return {"groups": groups, "items": items, "summary": {"applicable": applicable, "complete": done},
+    return {"groups": groups, "items": items, "translation_review": TRANSLATION_REVIEW, "summary": {"applicable": applicable, "complete": done},
             "status": "complete" if done > 0 else "in_progress"}
 
 

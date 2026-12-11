@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { errorText, useI18n } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import type { TranslationApi } from "./useTranslation";
 
 const MAX = 4000; // matches backend limit
@@ -18,7 +18,7 @@ export function Composer({
   const [text, setText] = useState("");
   const [original, setOriginal] = useState<string | null>(null); // draft before AI translation, so it can be restored
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<Key | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const resize = () => { const el = ref.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; } };
@@ -42,7 +42,7 @@ export function Composer({
       setOriginal(src);
       setText(r.translation); // goes into the box for the person to read and edit. It is NEVER sent automatically.
       requestAnimationFrame(resize);
-    } catch (e) { setErr(errorText(e, t)); } finally { setBusy(false); }
+    } catch (e) { setErr(errorKey(e)); } finally { setBusy(false); }
   };
 
   if (disabled) {
@@ -54,7 +54,7 @@ export function Composer({
       {(original !== null || err || (tr.available && text.trim())) && (
         <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
           {original !== null && <p className="w-full text-xs text-muted">{t("tr.draftNotice")}</p>}
-          {err && <p role="alert" className="w-full text-xs text-danger">{err}</p>}
+          {err && <p role="alert" className="w-full text-xs text-danger">{t(err)}</p>}
           {tr.available && text.trim() && (
             <>
               <button type="button" disabled={busy} aria-label={t("tr.draftToEnLabel")} onClick={() => translateDraft("en")}

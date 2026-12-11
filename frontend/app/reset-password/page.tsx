@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
-import { errorText, useI18n } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -15,18 +15,18 @@ function ResetPasswordForm() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const [pending, setPending] = useState(false);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (password.length < 10) { setError(t("auth.passwordShort")); return; }
-    if (password !== confirm) { setError(t("auth.mismatch")); return; }
+    if (password.length < 10) { setError("auth.passwordShort"); return; }
+    if (password !== confirm) { setError("auth.mismatch"); return; }
     setPending(true); setError(null);
     try {
       await api("/api/v1/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) });
       router.replace("/login?password-reset=1");
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     } finally { setPending(false); }
   }
   return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
@@ -35,7 +35,7 @@ function ResetPasswordForm() {
     {!token ? <p className="mt-3 text-sm text-muted">{t("auth.linkMissing")}</p> : <form className="mt-8 space-y-4" onSubmit={submit}>
       <div><FieldLabel htmlFor="password">{t("auth.newPassword")}</FieldLabel><Input id="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
       <div><FieldLabel htmlFor="confirm">{t("auth.confirmPassword")}</FieldLabel><Input id="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-danger">{t(error)}</p> : null}
       <Button type="submit" disabled={pending} className="w-full">{pending ? t("auth.updating") : t("auth.update")}</Button>
     </form>}
     <p className="mt-6 text-sm"><Link href="/forgot-password" className="text-pink-600">{t("auth.requestNew")}</Link></p>

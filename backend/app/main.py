@@ -25,6 +25,7 @@ from app.modules.chat.service import ChatService
 from app.modules.chat.translate import AnthropicTranslator, GeminiTranslator, Translator
 from app.modules.chat.translation_router import router as translation_router
 from app.modules.assistant.router import router as assistant_router
+from app.modules.assistant.router import public_router as public_assistant_router
 from app.modules.evidence.router import router as evidence_router
 from app.modules.evidence.telegram import maintenance_loop as telegram_maintenance_loop
 from app.modules.evidence.telegram import router as telegram_router
@@ -32,6 +33,7 @@ from app.modules.evidence.storage import CustodyWriteLock, check_vault_configura
 from app.modules.support.router import router as support_router
 from app.modules.safety_plan import models as _plan_models  # noqa: F401  (register tables)
 from app.modules.safety_plan.router import router as plan_router
+from app.modules.safety_plan.router import public_router as public_plan_router
 from app.modules.privacy_mode import models as _privacy_models  # noqa: F401  (register tables)
 from app.modules.privacy_mode.router import router as privacy_router
 from app.shared import audit as _audit  # noqa: F401  (register tables)
@@ -125,11 +127,13 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     register_error_handlers(app)
     app.include_router(auth.router)
     app.include_router(assistant_router, prefix="/api/v1")
+    app.include_router(public_assistant_router, prefix="/api/v1")
     app.include_router(evidence_router, prefix="/api/v1")
     app.include_router(telegram_router)
     app.include_router(support_router, prefix="/api/v1")
     app.include_router(privacy_router)
     app.include_router(plan_router)
+    app.include_router(public_plan_router)
     app.include_router(translation_router)
     app.include_router(chat_router)
     app.include_router(chat_ws_router)

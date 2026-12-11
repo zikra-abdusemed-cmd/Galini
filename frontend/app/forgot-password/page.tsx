@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
-import { errorText, useI18n } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -12,7 +12,7 @@ export default function ForgotPasswordPage() {
   const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const [pending, setPending] = useState(false);
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setPending(true); setError(null);
@@ -20,7 +20,7 @@ export default function ForgotPasswordPage() {
       await api("/api/v1/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
       setSent(true);
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     } finally { setPending(false); }
   }
   return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
       <p className="mt-2 text-sm text-muted">{t("auth.resetIntro")}</p>
       <form className="mt-8 space-y-4" onSubmit={submit}>
         <div><FieldLabel htmlFor="email">{t("auth.email")}</FieldLabel><Input id="email" type="email" autoComplete="email" required maxLength={320} value={email} onChange={e => setEmail(e.target.value)} /></div>
-        {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm text-danger">{t(error)}</p> : null}
         <Button type="submit" disabled={pending} className="w-full">{pending ? t("auth.sending") : t("auth.sendLink")}</Button>
       </form>
     </>}

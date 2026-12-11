@@ -12,14 +12,20 @@ def patch(c, item, status):
     return c.patch(f"{S}/items/{item}", json={"status": status}, headers=CSRF)
 
 
-def test_content_is_fully_bilingual_and_links_are_real():
+def test_content_has_all_four_languages_and_links_are_real():
     def check(d):
-        assert d["en"].strip() and d["am"].strip()
-        assert any("ሀ" <= ch <= "፿" for ch in d["am"]), "Amharic text must use Ge'ez script"
+        assert set(d) == {"en", "am", "om", "ti"}
+        assert all(value.strip() for value in d.values())
+        assert d["om"] != d["en"]
+        assert all(any("ሀ" <= ch <= "፿" for ch in d[lang]) for lang in ("am", "ti"))
     for g in GROUPS:
         check(g["title"])
     ids = [i["id"] for i in ITEMS]
-    assert len(ids) == len(set(ids))
+    assert ids == [
+        "acc_passwords", "acc_mfa", "acc_sessions", "acc_recovery", "acc_privacy",
+        "dev_lock", "dev_apps", "dev_location", "rec_keep", "rec_notes", "ppl_trusted",
+        "ppl_emergency", "sup_pro", "sup_report", "sup_pin",
+    ]
     for i in ITEMS:
         check(i["title"]); check(i["why"])
         if i["caution"]:
@@ -32,7 +38,7 @@ def test_get_plan_starts_empty(survivor):
     d = survivor.get(S).json()["data"]
     assert d["summary"] == {"applicable": len(ITEMS), "complete": 0}
     assert all(i["status"] == "incomplete" for g in d["groups"] for i in g["items"])
-    assert {"en", "am"} <= set(d["groups"][0]["items"][0]["title"])
+    assert set(d["groups"][0]["items"][0]["title"]) == {"en", "am", "om", "ti"}
 
 
 def test_mark_complete_not_applicable_and_back(survivor):

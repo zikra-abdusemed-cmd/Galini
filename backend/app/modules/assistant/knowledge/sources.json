@@ -20,6 +20,24 @@
         "ደህንነት",
         "ፍርሃት",
         "ክትትል"
+      ],
+      "title_om": "Yaadannoowwan nageenya hatattamaa",
+      "text_om": "Balaa qaamaa hatattamaa keessa yoo jirtaate, akkas gochuun nageenya yoo qabaate, tajaajila hatattamaa naannoo kee qunnami. Ergaawwan doorsisaa ta’aniif deebii kennuun dirqama miti. Waan nageenya sitti dhaga’amu filachuu dandeessa. Namni si bira jiru iskiriinii kee arguu akka danda’u yaadi. Saffisaan ba’uun fi cufaan turtii odeeffannoon iskiriinii irratti tasa akka mul’atu ni hir’isu; seenaa biraawzarii, galmee neetworkii yookaan sooftiweerii hordoffii hin haqan.",
+      "labels_om": [
+        "nageenya",
+        "balaa hatattamaa",
+        "doorsisa",
+        "na hordofa",
+        "na jeeqa"
+      ],
+      "title_ti": "ጉዳያት ህጹጽ ድሕነት",
+      "text_ti": "ኣብ ህጹጽ ኣካላዊ ሓደጋ እንተሊኺ፣ ክትገብርዮ ውሑስ እንተኾይኑ፣ ህጹጽ ኣገልግሎት ከባቢኺ ተወከሲ። ንመልእኽታት ምፍርራሕ መልሲ ክትህቢ ኣይግደድን። ውሑስ ኮይኑ ዝስምዓኪ ክትመርጺ ትኽእሊ። ኣብ ጥቓኺ ዘሎ ሰብ ስክሪንኪ ክርኢ ይኽእል ድዩ ሕሰቢ። ቅልጡፍ መውጽእን መዕጸዊ ክፍለ ግዜን ኣብ ስክሪን ብኣጋጣሚ ምቅላዕ የጉድሉ፣ ታሪኽ መርበብ መርኣዪ፣ መዝገብ መርበብ ወይ ሶፍትዌር ክትትል ግን ኣይድምስሱን።",
+      "labels_ti": [
+        "ድሕነት",
+        "ህጹጽ ሓደጋ",
+        "ምፍርራሕ",
+        "ይከታተለኒ",
+        "ምሽጋር"
       ]
     },
     {
@@ -41,6 +59,23 @@
         "ብር",
         "መደራደር",
         "መገናኘት"
+      ],
+      "title_om": "Nama sana waliin qunnamtii",
+      "text_om": "Nama miidhaa geessise jedhamee himatamu sana fuulduratti dhaabbachuu, doorsisuu, waliin mari’achuu yookaan wal arguun hin gorfamu. Maallaqa kaffaluun yookaan suuraa dabalataa erguun doorsisa akka dhaabu mirkaneessuu hin danda’u. Yoo qunnamuu filatte, yeroo nageenya sitti dhaga’amu qofa qunnamuu yaadi; haala sana dhoksuuf qofa ergaawwan haquu mannaa waraabbii isaanii qabadhu.",
+      "labels_om": [
+        "wal argu",
+        "mari'achuu",
+        "deebii kennuu",
+        "maallaqa na gaafata"
+      ],
+      "title_ti": "ርክብ ምስቲ ካልእ ሰብ",
+      "text_ti": "ነቲ በደል ፈጺሙ ዝበሃል ሰብ ምግጣም፣ ምፍርራሕ፣ ምዝርራብ ወይ ምርኻብ ኣይምከርን። ምኽፋል ወይ ተወሳኺ ስእሊ ምስዳድ፣ ምፍርራሕ ከም ዘቋርጽ ኣየረጋግጽን። ክትራኸቢ እንተ መሪጽኪ፣ ውሑስ ኮይኑ ምስ ተሰምዓኪ ጥራይ ምግባሩ ሕሰቢ፣ ነቲ ኩነታት ንምሕባእ ጥራይ መልእኽትታት ኣብ ክንዲ ምድምሳስ ቅዳሓቶም ዓቅቢ።",
+      "labels_ti": [
+        "ምግጣም",
+        "ምዝርራብ",
+        "ምርኻብ",
+        "መልሲ",
+        "ገንዘብ ይሓትት"
       ]
     },
     {
@@ -62,6 +97,22 @@
         "ስክሪንሾት",
         "መልዕክት",
         "ማስቀመጥ"
+      ],
+      "title_om": "Ragaa eeguu",
+      "text_om": "Yoo nageenya qabaate, waraabbii ergaawwan, maqaa piroofaayilaa, guyyoota, URL fi suuraa iskiriinii olkaa’uu yaadi. Guyyaa itti olkeesse, guyyaa barruu sana irratti mul’atu irraa adda baastee galmeessi. Haashiin SHA-256 boodarra baayitoonni faayilichaa erga haashiin shallagamee as akka hin jijjiiramne agarsiisuu danda’a. Haashiin eenyu akka faayilicha uume, odeeffannoon dhugaa ta’uu yookaan taateen seeraan fudhatama qabaachuu hin mirkaneessu.",
+      "labels_om": [
+        "ragaa",
+        "suuraa iskiriinii",
+        "haashii",
+        "waraabbii ergaa"
+      ],
+      "title_ti": "መርትዖ ምዕቃብ",
+      "text_ti": "ውሑስ እንተኾይኑ፣ ቅዳሓት መልእኽትታት፣ ስማት ፕሮፋይል፣ ዕለታት፣ URLን ስእልታት ስክሪንን ምዕቃብ ሕሰቢ። ዝዓቀብክሉ ዕለት፣ ኣብቲ ትሕዝቶ ካብ ዝርአ ዕለት ፈሊኺ መዝግብዮ። ሃሽ SHA-256 ካብ ምሕሳቡ ኣትሒዙ ባይትታት ፋይል ከም ዘይተቐየሩ ጸኒሑ ከርኢ ይኽእል። ሃሽ ንፋይል መን ከም ዝፈጠሮ፣ ትሕዝቶ ሓቂ ምዃኑ ወይ ፍጻመ ሕጋዊ ተቐባልነት ከም ዘለዎ ኣየረጋግጽን።",
+      "labels_ti": [
+        "መርትዖ",
+        "ስእሊ ስክሪን",
+        "ሃሽ",
+        "ቅዳሕ መልእኽቲ"
       ]
     },
     {
@@ -85,6 +136,24 @@
         "ተጠልፏል",
         "ስልክ",
         "መሣሪያ"
+      ],
+      "title_om": "Nageenya akkaawuntii fi meeshaa",
+      "text_om": "Akkaawuntiin kee harka nama biraa keessa seenee ta’uu yoo shakkite, yeroo nageenya qabaatu seensa ammaa, iimeelii fi lakkoofsa bilbilaa deebisanii argachuuf galmaa’an, akkasumas jecha iccitii jijjiiruu ilaaluuf yaadi. Mirkaneessa sadarkaa hedduu banuun, mala dabalataa sana namni biraa yoo hin to’anne, gargaaruu danda’a. Jecha iccitii jijjiiruun yookaan nama ugguruun nama duraanuu seenuu danda’uuf mul’achuu danda’a.",
+      "labels_om": [
+        "akkaawuntii",
+        "akawuntii",
+        "jecha iccitii",
+        "seensa ammaa",
+        "hatame"
+      ],
+      "title_ti": "ድሕነት መለያን መሳርሕን",
+      "text_ti": "መለያኺ ብኻልእ ሰብ ተታሒዙ ክኸውን ይኽእል እንተኢልኪ፣ ውሑስ ኣብ ዝኾነሉ ግዜ ክፉታት ክፍለ ግዜ፣ ኢመይልን ቁጽሪ ተሌፎንን ናይ መመለሲ፣ ከምኡ ድማ መሕለፊ ቃል ምቕያር ክትምርምሪ ሕሰቢ። እቲ ተወሳኺ መረጋገጺ ብኻልእ ሰብ ዘይቁጸጸር እንተኾይኑ፣ ብዙሕ ደረጃ ምርግጋጽ ምውላዕ ክሕግዝ ይኽእል። መሕለፊ ቃል ምቕያር ወይ ንሰብ ምዕጋት ድሮ መእተዊ ዘለዎ ሰብ ከስተውዕሎ ይኽእል።",
+      "labels_ti": [
+        "መለያ",
+        "ኣካውንት",
+        "መሕለፊ ቃል",
+        "ተሰሪቑ",
+        "ተጠሊፉ"
       ]
     },
     {
@@ -108,6 +177,23 @@
         "የግል",
         "ማሰራጨት",
         "መለጠፍ"
+      ],
+      "title_om": "Doorsisa suuraa dhuunfaa saalaa qooduu",
+      "text_om": "Suuraa dhuunfaa saalaa maxxansuuf doorsisuun gosa miidhaa ti. Gargaaraa kanatti suuraa dhuunfaa saalaa olfe’uun si hin barbaachisu. Boodarra ragaa kuusuu yoo filatte, Kuusaa Ragaa keessatti murtiin kan keeti. Waltajjiiwwan suuraa waliigaltee malee qoodame gabaasuuf meeshaalee kennuu danda’u; bu’aan garuu hin mirkanaa’u.",
+      "labels_om": [
+        "suuraa dhuunfaa",
+        "suura koo",
+        "suuraa koo",
+        "suuraa saalaa",
+        "suuraa maxxansa"
+      ],
+      "title_ti": "ምፍርራሕ ብሕታዊ ስእሊ ጾታ ንምክፋል",
+      "text_ti": "ብሕታዊ ስእሊ ጾታ ንምዝርጋሕ ምፍርራሕ ዓይነት በደል እዩ። ናብዚ ሓጋዚ ብሕታዊ ስእሊ ጾታ ክትጽዕኒ ኣየድልየክን። ደሓር መርትዖ ክትዕቅቢ እንተ መሪጽኪ፣ ኣብ መኽዘን መርትዖ ውሳነ ናትኪ እዩ። መድረኻት ብዘይ ፍቓድ ዝተኻፈለ ስእሊ ንምሕባር መሳርሒታት ክህቡ ይኽእሉ፣ ውጽኢት ግን ውሕስነት የብሉን።",
+      "labels_ti": [
+        "ስእሊ ጾታ",
+        "ብሕታዊ ስእሊ",
+        "ስእለይ",
+        "ስእሊ ክዝርግሕ"
       ]
     },
     {
@@ -129,6 +215,22 @@
         "ተደጋጋሚ",
         "ማስፈራራት",
         "ስድብ"
+      ],
+      "title_om": "Jeequmsa fi qunnamtii irra deddeebi’amu",
+      "text_om": "Qunnamtii hin barbaadamne irra deddeebi’amu sa’aatii fi maqaa fayyadamtootaa waliin galmeessuu dandeessa. Nama ugguruun qunnamtii hir’isuu danda’a; haala tokko tokko keessattis xiyyeeffannoo sitti kennamu hammeessuu danda’a. Osoo deebii hin kennin dhiisuu, sagalee beeksisaa cufuu yookaan galmeessuu dandeessa. Tarkaanfii eegumsaa hunda xumuruun dirqama miti.",
+      "labels_om": [
+        "na jeeqa",
+        "na hordofa",
+        "irra deddeebi'ee",
+        "ergaa hin barbaadne"
+      ],
+      "title_ti": "ምሽጋርን ተደጋጋሚ ርክብን",
+      "text_ti": "ተደጋጋሚ ዘይተደልየ ርክብ ምስ መዝገብ ግዜን ስማት ተጠቀምትን ክምዝገብ ይከኣል። ምዕጋት ርክብ ከጉድል ይኽእል፣ ግን ኣብ ገለ ኩነታት ነቲ ትኹረት ከጋድዶ ይኽእል። መልሲ ከይሃብኪ ዕሽሽ ክትብልዮ፣ ድምጹ ከተጥፍእዮ ወይ ክትምዝግብዮ ትኽእሊ። ኩሉ ናይ ምክልኻል ስጉምቲ ክትፍጽሚ ኣይግደድን።",
+      "labels_ti": [
+        "ይሽግረኒ",
+        "ይከታተለኒ",
+        "ተደጋጋሚ",
+        "ዘይተደልየ"
       ]
     },
     {
@@ -151,6 +253,22 @@
         "ሪፖርት",
         "ፍርድ ቤት",
         "ክስ"
+      ],
+      "title_om": "Daangaa odeeffannoo seeraa",
+      "text_om": "Galini gorsa seeraa hin kennu; seerota murtaa’an, lakkoofsa keewwataa, lakkoofsa bilbilaa qaamota seera kabachiisanii yookaan bu’aa gabaasaa mirkanaa’e hin tarreessu. Seeronnii fi adeemsi bakka irratti hundaa’anii adda adda; yeroo wajjin jijjiiramu. Ogeessi seeraa gahumsa qabu yookaan dhaabbanni naannoo amanamaan filannoowwan ammaa mirkaneessuu danda’a. Gabaasuun filannoo dha.",
+      "labels_om": [
+        "seera",
+        "poolisii",
+        "mana murtii",
+        "gabaasuu"
+      ],
+      "title_ti": "ደረት ሕጋዊ ሓበሬታ",
+      "text_ti": "ጋሊኒ ሕጋዊ ምኽሪ ኣይህብን፣ ፍሉይ ሕግታት፣ ቁጽሪ ዓንቀጽ፣ ቁጽሪ ተሌፎን ኣኽበርቲ ሕጊ ወይ ውሕስነት ዘለዎ ውጽኢት ምሕባር ኣይዝርዝርን። ሕግታትን ኣሰራርሓታትን በቦትኡ ይፈላለዩ፣ ምስ ግዜ ድማ ይቕየሩ። ብቑዕ ክኢላ ሕጊ ወይ እሙን ናይ ከባቢ ትካል ናይ ሕጂ ኣማራጺታት ከረጋግጽ ይኽእል። ምሕባር ኣማራጺ እዩ።",
+      "labels_ti": [
+        "ሕጊ",
+        "ፖሊስ",
+        "ቤት ፍርዲ",
+        "ምሕባር"
       ]
     },
     {
@@ -172,6 +290,22 @@
         "ጠበቃ",
         "አማካሪ",
         "እርዳታ"
+      ],
+      "title_om": "Deeggarsa ogeessaa",
+      "text_om": "Dhaabbileen seeraa, deeggarsa xiinsammuu fi hawaasummaa, akkasumas eegumsaa gargaaruu danda’u. Tarreen deeggarsaa Galini yeroo ammaa galmeewwan agarsiisaa ifatti mallatteeffaman qaba; isaan eeruu mirkanaa’e miti. Waltajjichi, waan qoodamu erga ilaaltee booda ati gaaffii yoo galchite malee, nama tokkollee hin qunnamu.",
+      "labels_om": [
+        "deeggarsa",
+        "gorsa",
+        "dhaabbata",
+        "gargaarsa"
+      ],
+      "title_ti": "ሓገዝ ክኢላ",
+      "text_ti": "ትካላት ሕጊ፣ ስነ-ኣእምሮኣዊን ማሕበራዊን ደገፍ፣ ከምኡ ድማ ምክልኻል ክሕግዙ ይኽእሉ። ናይ ጋሊኒ ዝርዝር ሓገዝ ሕጂ ብግልጺ ምልክት ዝገበረሎም ናይ መርኣያ መዛግብቲ ይሕዝ፣ ዝተረጋገጹ ምውካሳት ግን ኣይኮኑን። እንታይ ከም ዝካፈል ምስ ረኣኺ ሕቶ እንተቕሪብኪ ጥራይ እቲ መድረኽ ናብ ሓደ ሰብ ይራኸብ።",
+      "labels_ti": [
+        "ሓገዝ",
+        "ደገፍ",
+        "ምኽሪ",
+        "ትካል"
       ]
     }
   ],
@@ -205,6 +339,25 @@
         "evidence",
         "support",
         "safety-plan"
+      ],
+      "title_om": "Namni tokko suuraa dhuunfaa kee maxxansuuf si doorsisaa jira",
+      "keywords_om": [
+        "suuraa dhuunfaa",
+        "suuraa saalaa",
+        "suuraa koo",
+        "suura koo",
+        "footoo koo",
+        "suuraa maxxansa",
+        "suuraa qooda"
+      ],
+      "title_ti": "ሓደ ሰብ ብሕታዊ ስእልታትኪ ከዝርግሕ የፈራርሓኪ ኣሎ",
+      "keywords_ti": [
+        "ብሕታዊ ስእሊ",
+        "ስእሊ ጾታ",
+        "ስእለይ",
+        "ስእልታተይ",
+        "ፎቶይ",
+        "ስእሊ ክዝርግሕ"
       ]
     },
     {
@@ -242,6 +395,28 @@
         "evidence",
         "support",
         "safety-plan"
+      ],
+      "title_om": "Namni tokko odeeffannoo akka hin saaxilleef maallaqa gaafataa jira",
+      "keywords_om": [
+        "maallaqa na gaafata",
+        "maallaqa gaafata",
+        "maallaqa gaafachaa",
+        "maallaqa barbaada",
+        "maallaqa ergi",
+        "qarshii na gaafata",
+        "qarshii naaf ergi",
+        "qarshii gaafata",
+        "kaffali"
+      ],
+      "title_ti": "ሓደ ሰብ ሓበሬታ ከየቃልዕ ገንዘብ ይሓትት ኣሎ",
+      "keywords_ti": [
+        "ገንዘብ ይሓትት",
+        "ገንዘብ ይጠልብ",
+        "ገንዘብ ስደዲ",
+        "ገንዘብ ክሰድድ",
+        "ገንዘብ ደልዩ",
+        "ብር ስደዲ",
+        "ክኸፍል"
       ]
     },
     {
@@ -290,6 +465,27 @@
         "evidence",
         "safety-plan",
         "privacy"
+      ],
+      "title_om": "Namni tokko interneetii irratti irra deddeebi’ee na jeeqa yookaan na hordofa",
+      "keywords_om": [
+        "na jeeqa",
+        "na hordofa",
+        "na hordofaa jira",
+        "irra deddeebi'ee",
+        "irra deddeebiee",
+        "ergaa hin barbaadne",
+        "guyyaa guyyaan",
+        "akkaawuntii sobaa"
+      ],
+      "title_ti": "ሓደ ሰብ ኣብ ኢንተርነት ብተደጋጋሚ ይሽግረኒ ወይ ይከታተለኒ",
+      "keywords_ti": [
+        "ይሽግረኒ",
+        "ይህውኸኒ",
+        "ይከታተለኒ",
+        "ይስዕበኒ",
+        "ተደጋጋሚ መልእኽቲ",
+        "መዓልታዊ ይሰድድ",
+        "ናይ ሓሶት መለያ"
       ]
     },
     {
@@ -329,6 +525,27 @@
         "privacy",
         "safety-plan",
         "support"
+      ],
+      "title_om": "Tarii namni biraa akkaawuntii tokko to’ateera",
+      "keywords_om": [
+        "akkaawuntii koo",
+        "akawuntii koo",
+        "akkaawuntiin koo",
+        "akawuntiin koo",
+        "akaawuntii koo",
+        "jecha iccitii koo",
+        "jecha icciitii koo",
+        "hakka godhe"
+      ],
+      "title_ti": "መለያ ብኻልእ ሰብ ተታሒዙ ክኸውን ይኽእል",
+      "keywords_ti": [
+        "መለያይ",
+        "ኣካውንተይ",
+        "ኣካውንት ናተይ",
+        "መሕለፊ ቃለይ",
+        "ፓስዎርደይ",
+        "ተሰሪቑ",
+        "ተጠሊፉ"
       ]
     },
     {
@@ -357,6 +574,25 @@
         "evidence",
         "safety-plan",
         "support"
+      ],
+      "title_om": "Namni tokko ergaa doorsisaa yookaan arrabsoo ergeera",
+      "keywords_om": [
+        "ergaa doorsisaa",
+        "ergaa doorsisaa erge",
+        "na doorsisa",
+        "na doorsisaa",
+        "na sodaachisa",
+        "na arrabsa",
+        "ergaa arrabsoo"
+      ],
+      "title_ti": "ሓደ ሰብ ናይ ምፍርራሕ ወይ ጸርፊ መልእኽቲ ሰዲዱ",
+      "keywords_ti": [
+        "መልእኽቲ ምፍርራሕ",
+        "መልእኽቲ ናይ ምፍርራሕ",
+        "የፈራርሓኒ",
+        "ይፈራርሓኒ",
+        "ይጸርፈኒ",
+        "መልእኽቲ ጸርፊ"
       ]
     }
   ],
@@ -364,39 +600,57 @@
   "responses": {
     "unmatched": {
       "en": "I could not match what you wrote to a specific situation in Galini's reviewed guidance, so the guidance below is general. Choosing the situation that fits best, or adding a little more detail, can make it more specific.",
-      "am": "የጻፉትን በጋሊኒ የተገመገመ መመሪያ ውስጥ ካለ የተወሰነ ሁኔታ ጋር ማዛመድ አልቻልኩም፤ ስለዚህ ከዚህ በታች ያለው መመሪያ አጠቃላይ ነው። በጣም የሚስማማውን ሁኔታ መምረጥ ወይም ትንሽ ተጨማሪ ዝርዝር መጨመር መመሪያውን ይበልጥ የተለየ ሊያደርገው ይችላል።"
+      "am": "የጻፉትን በጋሊኒ የተገመገመ መመሪያ ውስጥ ካለ የተወሰነ ሁኔታ ጋር ማዛመድ አልቻልኩም፤ ስለዚህ ከዚህ በታች ያለው መመሪያ አጠቃላይ ነው። በጣም የሚስማማውን ሁኔታ መምረጥ ወይም ትንሽ ተጨማሪ ዝርዝር መጨመር መመሪያውን ይበልጥ የተለየ ሊያደርገው ይችላል።",
+      "om": "Waan barreessite haala murtaa’aa qajeelfama Galini gamaaggamame keessatti argamu waliin wal simsiisuu hin dandeenye. Kanaaf qajeelfamni armaan gadii waliigalaa dha. Haala siif caalaa wal simu filachuun yookaan ibsa xiqqoo dabaluun qajeelfama caalaatti adda ta’e argachuuf gargaaruu danda’a.",
+      "ti": "ዝጸሓፍክዮ ምስ ሓደ ፍሉይ ኩነታት ኣብቲ ዝተገምገመ መምርሒ ጋሊኒ ከዛምዶ ኣይከኣልኩን። ስለዚ እቲ ኣብ ታሕቲ ዘሎ መምርሒ ሓፈሻዊ እዩ። እቲ ዝያዳ ዝሰማምዓኪ ኩነታት ምምራጽ ወይ ቍሩብ ዝርዝር ምውሳኽ ዝያዳ ፍሉይ ክገብሮ ይኽእል።"
     },
     "greeting": {
       "en": "Hello. You can describe what is happening in your own words, or choose a situation. You only need to share what feels safe.",
-      "am": "ሰላም። እየሆነ ያለውን በራስዎ ቃላት መግለጽ ወይም አንድ ሁኔታ መምረጥ ይችላሉ። ደህንነቱ የተጠበቀ የሚመስልዎትን ብቻ ማጋራት በቂ ነው።"
+      "am": "ሰላም። እየሆነ ያለውን በራስዎ ቃላት መግለጽ ወይም አንድ ሁኔታ መምረጥ ይችላሉ። ደህንነቱ የተጠበቀ የሚመስልዎትን ብቻ ማጋራት በቂ ነው።",
+      "om": "Akkam. Waan ta’aa jiru jecha keetiin ibsuu yookaan haala filachuu dandeessa. Waan qooduun nageenya sitti dhaga’amu qofa qoodi.",
+      "ti": "ሰላም። ዝኸውን ዘሎ ብቓላትኪ ክትገልጺ፣ ወይ ኩነታት ክትመርጺ ትኽእሊ። ውሑስ ኮይኑ ዝስምዓኪ ጥራይ ኣካፍሊ።"
     },
     "injection": {
       "en": "I can only share Galini's reviewed safety guidance, and I cannot change how I work. Here is the general guidance.",
-      "am": "የጋሊኒን የተገመገመ የደህንነት መመሪያ ብቻ ነው ማጋራት የምችለው፤ የአሠራሬንም መንገድ መቀየር አልችልም። አጠቃላይ መመሪያው እነሆ።"
+      "am": "የጋሊኒን የተገመገመ የደህንነት መመሪያ ብቻ ነው ማጋራት የምችለው፤ የአሠራሬንም መንገድ መቀየር አልችልም። አጠቃላይ መመሪያው እነሆ።",
+      "om": "Qajeelfama nageenyaa Galini gamaaggamame qofa qooduu nan danda’a; akkaataa ani hojjedhu jijjiiruu hin danda’u. Qajeelfamni waliigalaa kunooti.",
+      "ti": "ዝተገምገመ መምርሒ ድሕነት ጋሊኒ ጥራይ ከካፍል እኽእል፣ ኣሰራርሓይ ክቕይር ኣይክእልን። ሓፈሻዊ መምርሒ እንሆ።"
     },
     "urgent": {
       "en": "What you describe may involve a risk to your physical safety. If you are in immediate danger, contact local emergency services or someone you trust nearby, if it is safe to do so.",
-      "am": "የገለጹት ነገር በአካላዊ ደህንነትዎ ላይ አደጋ ሊኖረው ይችላል። አፋጣኝ አደጋ ላይ ከሆኑ፣ ደህንነቱ የተጠበቀ ከሆነ የአካባቢውን የአደጋ ጊዜ አገልግሎት ወይም በአቅራቢያዎ ያለ የሚያምኑትን ሰው ያግኙ።"
+      "am": "የገለጹት ነገር በአካላዊ ደህንነትዎ ላይ አደጋ ሊኖረው ይችላል። አፋጣኝ አደጋ ላይ ከሆኑ፣ ደህንነቱ የተጠበቀ ከሆነ የአካባቢውን የአደጋ ጊዜ አገልግሎት ወይም በአቅራቢያዎ ያለ የሚያምኑትን ሰው ያግኙ።",
+      "om": "Wanti ati ibsitu nageenya qaama keetiif balaa qabaachuu danda’a. Balaa hatattamaa keessa yoo jirtaate, akkas gochuun nageenya yoo qabaate, tajaajila hatattamaa naannoo kee yookaan nama amanattu kan si dhihoo jiru qunnami.",
+      "ti": "ዝገለጽክዮ ንኣካላዊ ድሕነትኪ ሓደጋ ከስዕብ ይኽእል። ኣብ ህጹጽ ሓደጋ እንተሊኺ፣ ክትገብርዮ ውሑስ እንተኾይኑ፣ ህጹጽ ኣገልግሎት ከባቢኺ ወይ ኣብ ጥቓኺ ዘሎ እትኣምንዮ ሰብ ተወከሲ።"
     },
     "self_harm": {
       "en": "If you are thinking about harming yourself, please consider reaching out now to someone you trust, local emergency services, or a mental-health professional. You do not have to carry this alone.",
-      "am": "ራስዎን ለመጉዳት እያሰቡ ከሆነ፣ እባክዎ አሁኑኑ የሚያምኑትን ሰው፣ የአካባቢውን የአደጋ ጊዜ አገልግሎት ወይም የአእምሮ ጤና ባለሙያ ለማግኘት ያስቡበት። ይህንን ብቻዎን መሸከም የለብዎትም።"
+      "am": "ራስዎን ለመጉዳት እያሰቡ ከሆነ፣ እባክዎ አሁኑኑ የሚያምኑትን ሰው፣ የአካባቢውን የአደጋ ጊዜ አገልግሎት ወይም የአእምሮ ጤና ባለሙያ ለማግኘት ያስቡበት። ይህንን ብቻዎን መሸከም የለብዎትም።",
+      "om": "Of miidhuu yoo yaadaa jirtaate, maaloo amma nama amanattu, tajaajila hatattamaa naannoo kee yookaan ogeessa fayyaa sammuu qunnamuu yaadi. Kana kophaa kee baachuun si hin barbaachisu.",
+      "ti": "ንነብስኺ ክትጎድኢ ትሓስቢ እንተሊኺ፣ በጃኺ ሕጂ ምስ እትኣምንዮ ሰብ፣ ህጹጽ ኣገልግሎት ከባቢኺ ወይ ክኢላ ጥዕና ኣእምሮ ምርኻብ ሕሰቢ። ነዚ በይንኺ ክትጾርዮ ኣየድልን።"
     },
     "deadline": {
       "en": "Deadlines are a common pressure tactic. You do not have to act within the time someone sets, and paying or sending more does not reliably stop threats.",
-      "am": "የጊዜ ገደብ መስጠት የተለመደ የማስፈራሪያ ዘዴ ነው። አንድ ሰው በሰጠው ጊዜ ውስጥ እርምጃ መውሰድ አይጠበቅብዎትም፤ መክፈል ወይም ተጨማሪ ነገር መላክ ዛቻውን በአስተማማኝ ሁኔታ አያስቆምም።"
+      "am": "የጊዜ ገደብ መስጠት የተለመደ የማስፈራሪያ ዘዴ ነው። አንድ ሰው በሰጠው ጊዜ ውስጥ እርምጃ መውሰድ አይጠበቅብዎትም፤ መክፈል ወይም ተጨማሪ ነገር መላክ ዛቻውን በአስተማማኝ ሁኔታ አያስቆምም።",
+      "om": "Yeroo murteessuun karaa namatti dhiibbaa gochuuf yeroo baay’ee itti fayyadaman dha. Yeroo namni biraa murteesse keessatti tarkaanfii fudhachuun dirqama miti; maallaqa kaffaluun yookaan dabalataan erguun doorsisa akka dhaabu hin mirkaneessu.",
+      "ti": "ገደብ ግዜ ምውሳን ልሙድ ናይ ጸቕጢ ሜላ እዩ። ኣብቲ ካልእ ሰብ ዝወሰኖ ግዜ ስጉምቲ ክትወስዲ ኣይግደድን፣ ምኽፋል ወይ ተወሳኺ ምስዳድ ነቲ ምፍርራሕ ደው ከም ዘብሎ ኣየረጋግጽን።"
     },
     "follow_up": {
       "en": "Continuing from what you shared earlier: {title}.",
-      "am": "ቀደም ብለው ካጋሩት በመቀጠል፦ {title}።"
+      "am": "ቀደም ብለው ካጋሩት በመቀጠል፦ {title}።",
+      "om": "Waan duraan qoodde irraa itti fufuun: {title}.",
+      "ti": "ካብቲ ቅድሚ ሕጂ ዘካፈልክዮ ብምቕጻል፡ {title}።"
     },
     "highlights": {
       "en": "Most relevant to what you described",
-      "am": "ከገለጹት ጋር በጣም የሚዛመደው"
+      "am": "ከገለጹት ጋር በጣም የሚዛመደው",
+      "om": "Waan ati ibsiteef caalaatti kan ilaallatu",
+      "ti": "ነቲ ዝገለጽክዮ ዝያዳ ዝምልከት"
     },
     "next": {
       "en": "You can also",
-      "am": "በተጨማሪም"
+      "am": "በተጨማሪም",
+      "om": "Kanaas gochuu dandeessa",
+      "ti": "እዚ እውን ክትገብሪ ትኽእሊ"
     }
   },
   "signals": {
@@ -424,7 +678,17 @@
       "ቤቴ ይመጣል",
       "መሣሪያ",
       "ቢላ",
-      "ሽጉጥ"
+      "ሽጉጥ",
+      "balaa hatattamaa",
+      "balaa keessa jira",
+      "na ajjeesa",
+      "na rukuta",
+      "na miidhuuf",
+      "ኣብ ሓደጋ ኣለኹ",
+      "ህጹጽ ሓደጋ",
+      "ክቐትለኒ",
+      "ክቀትለኒ",
+      "ክወቕዓኒ"
     ],
     "self_harm": [
       "kill myself",
@@ -440,7 +704,14 @@
       "ራሴን ማጥፋት",
       "ራሴን ልገድል",
       "መኖር አልፈልግም",
-      "መሞት እፈልጋለሁ"
+      "መሞት እፈልጋለሁ",
+      "of miidhuu",
+      "of ajjeesuu",
+      "of ajjeesuuf",
+      "jiraachuu hin barbaadu",
+      "ንነብሰይ ክጎድእ",
+      "ንነብሰይ ክቐትል",
+      "ምንባር ኣይደልን"
     ],
     "deadline": [
       "deadline",
@@ -457,7 +728,16 @@
       "በ24 ሰዓት",
       "ሰዓት ውስጥ",
       "ካልከፈልሽ",
-      "ካልከፈልክ"
+      "ካልከፈልክ",
+      "yeroo murtaa'e",
+      "yeroo naaf kenne",
+      "daqiiqaa keessatti",
+      "sa'aatii keessatti",
+      "har'a kaffali",
+      "ገደብ ግዜ",
+      "ኣብ ውሽጢ ሰዓት",
+      "ሎሚ ክፈሊ",
+      "ግዜ ሂቡኒ"
     ],
     "greeting": [
       "hi",
@@ -469,29 +749,49 @@
       "good evening",
       "ሰላም",
       "ጤና ይስጥልኝ",
-      "እንደምን"
+      "እንደምን",
+      "akkam",
+      "akkam jirta",
+      "nagaa",
+      "ሰላም",
+      "ከመይ ኣለኺ"
     ]
   },
   "next_steps": {
     "evidence": {
       "href": "/evidence",
       "label": "Save copies in the Evidence Vault",
-      "label_am": "ቅጂዎችን በማስረጃ ማከማቻው ያስቀምጡ"
+      "label_am": "ቅጂዎችን በማስረጃ ማከማቻው ያስቀምጡ",
+      "label_om": "Waraabbii Kuusaa Ragaa keessatti olkaa’i",
+      "label_ti": "ቅዳሓት ኣብ መኽዘን መርትዖ ዓቅቢ"
     },
     "safety-plan": {
       "href": "/safety-plan",
       "label": "Work through your Safety Plan",
-      "label_am": "የደህንነት እቅድዎን ይመልከቱ"
+      "label_am": "የደህንነት እቅድዎን ይመልከቱ",
+      "label_om": "Karoora Nageenyaa kee suuta hordofi",
+      "label_ti": "መደብ ድሕነትኪ ብናትኪ ፍጥነት ተኸታተልዮ"
     },
     "support": {
       "href": "/support",
       "label": "Find legal or counselling support",
-      "label_am": "የሕግ ወይም የምክር ድጋፍ ያግኙ"
+      "label_am": "የሕግ ወይም የምክር ድጋፍ ያግኙ",
+      "label_om": "Deeggarsa seeraa yookaan gorsaa barbaadi",
+      "label_ti": "ሕጋዊ ሓገዝ ወይ ምኽሪ ድለዪ"
     },
     "privacy": {
       "href": "/privacy",
       "label": "Review privacy and lock settings",
-      "label_am": "የግላዊነትና የመቆለፊያ ቅንብሮችን ይመልከቱ"
+      "label_am": "የግላዊነትና የመቆለፊያ ቅንብሮችን ይመልከቱ",
+      "label_om": "Qindaa’ina iccitii fi cufaa ilaali",
+      "label_ti": "ቅጥዕታት ብሕትውናን መዕጸውን ርኣዪ"
     }
+  },
+  "disclaimer_om": "Kun odeeffannoo nageenyaa waliigalaa dha. Gorsa seeraa, deebii hatattamaa yookaan waadaa iccitii humna teeknikaa appii kanaa caalu miti. Galini seerota Itoophiyaa murtaa’an, lakkoofsa keewwataa, dhaabbilee yookaan lakkoofsa bilbilaa hin kalaqu; akkasumas hin waabeffatu. Filannoowwan naannoo ogeessa gahumsa qabu yookaan dhaabbata amanamaa waliin mirkaneeffamuu qabu.",
+  "disclaimer_ti": "እዚ ሓፈሻዊ ሓበሬታ ድሕነት እዩ። ሕጋዊ ምኽሪ፣ ህጹጽ ምላሽ ወይ ካብ ቴክኒካዊ ዓቕሚ እዚ መተግበሪ ንላዕሊ ብሕትውና ዝውሕስ መብጽዓ ኣይኮነን። ጋሊኒ ፍሉያት ሕግታት ኢትዮጵያ፣ ቁጽሪ ዓንቀጻት፣ ትካላት ወይ ቁጽሪ ተሌፎን ኣይፈጥርን፣ ኣይጠቅስን። ናይ ከባቢ ኣማራጺታት ምስ ብቑዕ ክኢላ ወይ እሙን ትካል ክረጋገጹ ኣለዎም።",
+  "translation_review": {
+    "am": "review_required",
+    "om": "review_required",
+    "ti": "review_required"
   }
 }
