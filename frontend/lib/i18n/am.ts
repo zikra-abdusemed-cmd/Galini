@@ -1,8 +1,9 @@
 // አማርኛ. DRAFT translation written by an AI assistant: it must be reviewed by a native Amharic speaker
 // (ideally with GBV-support experience) before real-world use. Keys must match en.ts exactly (type-checked).
-import type { Dict } from "./en";
+import { en, type Dict } from "./en";
 
 export const am: Dict = {
+  ...en,
   "app.name": "ጋሊኒ",
   "app.tagline": "ይጠብቁ። ይያዙ። ምላሽ ይስጡ።",
   "common.cancel": "ሰርዝ",
@@ -58,6 +59,7 @@ export const am: Dict = {
 
   "role.survivor": "ድጋፍ የሚፈልግ ሰው",
   "role.lawyer": "ጠበቃ",
+  "role.psychologist": "የሥነ ልቦና ባለሙያ",
   "role.counselor": "አማካሪ",
   "role.therapist": "ቴራፒስት",
   "role.unknown": "ያልታወቀ",
@@ -546,4 +548,26 @@ export const am: Dict = {
   "home.mini.dizzy": "ወይኔ… ዞረብኝ!",
   "home.mini.ouch": "አው!",
   "home.mini.scoot": "ውይ፣ መንገድዎን ዘግቻለሁ?",
+  "dash.eyebrow": "የባለሙያ የሥራ ቦታ",
+  "dash.title": "ዳሽቦርድ",
+  "dash.overview": "አጠቃላይ እይታ",
+  "dash.assigned": "የተመደቡ ምክክሮች",
+  "dash.myConsultations": "የእኔ ምክክሮች",
+  "dash.retry": "እንደገና ይሞክሩ",
+  "dash.category": "ምድብ",
+  "dash.submitted": "የተላከበት ቀን",
+  "dash.consent.granted": "ተሰጥቷል",
+  "dash.consent.denied": "ተከልክሏል",
+  "dash.consent.withdrawn": "ተወስዷል",
+  "dash.consent.pending": "በመጠባበቅ ላይ",
+  "dash.draft": "የዳሽቦርዱ ትርጉሞች ረቂቅ ናቸው፤ ብቃት ባለው ባለሙያ መገምገም አለባቸው።",
+  "consultation.status.submitted": "ተልኳል",
+  "consultation.status.assigned": "ተመድቧል",
+  "consultation.status.accepted": "ተቀባይነት አግኝቷል",
+  "consultation.status.declined": "ውድቅ ተደርጓል",
+  "consultation.status.scheduled": "ተይዟል",
+  "consultation.status.inProgress": "በሂደት ላይ",
+  "consultation.status.completed": "ተጠናቋል",
+  "consultation.status.cancelled": "ተሰርዟል",
+  "consultation.status.reassignment": "እንደገና መመደብ ያስፈልጋል",
 };

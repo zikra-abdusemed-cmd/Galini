@@ -1,7 +1,8 @@
 // Draft interface translations. Qualified linguistic review is pending.
-import type { Dict } from "./en";
+import { en, type Dict } from "./en";
 
 export const ti: Dict = {
+  ...en,
   "app.name": "Galini",
   "app.tagline": "ተኸላኸሊ። ዓቅቢ። ምላሽ ሃቢ።",
   "common.cancel": "ሰርዝ",
@@ -50,6 +51,7 @@ export const ti: Dict = {
   "shell.offline": "መርበብ ተቛሪጹ። ዳግማይ ይራኸብ ኣሎ…",
   "role.survivor": "ሓገዝ ዝደሊ ሰብ",
   "role.lawyer": "ጠበቓ",
+  "role.psychologist": "ናይ ስነ-ኣእምሮ ክኢላ",
   "role.counselor": "ኣማኻሪ",
   "role.therapist": "ክኢላ ሕክምና ኣእምሮ",
   "role.unknown": "ዘይፍለጥ",
@@ -522,4 +524,26 @@ export const ti: Dict = {
   "home.mini.dizzy": "ዋይ… ርእሰይ ይዞረኒ!",
   "home.mini.ouch": "ዋይ!",
   "home.mini.scoot": "ይቕረታ፣ መንገድኺ ዓጽየ ድየ?",
+  "dash.eyebrow": "ናይ ሞያዊ ስራሕ ቦታ",
+  "dash.title": "ዳሽቦርድ",
+  "dash.overview": "ሓፈሻዊ ትሕዝቶ",
+  "dash.assigned": "ዝተመደቡ ምኽርታት",
+  "dash.myConsultations": "ምኽርታተይ",
+  "dash.retry": "እንደገና ፈትን",
+  "dash.category": "ምድብ",
+  "dash.submitted": "ዝተላእከሉ ዕለት",
+  "dash.consent.granted": "ተዋሂቡ",
+  "dash.consent.denied": "ተኸልኪሉ",
+  "dash.consent.withdrawn": "ተሰሪዙ",
+  "dash.consent.pending": "ይጽበ ኣሎ",
+  "dash.draft": "ትርጉማት ዳሽቦርድ ረቂቕ እዮም፤ ብቑዕ ክኢላ ክግምግሞም ኣለዎ።",
+  "consultation.status.submitted": "ተላኢኹ",
+  "consultation.status.assigned": "ተመዲቡ",
+  "consultation.status.accepted": "ተቐባልነት ረኺቡ",
+  "consultation.status.declined": "ተነጺጉ",
+  "consultation.status.scheduled": "ተመዲቡ",
+  "consultation.status.inProgress": "ይካየድ ኣሎ",
+  "consultation.status.completed": "ተዛዚሙ",
+  "consultation.status.cancelled": "ተሰሪዙ",
+  "consultation.status.reassignment": "ዳግማይ ምምዳብ የድሊ",
 };

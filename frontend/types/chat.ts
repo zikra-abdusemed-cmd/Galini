@@ -1,6 +1,7 @@
 // Mirrors backend/app/modules/chat/schemas + service views. Keep in sync with contracts/api.
-export type ProRole = "lawyer" | "counselor" | "therapist";
-export type Role = "survivor" | ProRole;
+export type ProRole = "lawyer" | "psychologist" | "counselor" | "therapist";
+// `survivor` remains for the existing auth/chat contract; new RBAC may use `user`.
+export type Role = "admin" | "user" | "guest" | "survivor" | ProRole;
 
 export interface Me {
   id: string;

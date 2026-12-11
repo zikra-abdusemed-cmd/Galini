@@ -1,3 +1,5 @@
+import { notifySessionLocked } from "./api/client";
+
 export type ApiError = {
   code: string;
   message: string;
@@ -41,6 +43,7 @@ export async function apiResponse(path: string, init: RequestInit = {}): Promise
   });
 
   if (!response.ok) {
+    if (response.status === 423) notifySessionLocked();
     const json = await response.json().catch(() => null);
     const error: ApiError = json?.error ?? {
       code: "REQUEST_FAILED",

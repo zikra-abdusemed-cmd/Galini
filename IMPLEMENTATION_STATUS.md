@@ -459,3 +459,60 @@ Branch `feature/final-judges-feedback`, assessment baseline `5cc9436`. The judge
 - **DEFERRED — POST-MERGE INTEGRATION (Phase 2)** — Once the branches are integrated, agree with Member 2 on public read endpoints and verified provider and emergency-contact schemas, including provenance, service area, availability, actual content language, and empty/error states. Connect the landing and Find Support and Emergency Help views to those endpoints. Display verified data only on the public surfaces. Keep consultation, professional chat, and personal data behind their existing controls. Verify public data and referral behavior with synthetic fixtures before final sign-off.
 - **REVIEW REQUIRED / PENDING** — Qualified linguistic review of interface drafts and sensitive Amharic, Oromo, and Tigrinya content remains open. Edge verified representative flows at 375px in four languages. A wider responsive, keyboard-only, and screen-reader audit remains pending. Recorded verification is 165 focused backend tests, 31 frontend unit tests, typecheck, and production build passed. ESLint was unavailable. After integration, rerun the backend and frontend suites, typecheck, build and lint when available, and smoke-test guest non-persistence, locale fallback, private guards and lock/logout, email verification, encrypted saved Guidance, referrals, Vault and Telegram. Integrated results are pending.
 - **Shared files** — Review `backend/app/main.py`, `backend/app/core/auth.py`, `backend/app/modules/assistant/router.py`, and `backend/app/modules/support/router.py` with Member 2. Coordinate frontend changes in `middleware.ts`, `lib/api.ts`, `lib/auth/AuthContext.tsx`, login/register, Evidence and Support pages, the public landing, and `lib/i18n/`. Preserve guest statelessness, Guidance locale metadata, private auth/CSRF and referral boundaries, and Telegram's current contract. Keep the merged API contract in `docs/integration-guide.md`.
+
+### Confirmed Backend-Frontend API Agreement
+
+Date: 2026-12-11. These integration decisions were supplied in the frontend task brief and remain subject to reconciliation with the teammate's actual OpenAPI specification.
+
+1. APIs use the existing `/api/v1/` prefix and backend response conventions.
+2. Internal roles are `lawyer`, `psychologist`, and `counselor`; the interface displays **Counsellor**.
+3. Legacy `therapist` functionality remains separate.
+4. Role-specific responses omit unauthorized sensitive fields completely.
+5. Admin data is limited to workflow and assignment metadata, without descriptions, survivor contact information, or confidential notes.
+6. Consent is checked by the backend on every protected consultation access.
+7. Confidential notes are separate, encrypted, and restricted to their authorized author.
+8. Reassignment does not automatically transfer confidential notes.
+9. Existing backend encryption and key-management services are reused; no frontend encryption is introduced.
+10. Full appointment management is deferred until the core consultation workflow is complete.
+11. Guest access to public safety and support resources is preserved.
+12. Supported interface languages are English, Amharic, Afaan Oromo, and Tigrinya.
+13. The backend teammate completed Phase 1 RBAC on `feature/role-based-dashboards` (remote commit observed: `3b3be79`).
+14. The backend teammate is proceeding with professional registration, verification, admin approval, and consultation workflow implementation.
+15. This frontend branch is `feature/professional-dashboards1`.
+16. Actual endpoint specifications and OpenAPI documentation are pending.
+17. Provisional frontend paths and schemas must be reconciled before claiming full integration.
+
+#### Frontend work in this phase
+
+- Added lawyer, psychologist, and counsellor dashboards under `/lawyer/dashboard`, `/psychologist/dashboard`, and `/counsellor/dashboard`. Shared responsive UI covers overview, assigned consultation list/detail, status, optional appointment data, confidential-note boundaries, and read-only professional profile information.
+- Added separate provisional frontend response types for survivor, lawyer, psychologist, counsellor, and workflow-only admin metadata. The UI shows protected descriptions, alias, and contact preference only when the response explicitly reports granted consent. Status controls only appear for server-provided `allowed_actions`.
+- Added a survivor consultation overview and progress display to `/home`. It does not infer assignment, consent, appointment, or successful submission. It exposes cancellation only when the response explicitly includes `allowed_actions: ["cancel"]`, then calls the provisional cancel path. A missing consultation endpoint shows a pending-integration message rather than mock data.
+- Reused the source-backed Ethiopian awareness content present in the working tree on the survivor home. The displayed statistic links to its cited source; other language variants remain marked as drafts for qualified review.
+- Extended the existing four-locale dictionaries and kept English as a visibly flagged fallback for untranslated dashboard copy. New Oromo, Amharic, and Tigrinya wording is draft content and needs qualified review.
+- API paths and response mappings are centralized in `frontend/lib/api/consultations.ts`. All consultation reads use `no-store`; locked-session responses are forwarded to the existing lock handler. These endpoints remain provisional and are not connected to a deployed backend contract.
+- **API integration:** no new consultation endpoint is confirmed or connected. The survivor list and conditional cancel, professional list/detail/status/notes, and professional profile reads are provisional paths. Notes/profile editing and consent updates remain pending actual backend support.
+- No backend files or admin dashboard were added. Profile editing, consent changes, and appointment management await confirmed API support. Cancellation remains provisional until the endpoint is confirmed.
+
+#### Verification and remaining work
+
+- Frontend unit tests, including route-role and API-path checks: 39 passed across four test files.
+- Type checking: passed.
+- Production build: passed with `API_PROXY_TARGET=http://127.0.0.1:8000`; Next.js reported ESLint is not installed, so linting remains unavailable.
+- Existing backend suite: 234 passed, 2 failed. The failures are `test_registration_and_login_need_no_email_verification` (expected 404 for resend-verification, received 403) and `test_guest_routes_do_not_unlock_private_apis` (expected 401 for public `/providers`, received 200). No backend files were changed in this frontend task; the latter expectation also conflicts with the documented public provider route.
+- No browser-based role, responsive, keyboard, or screen-reader audit was performed in this phase. Backend tests and end-to-end consultation/consent/notes checks await the teammate's endpoints and schemas.
+- Reconcile all provisional response fields, status actions, and routes with OpenAPI before integration. Obtain qualified review for dashboard translations and sensitive safety content.
+
+#### Complete file inventory for this branch
+
+- **New routes:** `frontend/app/(app)/lawyer/dashboard/page.tsx`, `frontend/app/(app)/psychologist/dashboard/page.tsx`, `frontend/app/(app)/counsellor/dashboard/page.tsx`.
+- **New dashboard components and checks:** `frontend/features/professional-dashboard/ProfessionalDashboard.tsx`, `frontend/features/professional-dashboard/ProfessionalDashboard.test.ts`, `frontend/features/survivor-dashboard/SurvivorConsultationOverview.tsx`, `frontend/lib/api/consultations.ts`, `frontend/lib/api/consultations.test.ts`.
+- **Modified frontend integration:** `frontend/app/(app)/home/page.tsx`, `frontend/components/layout/AppShell.tsx`, `frontend/lib/api.ts`, `frontend/lib/api/client.ts`, `frontend/middleware.ts`, `frontend/types/chat.ts`.
+- **Modified localization and tests:** `frontend/lib/i18n/en.ts`, `frontend/lib/i18n/am.ts`, `frontend/lib/i18n/om.ts`, `frontend/lib/i18n/ti.ts`, `frontend/lib/i18n/i18n.test.ts`.
+- **Pre-existing awareness work preserved and included by the explicit push request:** `frontend/app/(public)/page.tsx`, `frontend/lib/i18n/awareness.ts`, `docs/landing-awareness-content.md`.
+- **Implementation record:** this appended section in `IMPLEMENTATION_STATUS.md`; no previous entries were removed or replaced.
+
+#### Awareness source review
+
+- The 24% physical-violence statistic shown on the survivor home is attributed to UNICEF's 2024/25 EDHS summary and linked to the source. The older 34% spousal-violence, 10% sexual-violence, 22.5% help-seeking, and 66% non-disclosure figures in the preserved awareness dataset were checked against the UN Women 2016 EDHS analysis and the DHS 2016 report; each remains labeled with its population, measure, and survey year.
+- The 19.8% partner-violence, 65% FGM/C, and 40.3% child-marriage entries were checked against UNFPA's Ethiopia GBV dashboard and retain the original data periods and measures. UNICEF's 2024/25 summary reports newer child-marriage and FGM/C estimates; the preserved older values are explicitly labeled as historical and not directly comparable.
+- The 50% expected-negative-reaction figure was checked against Afrobarometer AD861 (23 September 2024) and remains labeled as public perception, not violence prevalence or survivor experience.

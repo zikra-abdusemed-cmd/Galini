@@ -34,6 +34,10 @@ function Frame({ children }: { children: ReactNode }) {
   const { me, signOut, lock } = useAuth();
   const { settings } = usePrivacy();
   const path = usePathname();
+  const professionalRoute = me?.role === "lawyer" ? "/lawyer/dashboard"
+    : me?.role === "psychologist" ? "/psychologist/dashboard"
+      : me?.role === "counselor" ? "/counsellor/dashboard" : null;
+  const navigation = professionalRoute ? [...NAV, { href: professionalRoute, label: "dash.title" as Key }] : NAV;
   useIdleLock(settings?.idle_lock_minutes ?? null, !!settings?.pin_set, () => void lock().catch(() => {}));
 
   const lockButton = settings?.pin_set && (
@@ -59,7 +63,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
         <nav aria-label={t("nav.label")} className="flex-1 px-3">
           <ul className="grid gap-0.5">
-            {NAV.map((n) => {
+            {navigation.map((n) => {
               const active = isActive(n.href);
               return (
                 <li key={n.href}>
@@ -99,7 +103,7 @@ function Frame({ children }: { children: ReactNode }) {
             </div>
           </div>
           <nav aria-label={t("nav.label")} className="flex gap-1 overflow-x-auto px-2 lg:hidden">
-            {NAV.map((n) => {
+            {navigation.map((n) => {
               const active = isActive(n.href);
               return (
                 <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
