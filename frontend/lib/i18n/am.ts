@@ -59,7 +59,6 @@ export const am: Dict = {
 
   "role.survivor": "ድጋፍ የሚፈልግ ሰው",
   "role.lawyer": "ጠበቃ",
-  "role.psychologist": "የሥነ ልቦና ባለሙያ",
   "role.counselor": "አማካሪ",
   "role.therapist": "ቴራፒስት",
   "role.psychologist": "የሥነ ልቦና ባለሙያ",

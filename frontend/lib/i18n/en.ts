@@ -90,7 +90,6 @@ export const en = {
 
   "role.survivor": "Person seeking support",
   "role.lawyer": "Lawyer",
-  "role.psychologist": "Psychologist",
   "role.counselor": "Counsellor",
   "role.therapist": "Therapist",
   "role.psychologist": "Psychologist",

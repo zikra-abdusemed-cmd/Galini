@@ -51,7 +51,6 @@ export const ti: Dict = {
   "shell.offline": "መርበብ ተቛሪጹ። ዳግማይ ይራኸብ ኣሎ…",
   "role.survivor": "ሓገዝ ዝደሊ ሰብ",
   "role.lawyer": "ጠበቓ",
-  "role.psychologist": "ናይ ስነ-ኣእምሮ ክኢላ",
   "role.counselor": "ኣማኻሪ",
   "role.therapist": "ክኢላ ሕክምና ኣእምሮ",
   "role.psychologist": "ክኢላ ስነ ኣእምሮ",

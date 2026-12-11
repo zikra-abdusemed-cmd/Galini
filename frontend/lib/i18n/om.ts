@@ -51,7 +51,6 @@ export const om: Dict = {
   "shell.offline": "Interneetii irraa citeera. Deebi’ee wal qunnamaa jira…",
   "role.survivor": "Nama deeggarsa barbaadu",
   "role.lawyer": "Abukaatoo",
-  "role.psychologist": "Ogeessa xiinsammuu",
   "role.counselor": "Gorsaa",
   "role.therapist": "Ogeessa wal’aansa sammuu",
   "role.psychologist": "Ogeessa xiinsammuu",
