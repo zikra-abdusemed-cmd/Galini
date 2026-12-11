@@ -51,23 +51,38 @@
 .headerSignIn, .footer a { color: var(--rose); text-decoration: underline; text-underline-offset: .23em; }
 .headerActions select { max-width: 9rem; }
 .headerActions button { background: transparent; border-radius: .55rem; }
-.home { --hero-sky: #faefde; }
-.home .header {
-  background: var(--hero-sky);
+.home {
+  --hero-sky: #faefde;
+  --hero-inset: clamp(.65rem, 1.65vw, 1.5rem);
+  --hero-navigation-space: 8rem;
   position: relative;
+}
+.home .header {
+  position: absolute;
   z-index: 3;
-  padding-top: .7rem;
+  inset: var(--hero-inset) var(--hero-inset) auto;
+  background: transparent;
   border: 0;
 }
 .home .headerInner {
-  width: min(calc(100% - 1.4rem), 82rem);
-  padding: .35rem .45rem .35rem .85rem;
-  border-radius: 1.4rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  width: 100%;
+  padding: .55rem clamp(.75rem, 4vw, 3.75rem);
+}
+.home .headerActions :is(select, button) {
+  background: transparent;
+  border-color: transparent;
+}
+.home .headerActions button {
+  text-decoration: underline;
+  text-underline-offset: .23em;
 }
 .homeHero {
+  position: relative;
   display: grid;
+  margin: var(--hero-inset) var(--hero-inset) 0;
+  padding-top: var(--hero-navigation-space);
+  overflow: clip;
+  border-radius: clamp(1.15rem, 2.3vw, 2rem);
   background: var(--hero-sky);
 }
 .heroArtwork {
@@ -106,7 +121,7 @@
 }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 .homeIntro .actions { justify-content: center; }
-.homeIntro .actions a { border-radius: 999px; padding-inline: 1.25rem; }
+.homeIntro .actions a { padding-inline: 1.25rem; }
 .primary, .secondary {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 48px; padding: .65rem .9rem; border: 1px solid var(--rose); border-radius: .55rem;
@@ -134,25 +149,32 @@
 }
 @media (min-width: 48rem) {
   .homeHero {
-    position: relative;
-    min-height: clamp(34rem, 47vw, 42rem);
+    min-height: clamp(34rem, 51vw, 48rem);
+    align-items: center;
   }
   .heroArtwork {
     position: absolute;
     inset: 0;
     aspect-ratio: auto;
   }
+  .homeArt { object-position: left bottom; }
   .heroArtwork::after {
-    background: radial-gradient(
-      ellipse 42% 44% at 50% 28%,
-      var(--hero-sky) 28%,
-      transparent 100%
-    );
+    background:
+      linear-gradient(to bottom, color-mix(in srgb, var(--hero-sky) 72%, transparent), transparent 24%),
+      radial-gradient(ellipse 55% 56% at 66% 52%, color-mix(in srgb, var(--hero-sky) 92%, transparent), transparent 95%);
   }
   .homeIntro {
-    align-self: start;
-    padding-block: clamp(3rem, 6vw, 5.25rem) 10rem;
+    width: 100%;
+    padding: 2rem clamp(1rem, 5vw, 5rem) clamp(3rem, 8vw, 7rem) 43%;
+    text-align: start;
   }
+  .heroCopy { margin-inline: 0; }
+  .homeIntro h1 { text-wrap: pretty; }
+  .heroIntro { margin-inline: 0; }
+  .homeIntro .actions { justify-content: flex-start; }
+}
+@media (min-width: 64rem) {
+  .home { --hero-navigation-space: 4.5rem; }
 }
 .footer .footerReveal::before { display: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -236,6 +258,7 @@
 }
 
 @media (max-width: 22rem) {
+  .home { --hero-navigation-space: 10.5rem; }
   .home .headerInner { padding-inline: .6rem; }
   .home .mainNav { display: grid; grid-template-columns: 1.4fr 1.15fr .6fr; }
   .home .mainNav a { justify-content: center; text-align: center; }
