@@ -596,6 +596,7 @@ export const om: Dict = {
   "home.guidance.cta": "Waan ta’aa jiru ibsi",
   "home.common": "Yookaan haala yeroo baay’ee mudatu irraa jalqabi",
   "home.more": "Galini keessatti kan biroo",
+  "home.connectNote": "Meeshaa kamiyyuu tartiiba barbaaddeen fayyadami. Qajeelfamni fi ragaan kee addaan turu; gaaffii ogeessaaf ofumaan hin dabalamu. Waan qooddu ati filatta.",
   "home.privacy.body": "PIN fi cufaa ofumaa qindeessi. Waan Galini kuusuu fi waan dhoksuu hin dandeenye ilaali.",
   "guide.common": "Haala yeroo baay’ee mudatu irraa jalqabi",
   "guide.orDescribe": "Yookaan jecha keetiin ibsi",

@@ -651,6 +651,7 @@ export const en = {
   "home.guidance.cta": "Describe what is happening",
   "home.common": "Or start from a common situation",
   "home.more": "Also in Galini",
+  "home.connectNote": "Use any tool in any order. Your guidance and evidence stay separate, and nothing is automatically attached to a professional request. You choose what to share.",
   "home.privacy.body": "Set a PIN and an idle lock, and see what Galini stores and what it cannot hide.",
   "guide.common": "Start from a common situation",
   "guide.orDescribe": "Or describe it in your own words",
