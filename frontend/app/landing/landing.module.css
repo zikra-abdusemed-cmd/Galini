@@ -72,7 +72,7 @@
 }
 .heroArtwork {
   position: relative;
-  height: clamp(14rem, 34vw, 31rem);
+  aspect-ratio: 1672 / 941;
   overflow: hidden;
 }
 .heroArtwork::after {
@@ -86,13 +86,13 @@
 .homeIntro {
   position: relative;
   z-index: 1;
-  padding-block: clamp(2.5rem, 6vw, 5.25rem) 0;
+  padding-block: clamp(1.75rem, 4.5vw, 4rem) 0;
   text-align: center;
 }
 .heroCopy { max-width: 58rem; margin-inline: auto; }
 .homeIntro h1 {
   font-family: var(--display);
-  font-size: clamp(2.65rem, 7.3vw, 6.25rem);
+  font-size: clamp(2.25rem, 4.6vw, 4.25rem);
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.035em;
@@ -133,7 +133,26 @@
   object-position: center bottom;
 }
 @media (min-width: 48rem) {
-  .heroArtwork { margin-top: -2.5rem; }
+  .homeHero {
+    position: relative;
+    min-height: clamp(34rem, 47vw, 42rem);
+  }
+  .heroArtwork {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+  .heroArtwork::after {
+    background: radial-gradient(
+      ellipse 42% 44% at 50% 28%,
+      var(--hero-sky) 28%,
+      transparent 100%
+    );
+  }
+  .homeIntro {
+    align-self: start;
+    padding-block: clamp(3rem, 6vw, 5.25rem) 10rem;
+  }
 }
 .footer .footerReveal::before { display: none; }
 @media (prefers-reduced-motion: no-preference) {
