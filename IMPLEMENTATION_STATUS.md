@@ -2,6 +2,28 @@
 
 Last reviewed: 2026-12-11 (security, authentication, and source-backed support directory)
 
+## Language switching update (2026-12-11)
+
+Website and Telegram language switching now support English, Amharic, Afaan Oromoo, and Tigrinya.
+
+### Implemented
+
+- Replaced the website's language button grid with an accessible dropdown. The selected language continues to be saved by the existing language provider.
+- Localized the public navigation links and the interface labels on the emergency contacts and support directory pages.
+- Added Amharic, Afaan Oromoo, and Tigrinya draft translations for all six curated support-provider descriptions and display those descriptions in the selected language on both support-directory pages. A per-card notice flags that these translations need qualified linguistic review; provider names and other source-record fields remain in their source language.
+- Localized authentication verification and recovery states, including registration confirmation, login confirmation, and callback errors.
+- Added a visible English-content notice on the emergency and public support directories when source-provided listings are shown while another interface language is selected. Provider and emergency contact data remain in their source language.
+- Added `/language` and an inline language picker to the Telegram bot. The selected language is stored per linked Telegram account and applied to the bot menu, help, assistant guidance, and safety plan content and controls.
+- Added an additive `language` column to existing Telegram account links; new databases receive it through model metadata.
+
+### Verification
+
+- Frontend production build completed with `API_PROXY_TARGET=https://galini-api.onrender.com`; Next.js emitted the existing warning that ESLint is not installed.
+- Python syntax compilation passed for the Telegram bot and database migration modules.
+- `git diff --check` passed.
+
+Telegram provider/evidence data and some file-import or error messages still use their source text or English. This update adds the language preference and localizes the main bot interaction flows; it does not translate user-submitted or organization-provided content.
+
 ## Current follow-up: remove email verification (2026-12-11)
 
 Implementation is complete on `codex/security-auth-support`.

@@ -10,6 +10,8 @@ import { api } from "@/lib/api";
 import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ContentLanguageNotice } from "@/components/shared/ContentLanguageNotice";
+import { localizedProviderDescription } from "@/lib/i18n/provider-content";
 
 type Provider = {
   id: string;
@@ -147,13 +149,17 @@ function SupportPageContent() {
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((item) => (
             <Card key={item.id}>
+              {(() => {
+                const description = localizedProviderDescription(item.id, lang, item.description);
+                return <>
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-display text-2xl">{item.name}</h2>
                 <StatusBadge tone={item.verification_status === "DIRECTLY_VERIFIED" ? "success" : item.verification_status === "INACTIVE" ? "danger" : item.verification_status === "PENDING_VERIFICATION" ? "warning" : "neutral"}>
                   {t(({SOURCE_CHECKED:"public.sourceChecked",DIRECTLY_VERIFIED:"public.directlyVerifiedStatus",PENDING_VERIFICATION:"public.pendingStatus",INACTIVE:"public.inactiveStatus"} as const)[item.verification_status as "SOURCE_CHECKED"|"DIRECTLY_VERIFIED"|"PENDING_VERIFICATION"|"INACTIVE"])}
                 </StatusBadge>
               </div>
-              <p lang={item.demonstration ? "en" : undefined} className="mt-2 text-sm leading-6 text-muted">{item.description}</p>
+              <p lang={description.translated ? lang : "en"} className="mt-2 text-sm leading-6 text-muted">{description.text}</p>
+              {description.translated ? <ContentLanguageNotice actual={lang} reviewRequired /> : null}
               <dl className="mt-4 space-y-1 text-sm">
                 <div>{t("sup.area")}: {item.service_area}</div>
                 <div>{t("sup.languages")}: {item.languages}</div>
@@ -176,6 +182,8 @@ function SupportPageContent() {
               }}>
                 {t("sup.request")}
               </Button> : null}
+                </>;
+              })()}
             </Card>
           ))}
         </div>
