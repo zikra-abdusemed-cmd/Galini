@@ -37,7 +37,7 @@ function Frame({ children }: { children: ReactNode }) {
   const navigation = [...NAV];
   if (me && !me.is_demo) {
     navigation.push(me.role === "admin"
-      ? { href: "/admin/professional-applications", label: "professional.review" }
+      ? { href: "/admin", label: "admin.title" }
       : { href: "/professional-application", label: "professional.title" });
   }
   useIdleLock(settings?.idle_lock_minutes ?? null, !!settings?.pin_set, () => void lock().catch(() => {}));

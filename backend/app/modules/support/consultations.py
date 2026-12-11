@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select, update
@@ -345,8 +345,13 @@ def update_profile(body: schema.ProfileInput, user: Professional, db: DB):
 
 @router.get(ADMIN, response_model=schema.Data[schema.Page[schema.AdminView]])
 def admin_list(_: Admin, db: DB, status: schema.Status | None = None, category: schema.Category | None = None,
-               limit: Limit = 25, offset: Offset = 0):
-    return {"data": _paginate(db, _queue(select(Consultation), status, category), limit, offset, _admin_view)}
+               assignment: Literal["assigned", "unassigned"] | None = None, limit: Limit = 25, offset: Offset = 0):
+    query = select(Consultation)
+    if assignment == "assigned":
+        query = query.where(Consultation.professional_id.is_not(None))
+    elif assignment == "unassigned":
+        query = query.where(Consultation.professional_id.is_(None))
+    return {"data": _paginate(db, _queue(query, status, category), limit, offset, _admin_view)}
 
 
 @router.get(f"{ADMIN}/{{consultation_id}}", response_model=schema.Data[schema.AdminDetail])

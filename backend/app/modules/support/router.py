@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import AuthContext, require_admin, require_csrf_header, require_unlocked
+from app.core.auth import AuthContext, require_admin, require_csrf_header, require_session_csrf, require_unlocked
 from app.core.database import get_db
 from app.core.models import ConsultationRequest, Provider
 from app.core.security import MessageCipher
@@ -129,7 +129,16 @@ class ProviderAdminBody(BaseModel):
     def direct_status_requires_date(self):
         if self.verification_status == "DIRECTLY_VERIFIED" and not self.direct_verification_date:
             raise ValueError("Direct verification requires a direct verification date.")
+        if date.fromisoformat(self.last_verified) > date.max - timedelta(days=90):
+            raise ValueError("The review due date would be outside the supported date range.")
         return self
+
+    @field_validator("last_verified", "source_publication_date", "direct_verification_date")
+    @classmethod
+    def valid_calendar_date(cls, value: str | None) -> str | None:
+        if value is not None:
+            date.fromisoformat(value)
+        return value
 
 
 def _admin_provider_values(body: ProviderAdminBody) -> dict:
@@ -149,11 +158,11 @@ def review_due_providers(_: AuthContext = Depends(require_admin), db: Session = 
 
 @router.get("/admin/providers")
 def admin_providers(_: AuthContext = Depends(require_admin), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Provider).order_by(Provider.name.asc())).all()
+    rows = db.scalars(select(Provider).where(Provider.demonstration.is_(False)).order_by(Provider.name.asc())).all()
     return {"data": {"items": [_serialize_provider(row, include_pending_contacts=True) for row in rows]}}
 
 
-@router.post("/admin/providers", status_code=201)
+@router.post("/admin/providers", status_code=201, dependencies=[Depends(require_session_csrf)])
 def add_provider(body: ProviderAdminBody, ctx: AuthContext = Depends(require_admin), db: Session = Depends(get_db)):
     row = Provider(id=f"provider_{uuid4().hex}", **_admin_provider_values(body))
     db.add(row)
@@ -164,10 +173,10 @@ def add_provider(body: ProviderAdminBody, ctx: AuthContext = Depends(require_adm
     return {"data": _serialize_provider(row, include_pending_contacts=True)}
 
 
-@router.patch("/admin/providers/{provider_id}")
+@router.patch("/admin/providers/{provider_id}", dependencies=[Depends(require_session_csrf)])
 def update_provider(provider_id: str, body: ProviderAdminBody, ctx: AuthContext = Depends(require_admin), db: Session = Depends(get_db)):
     row = db.get(Provider, provider_id)
-    if row is None:
+    if row is None or row.demonstration:
         raise HTTPException(status_code=404, detail="NOT_FOUND")
     for key, value in _admin_provider_values(body).items():
         setattr(row, key, value)

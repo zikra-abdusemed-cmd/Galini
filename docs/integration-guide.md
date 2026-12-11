@@ -162,6 +162,21 @@ Errors use `{"error":{"code":"VERSION_CONFLICT","message":"The consultation has 
 | 423 | `SESSION_LOCKED` |
 | 500 | `INTERNAL_ERROR`, including unreadable encrypted content |
 
+## Role-based dashboards Phase 4 administration
+
+The administrator workspace starts at `/admin`, with separate pages for users, professional applications, consultations, provider listings, and administrative activity. The frontend route guard and all supporting APIs require an unlocked, non-demo administrator account. State-changing requests use the session-bound CSRF token.
+
+| Method and path relative to `/api/v1` | Contract |
+| --- | --- |
+| GET `/admin/overview` | Returns `users_by_role` and `providers_by_verification` count maps, numeric `pending_professional_applications` and `approved_professionals`, `consultations` rows with `{category,status,count}`, and up to six `recent_activity` entries. Counts come from the database. Approved professionals are non-demo accounts whose professional credential matches their current role. Provider counts exclude demo listings; direct verification is distinct from source checking. |
+| GET `/admin/users` | Returns `{items,has_more}`. Items contain `{id,alias,role,is_demo,verified,created_at,session_status}`. Filters are `q` (alias substring or exact ID, max 80 characters), `role`, and `session_status` (`active`, `locked`, or `signed_out`). Sort is newest account first, then highest ID. An unexpired unlocked session takes precedence over locked sessions. |
+| GET `/admin/activity` | Returns `{items,has_more}`. Each item contains exactly `{id,at,action}`, newest audit event first. Allowlisted actions are professional application approval/rejection, consultation assignment/reassignment, and provider creation/update. The API leaves out actor and resource identifiers, free text, stored metadata and hashes. |
+| GET `/admin/consultations` | Phase 3 filters also accept `assignment=assigned` or `assignment=unassigned` based on the presence of an assignee. The lifecycle status filter remains independent. |
+
+User and activity lists default to `limit=25` and `offset=0`. Limits run from 1 to 100. User administration is a read-only account directory; session status is not an account suspension state. Administrative grants stay operationally provisioned, while professional promotion follows Phase 2 approval. The dashboard offers no direct mutations of roles, credentials, or user accounts.
+
+The dashboard reuses Phase 2 credential review, Phase 3 metadata-only consultations and assignment controls, and provider listing APIs. Provider create/edit uses the existing directory write contracts and source-verification rules; demo listings stay outside this workflow.
+
 ## Frontend routes
 
 `/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/home`, `/assistant`, `/guidance`, `/support`, `/support-directory`, `/emergency`, `/evidence`, `/safety-plan`, `/privacy`
