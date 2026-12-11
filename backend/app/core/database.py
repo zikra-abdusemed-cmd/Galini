@@ -67,6 +67,7 @@ def migrate_legacy_schema(engine: Engine) -> None:
             "id": "VARCHAR(40)", "csrf_token": "VARCHAR(64)", "last_seen_at": "DATETIME", "expires_at": "DATETIME",
         },
         "consultation_requests": {"encrypted_message": "TEXT", "encrypted_contact_preference": "TEXT"},
+        "chat_conversations": {"consultation_id": "VARCHAR(40)"},
         "telegram_account_links": {"language": "VARCHAR(2) NOT NULL DEFAULT 'en'"},
         "providers": {
             "phone_number": "VARCHAR(80)", "email": "VARCHAR(254)", "website": "VARCHAR(500)",
@@ -86,6 +87,11 @@ def migrate_legacy_schema(engine: Engine) -> None:
             for name, sql_type in columns.items():
                 if name not in existing:
                     connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+        if inspector.has_table("chat_conversations"):
+            connection.execute(text(
+                "CREATE INDEX IF NOT EXISTS ix_chat_conversations_consultation_id "
+                "ON chat_conversations (consultation_id)"
+            ))
         add_professional_verification(connection)
 
 
