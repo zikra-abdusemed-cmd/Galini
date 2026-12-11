@@ -6,14 +6,13 @@ import { PrivacyNotice } from "@/components/ui/Feedback";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
 import { errorText, useI18n } from "@/lib/i18n";
-import { useAuth } from "@/lib/auth/AuthContext";
-import type { Me } from "@/types/chat";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function RegisterPage() {
   const { t } = useI18n();
-  const { signedIn } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
