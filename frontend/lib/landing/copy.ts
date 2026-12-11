@@ -1,9 +1,9 @@
 import type { Lang } from "@/lib/i18n/preference";
 
 const en = {
+  homeTitle: "Protecting women online", resourcesTitle: "Awareness & Resources", demo: "Demo",
   skip: "Skip to content", awareness: "Awareness", tools: "How Galini helps", privacy: "Privacy & safety", learning: "Learning", about: "About",
-  motto: "Protect. Preserve. Respond.", hero: "Your safety. Your voice.", heroAccent: "Your choice.",
-  intro: "Guidance and practical tools for people experiencing gender-based violence at home, in relationships, at work or online.",
+  intro: "Find guidance on staying safe online, responding to harassment, and getting support in Ethiopia.",
   noAccount: "No account needed", guest: "Read guidance and browse support without an account.", account: "Open Galini", register: "Create an account",
   research: "Ethiopia · Survey research", researchTitle: "Awareness begins with knowledge.",
   researchIntro: "These figures describe different groups, experiences and time periods. They are not Galini user data and should not be added or directly compared.",
@@ -27,8 +27,9 @@ const en = {
 };
 type Copy = Record<keyof typeof en, string>;
 const am: Copy = {
+  homeTitle: "ሴቶችን ከመስመር ላይ ጥቃት መጠበቅ", resourcesTitle: "ግንዛቤና ግብዓቶች", demo: "ማሳያ",
  skip:"ወደ ይዘት ይሂዱ", awareness:"ግንዛቤ", tools:"ጋሊኒ እንዴት ይረዳል", privacy:"ግላዊነትና ደህንነት", learning:"ትምህርት", about:"ስለ ጋሊኒ",
- motto:"ይጠብቁ። ያስቀምጡ። ምላሽ ይስጡ።", hero:"ደህንነትዎ። ድምፅዎ።", heroAccent:"ምርጫዎ።", intro:"በቤት፣ በግንኙነት፣ በሥራ ቦታ ወይም በመስመር ላይ ጾታዊ ጥቃት ላጋጠማቸው ሰዎች መረጃና ተግባራዊ መሣሪያዎች።",
+ intro: "በመስመር ላይ ደህንነትዎን ለመጠበቅ፣ ትንኮሳን ለመቋቋም እና በኢትዮጵያ ድጋፍ ለማግኘት መመሪያ ያግኙ።",
  noAccount:"መለያ አያስፈልግም", guest:"ያለ መለያ መመሪያና ድጋፍ ይመልከቱ።", account:"ጋሊኒን ክፈት", register:"መለያ ይፍጠሩ", research:"ኢትዮጵያ · የዳሰሳ ጥናት", researchTitle:"ግንዛቤ በዕውቀት ይጀምራል።",
  researchIntro:"አሃዞቹ የተለያዩ ቡድኖችን፣ ልምዶችንና ጊዜያትን ይገልጻሉ። የጋሊኒ ተጠቃሚዎች መረጃ አይደሉም፤ አይደመሩም ወይም በቀጥታ አይነጻጸሩም።",
  more:"ሁሉንም ጥናቶች ይመልከቱ", restore:"የተደበቁ አሃዞችን አሳይ", hide:"አሃዙን ደብቅ", hidden:"አሃዙ ተደብቋል።", none:"የሚታይ አሃዝ የለም።",
@@ -49,8 +50,9 @@ const am: Copy = {
  languages:"የመተግበሪያ ቋንቋዎች", end:"ዝግጁ ሲሆኑ ቀጣዩን እርምጃ ይውሰዱ።", review:"የትርጉም ረቂቅ። ስሱ ይዘቶች በብቁ ቋንቋ ተናጋሪዎች የሚደረግ ግምገማ ይጠብቃሉ።",
 };
 const om: Copy = {
+  homeTitle: "Dubartoota miidhaa toora interneetii irraa eeguu", resourcesTitle: "Hubannoo fi qabeenya", demo: "Agarsiisa",
  skip:"Gara qabiyyeetti darbi", awareness:"Hubannoo", tools:"Akka Galini gargaaru", privacy:"Icitii fi nageenya", learning:"Barnoota", about:"Waa’ee Galini",
- motto:"Eegi. Ol kaa’i. Deebii kenni.", hero:"Nageenya kee. Sagalee kee.", heroAccent:"Filannoo kee.", intro:"Namoota mana, hariiroo, hojii ykn interneetii irratti miidhaa saala irratti hundaa’e mudateef qajeelfamaa fi meeshaalee hojii irra oolan.",
+ intro: "Toora interneetii irratti nageenya kee eeguuf, doorsisaaf deebii kennuuf, akkasumas Itoophiyaa keessatti deeggarsa argachuuf qajeelfama argadhu.",
  noAccount:"Akkaawuntiin hin barbaachisu", guest:"Akkaawuntii malee qajeelfamaa fi deeggarsa ilaali.", account:"Galini bani", register:"Akkaawuntii bani", research:"Itoophiyaa · Qorannoo", researchTitle:"Hubannoon beekumsaan jalqaba.",
  researchIntro:"Lakkoofsonni garee, muuxannoo fi yeroo adda addaa ibsu. Daataa fayyadamtoota Galini miti; walitti hin ida’amin, kallattiinis wal bira hin qabamin.",
  more:"Qorannoo hunda ilaali", restore:"Lakkoofsa dhokate agarsiisi", hide:"Lakkoofsa dhoksi", hidden:"Lakkoofsi dhokateera.", none:"Lakkoofsi mul’atu hin jiru.",
@@ -72,8 +74,9 @@ const om: Copy = {
  languages:"Afaanota apilikeeshinii", end:"Yeroo qophooftu tarkaanfii itti aanu fudhadhu.", review:"Hiika jalqabaa. Jechoonni miira namaa tuqan ogeessota afaanichaan akka ilaalaman eeggachaa jiru.",
 };
 const ti: Copy = {
+  homeTitle: "ደቂ ኣንስትዮ ካብ ናይ ኦንላይን መጥቃዕቲ ምክልኻል", resourcesTitle: "ግንዛበን ምንጭታትን", demo: "መርኣያ",
  skip:"ናብ ትሕዝቶ ሕለፉ", awareness:"ንቕሓት", tools:"ጋሊኒ ብኸመይ ይሕግዝ", privacy:"ብሕታውነትን ድሕነትን", learning:"ትምህርቲ", about:"ብዛዕባ ጋሊኒ",
- motto:"ተኸላኸሉ። ዓቅቡ። ምላሽ ሃቡ።", hero:"ድሕነትኩም። ድምጽኹም።", heroAccent:"ምርጫኹም።", intro:"ኣብ ገዛ፣ ኣብ ዝምድና፣ ኣብ ስራሕ ወይ ኣብ ኢንተርነት ጾታዊ ዓመጽ ንዘጋጠሞም ሰባት መምርሕን ተግባራዊ መሳርሒታትን።",
+ intro: "ኣብ ኦንላይን ድሕነትኩም ንምሕላው፣ ንትንኮሳ ምላሽ ንምሃብን ኣብ ኢትዮጵያ ደገፍ ንምርካብን መምርሒ ርኸቡ።",
  noAccount:"መለለዪ ኣየድልን", guest:"ብዘይ መለለዪ መምርሕን ደገፍን ርኣዩ።", account:"ጋሊኒ ክፈቱ", register:"መለለዪ ፍጠሩ", research:"ኢትዮጵያ · መጽናዕቲ", researchTitle:"ንቕሓት ብፍልጠት ይጅምር።",
  researchIntro:"እዞም ኣሃዛት ዝተፈላለዩ ጉጅለታት፣ ተመኩሮታትን ግዜታትን ይገልጹ። ናይ ተጠቀምቲ ጋሊኒ ኣይኮኑን። ኣይደመሩ ወይ ብቐጥታ ኣይነጻጸሩ።",
  more:"ኵሉ መጽናዕቲ ርኣዩ", restore:"ዝተሓብኡ ኣሃዛት ኣርእዩ", hide:"ኣሃዝ ሓብኡ", hidden:"ኣሃዝ ተሓቢኡ።", none:"ዝርአ ኣሃዝ የለን።",

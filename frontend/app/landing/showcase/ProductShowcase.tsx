@@ -19,8 +19,7 @@ export default function ProductShowcase() {
   return <section className="gp-showcase" id="product-showcase" aria-labelledby="product-showcase-title" lang="en">
     <div className="gp-shell">
       <div className="gp-intro">
-        <p className="gp-eyebrow">Product walkthroughs</p>
-        <h2 id="product-showcase-title">See Galini in action.</h2>
+        <h1 id="product-showcase-title">Product demo</h1>
         <p>Illustrative previews with fictional data. Nothing is uploaded, saved, or sent.</p>
       </div>
       <div className="gp-picker" role="group" aria-label="Choose a product preview">

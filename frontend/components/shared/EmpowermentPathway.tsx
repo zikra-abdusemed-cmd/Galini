@@ -22,7 +22,7 @@ export function EmpowermentPathway({ inPlan = false }: { inPlan?: boolean }) {
           </li>
         ))}
       </ul>
-      <Link href={inPlan ? "/#learning" : "#learning"} className="inline-flex min-h-11 items-center text-sm font-semibold text-pink-700 underline underline-offset-4">{c.learningTitle}</Link>
+      <Link href="/resources#learning" className="inline-flex min-h-11 items-center text-sm font-semibold text-pink-700 underline underline-offset-4">{c.learningTitle}</Link>
     </details>
   );
 }
