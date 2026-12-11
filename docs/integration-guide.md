@@ -40,6 +40,26 @@ Admin support routes require an authenticated account with role `admin` and a CS
 
 `/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/home`, `/assistant`, `/guidance`, `/support`, `/support-directory`, `/emergency`, `/evidence`, `/safety-plan`, `/privacy`
 
+Public Phase 1 routes are `/` (landing), `/guidance` (guest Guidance), and `/safety` (general instructions). The landing links to `/#find-support` and `/#emergency-help` for availability information until verified data is integrated. Account recovery and sign-in pages are public. `/home`, `/assistant`, `/evidence`, `/support` (including chat), `/safety-plan`, and `/privacy` retain their private access controls.
+
+## Guest API (Phase 1)
+
+| Method | Path relative to `/api/v1` | Contract |
+| --- | --- | --- |
+| GET | `/public/assistant/scenarios` | Scenario and disclaimer payload with four locale variants and review status by locale |
+| POST | `/public/assistant/answer` | JSON `{content, scenario_id?, lang?}`. Trimmed content is 1–4,000 characters. Returns the engine's structured answer, sources, disclaimers, and actual content language without session or message IDs |
+| GET | `/public/safety-plan` | General instruction groups with four-language titles and items containing `id`, `title`, `why`, and `caution`, plus review status by locale |
+
+Public handlers use the shared response envelope and `Cache-Control: no-store`. They do not resolve accounts, set cookies, or use the database. Guest answers process text in memory, independently of previous questions. The UI calls public APIs with credentials omitted. Authenticated Guidance and Safety Plan progress retain their private contracts. Member 2's persisted-text changes should stay on the account paths.
+
+## Locale contract (Phase 3)
+
+- The shared interface preference accepts `en`, `am`, `om`, and `ti`. The browser restores a valid `galini.lang` preference, then tries the primary browser locale, then English. The selected code is set on `<html lang>`. Language names and localized Guidance and Safety Plan content carry language tags. The draft interface and sensitive-content translations require qualified linguistic review.
+- The first-party `galini_lang` cookie carries only the selected locale so middleware can localize a fail-closed HTTP 503 before the app loads. The browser still uses `galini.lang` for its preference. A request with only the language cookie redirects to sign-in on private routes. Session verification still uses `galini_session` through the existing backend.
+- Guest and authenticated Guidance accept the same four lowercase request codes, default to English, and reject unknown codes with 422. `data.requested_lang` is the requested locale and `data.lang` is the actual curated content language. Incomplete translated corpora produce a complete English answer with `lang: "en"`. The UI labels the fallback. Scenario catalogs add `title_om`, `title_ti`, `disclaimer_om`, and `disclaimer_ti` alongside existing fields. New answers carry `translation_review: "review_required"` when the returned locale is a draft and `null` when no such flag is recorded. Saved conversation and Telegram contracts remain compatible.
+- Public and personal Safety Plan strings contain `en`, `am`, `om`, and `ti`. Both return a locale map under `translation_review`. Amharic, Afaan Oromo, and Tigrinya safety translations currently require review. The frontend uses a labeled English checklist when the requested locale is incomplete. Checklist identifiers and private progress behavior are unchanged. The separate consent-based chat translation API still accepts English and Amharic targets only.
+- Provider and emergency contracts report item language and verification provenance. The interface preference carries no user identity or incident data.
+
 ## Assumptions
 
 - Local demo uses SQLite and a generated Fernet key in `backend/data/.evidence_key` if `EVIDENCE_ENCRYPTION_KEY` is empty.

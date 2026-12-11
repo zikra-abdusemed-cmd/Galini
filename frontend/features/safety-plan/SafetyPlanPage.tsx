@@ -2,29 +2,31 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ConfirmAction, type ConfirmSpec } from "@/components/shared/ConfirmAction";
+import { ContentLanguageNotice } from "@/components/shared/ContentLanguageNotice";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
-import { planApi, type Plan, type PlanItem, type StepStatus } from "@/lib/api/plan";
-import { errorText, useI18n, type Key } from "@/lib/i18n";
+import { planApi, safetyContentLanguage, type Plan, type PlanItem, type StepStatus } from "@/lib/api/plan";
+import { errorKey, translate, useI18n, type Key } from "@/lib/i18n";
 
 const STATUSES: StepStatus[] = ["complete", "incomplete", "not_applicable"];
 
 export function SafetyPlanPage() {
   const { t, lang } = useI18n();
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<Key | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmSpec | null>(null);
 
-  useEffect(() => { planApi.get().then(setPlan).catch((e) => setErr(errorText(e, t))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { planApi.get().then(setPlan).catch((e) => setErr(errorKey(e))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mark = async (item: PlanItem, status: StepStatus) => {
     if (item.status === status) return;
     setSaving(item.id); setErr(null);
-    try { setPlan(await planApi.mark(item.id, status)); } catch (e) { setErr(errorText(e, t)); } finally { setSaving(null); }
+    try { setPlan(await planApi.mark(item.id, status)); } catch (e) { setErr(errorKey(e)); } finally { setSaving(null); }
   };
 
-  if (!plan) return <p className="p-6 text-muted">{err ?? t("common.loading")}</p>;
+  if (!plan) return <p className="p-6 text-muted">{t(err ?? "common.loading")}</p>;
+  const contentLang = safetyContentLanguage(plan.groups, lang);
   const { applicable, complete } = plan.summary;
   const pct = applicable ? Math.round((complete / applicable) * 100) : 0;
 
@@ -35,9 +37,10 @@ export function SafetyPlanPage() {
         <p className="mt-1 leading-relaxed text-muted">{t("plan.intro")}</p>
       </header>
 
+      <ContentLanguageNotice actual={contentLang} reviewRequired={plan.translation_review?.[contentLang] === "review_required"} />
       <InlineNotice tone="warning">
         <h2 className="font-semibold">{t("plan.safetyTitle")}</h2>
-        <p className="mt-1">{t("plan.safetyBody")}</p>
+        <p lang={contentLang} className="mt-1">{translate(contentLang, "plan.safetyBody")}</p>
       </InlineNotice>
 
       <div>
@@ -47,22 +50,22 @@ export function SafetyPlanPage() {
           <div className="h-full rounded-full bg-pink-600 transition-[width]" style={{ width: `${pct}%` }} />
         </div>
       </div>
-      {err && <p role="alert" className="text-sm text-danger">{err}</p>}
+      {err && <p role="alert" className="text-sm text-danger">{t(err)}</p>}
 
       {plan.groups.map((g) => (
         <section key={g.id} aria-labelledby={`g-${g.id}`}>
-          <h2 id={`g-${g.id}`} className="mb-2 text-lg font-semibold">{g.title[lang]}</h2>
+          <h2 lang={contentLang} id={`g-${g.id}`} className="mb-2 text-lg font-semibold">{g.title[contentLang]}</h2>
           <ul className="space-y-3">
             {g.items.map((it) => (
               <li key={it.id} className={`rounded-card border bg-surface p-4 shadow-soft ${it.status === "complete" ? "border-pink-200" : "border-line"} ${it.status === "not_applicable" ? "opacity-75" : ""}`}>
-                <h3 className="font-medium leading-snug">{it.title[lang]}</h3>
+                <h3 lang={contentLang} className="font-medium leading-snug">{it.title[contentLang]}</h3>
                 <details className="mt-2 text-sm">
                   <summary className="cursor-pointer font-medium text-pink-600">{t("plan.why")}</summary>
-                  <p className="mt-1.5 leading-relaxed">{it.why[lang]}</p>
+                  <p lang={contentLang} className="mt-1.5 leading-relaxed">{it.why[contentLang]}</p>
                 </details>
                 {it.caution && (
                   <p className="mt-2 rounded-lg bg-beige-100 px-3 py-2 text-sm leading-relaxed">
-                    <strong>{t("plan.caution")}: </strong>{it.caution[lang]}
+                    <strong>{t("plan.caution")}: </strong><span lang={contentLang}>{it.caution[contentLang]}</span>
                   </p>
                 )}
                 <div role="radiogroup" aria-label={t("plan.status")} className="mt-3 flex flex-wrap gap-2">

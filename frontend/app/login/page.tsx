@@ -4,20 +4,17 @@ import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
-import { errorText, useI18n } from "@/lib/i18n";
-import { useAuth } from "@/lib/auth/AuthContext";
-import type { Me } from "@/types/chat";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function LoginPage() {
   const { t } = useI18n();
-  const { signedIn } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const [pending, setPending] = useState(false);
   const verified = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("verified") === "1";
 
@@ -26,14 +23,13 @@ export default function LoginPage() {
     setPending(true);
     setError(null);
     try {
-      const response = await api<{data: Me}>("/api/v1/auth/login", {
+      await api("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      signedIn(response.data);
       router.replace("/home");
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     } finally {
       setPending(false);
     }
@@ -55,7 +51,7 @@ export default function LoginPage() {
             required
             value={email}
             onBlur={() => {
-              if (email && !email.includes("@")) setError(t("auth.invalidEmail"));
+              if (email && !email.includes("@")) setError("auth.invalidEmail");
             }}
             onChange={(event) => setEmail(event.target.value)}
           />
@@ -71,7 +67,7 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-danger">{t(error)}</p> : null}
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? t("auth.signingIn") : t("auth.signIn")}
         </Button>

@@ -12,9 +12,9 @@ import {
   PrivacyNotice,
   StatusBadge,
 } from "@/components/ui/Feedback";
-import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
+import { FieldLabel, FileInput, Input, Select, Textarea } from "@/components/ui/Input";
 import { api, apiResponse, ApiClientError } from "@/lib/api";
-import { errorText, locale, useI18n, type Key } from "@/lib/i18n";
+import { errorKey, locale, useI18n, type Key } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 
 type RecordItem = {
@@ -92,11 +92,9 @@ function Timestamp({ value }: { value: string }) {
   return <time dateTime={value} title={value}>{formatted} UTC</time>;
 }
 
-const fileInputStyle = "file:mr-3 file:rounded-full file:border-0 file:bg-pink-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-pink-600";
-
 type Verification = {
   status: "checking" | "matched" | "mismatch" | "unavailable";
-  message?: string;
+  message?: Key;
 };
 
 function saveDownload(blob: Blob, filename: string) {
@@ -113,7 +111,7 @@ function EvidencePageContent() {
   const [items, setItems] = useState<RecordItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("screenshot");
   const [notes, setNotes] = useState("");
@@ -124,17 +122,17 @@ function EvidencePageContent() {
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
   const [verification, setVerification] = useState<Record<string, Verification>>({});
-  const [copyStatus, setCopyStatus] = useState<Record<string, string>>({});
+  const [copyStatus, setCopyStatus] = useState<Record<string, Key>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [sensitiveAction, setSensitiveAction] = useState<SensitiveAction | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [retentionDate, setRetentionDate] = useState("");
-  const [success, setSuccess] = useState<string | null>(null);
-  const [history, setHistory] = useState<{ request: symbol; data?: History; error?: string } | null>(null);
+  const [success, setSuccess] = useState<Key | null>(null);
+  const [history, setHistory] = useState<{ request: symbol; data?: History; error?: Key } | null>(null);
   const [details, setDetails] = useState<RecordItem | null>(null);
   const [password, setPassword] = useState("");
   const [needsPassword, setNeedsPassword] = useState(false);
-  const [reauthError, setReauthError] = useState<string | null>(null);
+  const [reauthError, setReauthError] = useState<Key | null>(null);
   const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
   const [telegramCode, setTelegramCode] = useState<{ code: string; deep_link?: string } | null>(null);
 
@@ -150,7 +148,7 @@ function EvidencePageContent() {
     setLoading(true);
     setError(null);
     await load()
-      .catch((err) => setError(errorText(err, t)))
+      .catch((err) => setError(errorKey(err)))
       .finally(() => setLoading(false));
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -206,9 +204,9 @@ function EvidencePageContent() {
       setFile(null);
       if (fileInput instanceof HTMLInputElement) fileInput.value = "";
       await load();
-      setSuccess(t("ev.saved"));
+      setSuccess("ev.saved");
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     } finally {
       setPending(false);
     }
@@ -227,7 +225,7 @@ function EvidencePageContent() {
         ...current,
         [evidenceId]: {
           status: result.data.matches ? "matched" : "mismatch",
-          message: t(result.data.matches ? "ev.v.matchedBody" : "ev.v.mismatchBody"),
+          message: result.data.matches ? "ev.v.matchedBody" : "ev.v.mismatchBody",
         },
       }));
     } catch (err) {
@@ -235,18 +233,18 @@ function EvidencePageContent() {
         ...current,
         [evidenceId]: {
           status: "unavailable",
-          message: errorText(err, t),
+          message: errorKey(err),
         },
       }));
     }
   }
 
   async function copyHash(id: string, hash: string) {
-    let message = t("ev.copied");
+    let message: Key = "ev.copied";
     try {
       await navigator.clipboard.writeText(hash);
     } catch {
-      message = t("ev.copyFailed");
+      message = "ev.copyFailed";
     }
     setCopyStatus((current) => ({ ...current, [id]: message }));
   }
@@ -266,7 +264,7 @@ function EvidencePageContent() {
       const result = await api<{ data: History }>(`/api/v1/evidence/${id}/history`);
       setHistory((current) => current?.request === request ? { request, data: result.data } : current);
     } catch {
-      setHistory((current) => current?.request === request ? { request, error: t("ev.h.failed") } : current);
+      setHistory((current) => current?.request === request ? { request, error: "ev.h.failed" } : current);
     }
   }
 
@@ -299,7 +297,7 @@ function EvidencePageContent() {
         await api("/api/v1/telegram/send", {
           method: "POST", body: JSON.stringify({ evidence_id: sensitiveAction.id }),
         });
-        setSuccess(t("ev.tg.sent", { ttl: telegramTtl(telegram, t) }));
+        setSuccess("ev.tg.sent");
       } else if (sensitiveAction.kind === "delete") {
         const id = sensitiveAction.id;
         const result = await api<{ data: { file_cleanup_pending?: boolean } }>(
@@ -307,7 +305,7 @@ function EvidencePageContent() {
         );
         setSelected((current) => current.filter((value) => value !== id));
         setItems((current) => current.filter((item) => item.id !== id));
-        setSuccess(t(result.data.file_cleanup_pending ? "ev.deletedPending" : "ev.deleted"));
+        setSuccess(result.data.file_cleanup_pending ? "ev.deletedPending" : "ev.deleted");
       } else if (sensitiveAction.kind === "retention") {
         const id = sensitiveAction.id;
         const date = retentionDate || null;
@@ -315,10 +313,10 @@ function EvidencePageContent() {
           method: "PATCH", body: JSON.stringify({ retain_until: date }),
         });
         setItems((current) => current.map((item) => item.id === id ? { ...item, retain_until: date } : item));
-        setSuccess(t(date ? "ev.retentionSaved" : "ev.retentionCleared"));
+        setSuccess(date ? "ev.retentionSaved" : "ev.retentionCleared");
       }
       if (sensitiveAction.kind !== "delete" && sensitiveAction.kind !== "retention" && sensitiveAction.kind !== "telegram") {
-        setSuccess(t("ev.downloadStarted"));
+        setSuccess("ev.downloadStarted");
       }
       setPassword("");
       setSensitiveAction(null);
@@ -327,7 +325,7 @@ function EvidencePageContent() {
         setNeedsPassword(true);
         return;
       }
-      setReauthError(errorText(err, t));
+      setReauthError(errorKey(err));
     } finally {
       setActionPending(false);
     }
@@ -339,7 +337,7 @@ function EvidencePageContent() {
       const result = await api<{ data: { code: string; deep_link?: string } }>("/api/v1/telegram/link-code", { method: "POST" });
       setTelegramCode(result.data);
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     }
   }
 
@@ -349,9 +347,9 @@ function EvidencePageContent() {
       await api("/api/v1/telegram/unlink", { method: "POST" });
       setTelegram((current) => (current ? { ...current, linked: false } : current));
       setTelegramCode(null);
-      setSuccess(t("ev.tg.disconnected"));
+      setSuccess("ev.tg.disconnected");
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     }
   }
 
@@ -359,7 +357,7 @@ function EvidencePageContent() {
   if (!available) {
     return (
       <div className="space-y-4">
-        <ErrorState>{error ?? t("ev.loadFailed")}</ErrorState>
+        <ErrorState>{t(error ?? "ev.loadFailed")}</ErrorState>
         <Button variant="secondary" onClick={() => void checkAccess()}>{t("ui.tryAgain")}</Button>
       </div>
     );
@@ -402,10 +400,10 @@ function EvidencePageContent() {
           {telegram.linked ? <Button className="mt-3 ml-2" variant="quiet" onClick={() => void unlinkTelegram()}>{t("ev.tg.disconnect")}</Button> : null}
         </Card>
       ) : null}
-      {success ? <p role="status" className="mb-4 text-sm text-muted">{success}</p> : null}
+      {success ? <p role="status" className="mb-4 text-sm text-muted">{t(success, success === "ev.tg.sent" ? { ttl: telegramTtl(telegram, t) } : undefined)}</p> : null}
       {error ? (
         <div className="mb-6">
-          <ErrorState>{error}</ErrorState>
+          <ErrorState>{t(error)}</ErrorState>
         </div>
       ) : null}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(380px,0.95fr)_minmax(0,1.2fr)]">
@@ -450,12 +448,14 @@ function EvidencePageContent() {
             </details>
             <div>
               <FieldLabel htmlFor="file">{t("ev.f.file")}</FieldLabel>
-              <Input
+              <FileInput
                 id="file"
-                className={fileInputStyle}
-                type="file"
+                fileName={file?.name}
                 accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.json,.eml,.mp3,.wav,.m4a,.mp4,.mov,.zip"
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
               />
               <p className="mt-1 text-xs text-muted">{t("ev.f.fileHint")}</p>
             </div>
@@ -512,15 +512,14 @@ function EvidencePageContent() {
                       <summary className="cursor-pointer py-1 text-sm font-medium">{t("ev.hash")}</summary>
                       <code className="my-2 block break-all text-xs">{hash}</code>
                       <Button variant="quiet" onClick={() => void copyHash(item.id, hash)}>{t("ev.copyHash")}</Button>
-                      <p role="status" className="text-xs text-muted">{copyStatus[item.id]}</p>
+                      <p role="status" className="text-xs text-muted">{t(copyStatus[item.id]!)}</p>
                     </details>
                   ) : null}
                   {item.sha256 ? (
                     <label className="mt-4 block text-sm">
                       {t("ev.verifyAgainst")}
-                      <Input
-                        className={`mt-2 ${fileInputStyle}`}
-                        type="file"
+                      <FileInput
+                        className="mt-2"
                         disabled={result?.status === "checking"}
                         onChange={(event) => {
                           const next = event.target.files?.[0];
@@ -533,7 +532,7 @@ function EvidencePageContent() {
                   {result ? (
                     <div role="status" className={`mt-3 rounded-xl px-3 py-2 text-sm ${result.status === "mismatch" || result.status === "unavailable" ? "bg-pink-50 text-danger" : "bg-beige-50 text-text"}`}>
                       <p className="font-semibold">{statusLabel}</p>
-                      {result.message ? <p>{result.message}</p> : null}
+                      {result.message ? <p>{t(result.message)}</p> : null}
                     </div>
                   ) : null}
                   {item.retain_until ? <p className="mt-3 text-sm text-muted">{t("ev.keepThrough", { date: item.retain_until })}</p> : null}
@@ -594,7 +593,7 @@ function EvidencePageContent() {
               />
             </div>
           ) : null}
-          {reauthError ? <ErrorState>{reauthError}</ErrorState> : null}
+          {reauthError ? <ErrorState>{t(reauthError)}</ErrorState> : null}
           <Button type="submit" variant={sensitiveAction?.kind === "delete" ? "danger" : "primary"} disabled={actionPending}>
             {actionPending ? t("ui.working") : sensitiveAction ? t(ACTION_TITLES[sensitiveAction.kind]) : t("ui.confirm")}
           </Button>
@@ -618,7 +617,7 @@ function EvidencePageContent() {
         ) : null}
       </Modal>
       <Modal open={Boolean(history)} title={t("ev.history")} onClose={() => setHistory(null)}>
-        {history?.error ? <ErrorState>{history.error}</ErrorState> : null}
+        {history?.error ? <ErrorState>{t(history.error)}</ErrorState> : null}
         {history && !history.error && !history.data ? <LoadingState label={t("ev.h.loading")} /> : null}
         {history?.data ? (
           <div className="max-h-[60vh] space-y-3 overflow-auto text-sm">

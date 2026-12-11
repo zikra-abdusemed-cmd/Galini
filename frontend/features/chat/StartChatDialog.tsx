@@ -5,7 +5,7 @@ import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { chatApi } from "@/lib/api/chat";
-import { errorText, useI18n, type Key } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import type { Professional } from "@/types/chat";
 import { Avatar } from "./Avatar";
 
@@ -20,25 +20,25 @@ export function StartChatDialog({
 }) {
   const { t } = useI18n();
   const [pros, setPros] = useState<Professional[] | null>(null);
-  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [loadErr, setLoadErr] = useState<Key | null>(null);
   const [step, setStep] = useState<Step>("choose");
   const [pick, setPick] = useState<Professional | null>(null);
   const [consent, setConsent] = useState(false);
   const [intro, setIntro] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<Key | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setStep("choose"); setPick(null); setConsent(false); setIntro(""); setErr(null); setLoadErr(null); setPros(null);
-    chatApi.professionals().then(setPros).catch((e) => setLoadErr(errorText(e, t)));
+    chatApi.professionals().then(setPros).catch((e) => setLoadErr(errorKey(e)));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async () => {
     if (!pick) return;
     setBusy(true); setErr(null);
     try { await onStart(pick.id, consent, intro); onClose(); }
-    catch (e) { setErr(errorText(e, t)); }
+    catch (e) { setErr(errorKey(e)); }
     finally { setBusy(false); }
   };
 
@@ -48,7 +48,7 @@ export function StartChatDialog({
       {step === "choose" ? (
         <>
           <p className="text-sm leading-relaxed text-muted">{t("start.chooseBody")}</p>
-          {loadErr && <p role="alert" className="mt-3 text-sm text-danger">{loadErr}</p>}
+          {loadErr && <p role="alert" className="mt-3 text-sm text-danger">{t(loadErr)}</p>}
           {!pros && !loadErr && <p className="mt-4 text-sm text-muted">{t("common.loading")}</p>}
           {pros && pros.length === 0 && <p className="mt-4 text-sm text-muted">{t("start.none")}</p>}
           <ul className="mt-4 grid gap-2">
@@ -89,7 +89,7 @@ export function StartChatDialog({
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--color-pink-600)]" />
             <span>{t("start.check")}</span>
           </label>
-          {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}
+          {err && <p role="alert" className="mt-3 text-sm text-danger">{t(err)}</p>}
           <div className="mt-5 flex justify-between gap-2">
             <Button variant="quiet" onClick={() => setStep("choose")}>{t("common.back")}</Button>
             <Button disabled={!consent} loading={busy} onClick={submit}>{t("start.send")}</Button>

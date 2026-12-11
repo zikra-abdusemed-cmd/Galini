@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "@
 import { Checkbox, FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { api } from "@/lib/api";
-import { errorText, useI18n, type Key } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -48,14 +48,14 @@ function SupportPageContent() {
   const [serviceType, setServiceType] = useState("");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const [selected, setSelected] = useState<Provider | null>(null);
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
   const [shareSummary, setShareSummary] = useState(false);
   const [consent, setConsent] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
-  const [requestError, setRequestError] = useState<string | null>(null);
+  const [result, setResult] = useState<Key | null>(null);
+  const [requestError, setRequestError] = useState<Key | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function load() {
@@ -69,7 +69,7 @@ function SupportPageContent() {
 
   useEffect(() => {
     load()
-      .catch((err) => setError(errorText(err, t)))
+      .catch((err) => setError(errorKey(err)))
       .finally(() => setLoading(false));
   }, [serviceType]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,7 +80,7 @@ function SupportPageContent() {
     try {
       await load();
     } catch (err) {
-      setError(errorText(err, t));
+      setError(errorKey(err));
     } finally {
       setLoading(false);
     }
@@ -91,7 +91,7 @@ function SupportPageContent() {
     setSubmitting(true);
     setRequestError(null);
     try {
-      const response = await api<{ data: { note: string } }>("/api/v1/consultation-requests", {
+      const response = await api<{ data: { demonstration: boolean; message: string } }>("/api/v1/consultation-requests", {
         method: "POST",
         body: JSON.stringify({
           provider_id: selected.id,
@@ -101,9 +101,9 @@ function SupportPageContent() {
           consent_acknowledged: consent,
         }),
       });
-      setResult(response.data.note);
+      setResult(response.data.demonstration ? "sup.result.demo" : "sup.result.real");
     } catch (err) {
-      setRequestError(errorText(err, t));
+      setRequestError(errorKey(err));
     } finally {
       setSubmitting(false);
     }
@@ -114,7 +114,7 @@ function SupportPageContent() {
   return (
     <div>
       <PageHeader eyebrow={t("nav.support")} title={t("sup.title")} description={t("sup.description")} />
-      {error ? <ErrorState>{error}</ErrorState> : null}
+      {error ? <ErrorState>{t(error)}</ErrorState> : null}
       <Card className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="max-w-xl">
           <h2 className="font-semibold">{t("chat.title")}</h2>
@@ -140,7 +140,7 @@ function SupportPageContent() {
           {t("sup.filter")}
         </Button>
       </form>
-      {lang === "am" && items.length ? <p className="mb-4 text-sm text-muted">{t("ui.englishContent")}</p> : null}
+      {lang !== "en" && items.length ? <p className="mb-4 text-sm text-muted">{t("ui.englishContent")}</p> : null}
       {items.length === 0 ? (
         <EmptyState title={t("sup.emptyTitle")}>{t("sup.emptyBody")}</EmptyState>
       ) : (
@@ -153,7 +153,7 @@ function SupportPageContent() {
                   {item.verification_status.replaceAll("_", " ")}
                 </StatusBadge>
               </div>
-              <p className="mt-2 text-sm leading-6 text-muted">{item.description}</p>
+              <p lang={item.demonstration ? "en" : undefined} className="mt-2 text-sm leading-6 text-muted">{item.description}</p>
               <dl className="mt-4 space-y-1 text-sm">
                 <div>{t("sup.area")}: {item.service_area}</div>
                 <div>{t("sup.languages")}: {item.languages}</div>
@@ -194,8 +194,8 @@ function SupportPageContent() {
           </div>
           <Checkbox id="share" label={t("sup.share")} checked={shareSummary} onChange={(event) => setShareSummary(event.target.checked)} />
           <Checkbox id="consent" label={t("sup.consent")} checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-          {result ? <p className="text-sm text-success">{result}</p> : null}
-          {requestError ? <p role="alert" className="text-sm text-danger">{requestError}</p> : null}
+          {result ? <p className="text-sm text-success">{t(result)}</p> : null}
+          {requestError ? <p role="alert" className="text-sm text-danger">{t(requestError)}</p> : null}
           <Button onClick={() => void submitRequest()} disabled={!consent || !message || contact.trim().length < 3 || submitting}>
             {t("sup.submit")}
           </Button>

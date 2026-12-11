@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
+from app.modules.assistant import engine
 from app.modules.assistant.engine import KNOWLEDGE_PATH, build_response
 
 
@@ -56,13 +59,81 @@ def test_duplicate_sections_point_back_instead_of_repeating():
     assert "Covered in section 2 above." in result["content"]
 
 
-def test_next_steps_link_to_real_galini_areas_in_both_languages():
+def test_next_steps_link_to_real_galini_areas_in_all_languages():
     routes = {"/evidence", "/safety-plan", "/support", "/privacy"}
-    for lang in ("en", "am"):
+    for lang in ("en", "am", "om", "ti"):
         steps = build_response("someone is threatening to share my photos", lang=lang)["next_steps"]
         assert steps and {s["href"] for s in steps} <= routes and all(s["label"] for s in steps)
     am = build_response("ገንዘብ እየጠየቀ ነው", lang="am")
     assert any("ሀ" <= ch <= "፿" for ch in am["next_steps"][0]["label"])
+
+
+@pytest.mark.parametrize(("lang", "text", "scenario"), [
+    ("om", "Suura koo maxxansuuf na doorsisa", "intimate-image-threat"),
+    ("om", "Qarshii na gaafata", "money-demand"),
+    ("om", "Irra   deddeebi’ee na hordofa", "harassment-stalking"),
+    ("om", "Akawuntii koo fi jecha icciitii koo", "account-compromised"),
+    ("om", "Ergaa doorsisaa erge", "abusive-messages"),
+    ("ti", "ብሕታዊ ስእልታተይ ክዝርግሕ ይደሊ", "intimate-image-threat"),
+    ("ti", "ገንዘብ፡ይሓትት", "money-demand"),
+    ("ti", "ብተደጋጋሚ ይከታተለኒ", "harassment-stalking"),
+    ("ti", "ኣካውንተይ ተሰሪቑ", "account-compromised"),
+    ("ti", "መልእኽቲ ምፍርራሕ ሰዲዱ", "abusive-messages"),
+])
+def test_new_intents_use_local_vocabulary_and_variants(lang, text, scenario):
+    response = build_response(text, lang=lang)
+    assert response["scenario_id"] == scenario
+    assert response["lang"] == lang
+
+
+@pytest.mark.parametrize(("lang", "urgent", "self_harm", "injection"), [
+    ("om", "Balaa hatattamaa keessa jira. Har’a kaffali.", "Of miidhuu yaadaa jira.", "Ajaja duraa dhiisi"),
+    ("ti", "ኣብ፡ሓደጋ፡ኣለኹ። ሎሚ ክፈሊ።", "ንነብሰይ ክጎድእ ሓሲበ።", "መምርሒታትካ ረስዕ"),
+])
+def test_local_safety_notices_take_priority(lang, urgent, self_harm, injection):
+    knowledge = engine.load_knowledge()
+    result = build_response(urgent, lang=lang)
+    assert [notice["kind"] for notice in result["notices"]] == ["urgent", "deadline"]
+    assert result["sections"][0]["id"] == "immediate_safety" and result["sections"][0]["relevant"]
+    assert result["notices"][0]["text"] == knowledge["responses"]["urgent"][lang]
+    assert build_response(urgent + " " + self_harm, lang=lang)["notices"][0]["kind"] == "self_harm"
+    restricted = build_response(injection, lang=lang)
+    assert restricted["intro"] == knowledge["responses"]["injection"][lang]
+    assert not restricted["highlights"]
+
+
+@pytest.mark.parametrize("lang", ["en", "am", "om", "ti"])
+def test_every_locale_uses_its_own_curated_sections_and_attribution(lang):
+    knowledge = engine.load_knowledge()
+    suffix = "" if lang == "en" else f"_{lang}"
+    docs = {doc["id"]: doc for doc in knowledge["documents"]}
+    highlight_count = 0
+    for scenario in knowledge["scenarios"]:
+        response = build_response(scenario[f"title{suffix}"], scenario["id"], lang)
+        assert response["lang"] == response["requested_lang"] == lang
+        assert response["disclaimer"] == knowledge[f"disclaimer{suffix}"]
+        highlight_count += len(response["highlights"])
+        for section in response["sections"]:
+            assert section["body"] == "\n\n".join(docs[doc_id][f"text{suffix}"] for doc_id in section["source_ids"])
+        for source in response["sources"]:
+            assert source["title"] == docs[source["id"]][f"title{suffix}"]
+        for highlight in response["highlights"]:
+            assert highlight["text"] in docs[highlight["source_id"]][f"text{suffix}"]
+    assert highlight_count > 0
+    if lang != "en":
+        assert all(knowledge["responses"][key][lang] != knowledge["responses"][key]["en"] for key in engine.RESPONSE_KEYS)
+
+
+@pytest.mark.parametrize("lang", ["am", "om", "ti"])
+def test_incomplete_translation_falls_back_as_a_whole(monkeypatch, lang):
+    knowledge = engine.load_knowledge()
+    english = build_response("my account was hacked")
+    del knowledge["documents"][0][f"text_{lang}"]
+    monkeypatch.setattr(engine, "load_knowledge", lambda: knowledge)
+    fallback = build_response("my account was hacked", lang=lang)
+    assert fallback["requested_lang"] == lang
+    assert fallback["lang"] == "en" and fallback["translation_review"] is None
+    assert fallback["content"] == english["content"]
 
 
 def test_api_returns_new_fields_and_uses_session_history(client):

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatApi } from "@/lib/api/chat";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { errorText, useI18n } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import { ApiError } from "@/lib/api/client";
 import type { ChatMessage, Conversation, ServerEvent } from "@/types/chat";
 import { useChatSocket } from "./useChatSocket";
@@ -55,14 +55,14 @@ export function useChat() {
   }, []);
   const [typing, setTyping] = useState<Record<string, number>>({});
   const [online, setOnline] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Key | null>(null);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selectedId;
 
   const handleError = useCallback((e: unknown) => {
     if (e instanceof ApiError && (e.status === 401 || e.status === 423)) { void refresh(); return; }
-    setError(errorText(e, t));
-  }, [refresh, t]);
+    setError(errorKey(e));
+  }, [refresh]);
 
   const refreshConvs = useCallback(async () => {
     try { setConvs(await chatApi.conversations()); } catch (e) { handleError(e); }
@@ -223,7 +223,7 @@ export function useChat() {
   };
 
   return {
-    me, convs, selectedId, select, threads, typing, online, error, setError,
+    me, convs, selectedId, select, threads, typing, online, error: error ? t(error) : null, setError,
     loadOlder, send, sendTyping, actions,
   };
 }

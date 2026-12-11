@@ -5,7 +5,7 @@ import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Modal } from "@/components/ui/Modal";
 import { chatApi } from "@/lib/api/chat";
 import { privacyApi } from "@/lib/api/privacy";
-import { errorText, useI18n, type Key } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import { usePrivacy } from "./PrivacyContext";
 import { getQuickExit, QUICK_EXIT_DESTINATIONS, setQuickExit, type QuickExitKey } from "./quickExit";
 
@@ -32,23 +32,23 @@ export function PrivacyPage() {
   const { t } = useI18n();
   const { settings, setSettings } = usePrivacy();
   const [cur, setCur] = useState(""); const [pin, setPin] = useState(""); const [pin2, setPin2] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: Key } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [removing, setRemoving] = useState(false); const [rmPin, setRmPin] = useState(""); const [rmErr, setRmErr] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false); const [rmPin, setRmPin] = useState(""); const [rmErr, setRmErr] = useState<Key | null>(null);
   const [qe, setQe] = useState<QuickExitKey>("wikipedia");
   const [tr, setTr] = useState<{ available: boolean; consented: boolean } | null>(null);
 
   useEffect(() => { setQe(getQuickExit()); chatApi.translationStatus().then(setTr).catch(() => setTr(null)); }, []);
   if (!settings) return <p className="p-6 text-muted">{t("common.loading")}</p>;
 
-  const fail = (e: unknown) => setMsg({ ok: false, text: errorText(e, t) });
+  const fail = (e: unknown) => setMsg({ ok: false, text: errorKey(e) });
 
   const savePin = async () => {
     setMsg(null);
-    if (!/^\d{4,8}$/.test(pin)) return setMsg({ ok: false, text: t("priv.pin.format") });
-    if (pin !== pin2) return setMsg({ ok: false, text: t("priv.pin.mismatch") });
+    if (!/^\d{4,8}$/.test(pin)) return setMsg({ ok: false, text: "priv.pin.format" });
+    if (pin !== pin2) return setMsg({ ok: false, text: "priv.pin.mismatch" });
     setBusy(true);
-    try { setSettings(await privacyApi.setPin(pin, settings.pin_set ? cur : undefined)); setCur(""); setPin(""); setPin2(""); setMsg({ ok: true, text: t("priv.pin.saved") }); }
+    try { setSettings(await privacyApi.setPin(pin, settings.pin_set ? cur : undefined)); setCur(""); setPin(""); setPin2(""); setMsg({ ok: true, text: "priv.pin.saved" }); }
     catch (e) { fail(e); } finally { setBusy(false); }
   };
 
@@ -71,7 +71,7 @@ export function PrivacyPage() {
             {settings.pin_set && <Button type="button" variant="secondary" onClick={() => { setRmPin(""); setRmErr(null); setRemoving(true); }}>{t("priv.pin.remove")}</Button>}
           </div>
         </form>
-        {msg && <p role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{t(msg.text)}</p>}
       </Section>
 
       <Section title={t("priv.idle.title")}>
@@ -121,12 +121,12 @@ export function PrivacyPage() {
       <Modal open={removing} onClose={() => setRemoving(false)} title={t("priv.pin.removeTitle")}>
         <p className="text-sm text-muted">{t("priv.pin.removeBody")}</p>
         <div className="mt-3"><PinField id="pin-rm" label={t("priv.pin.current")} value={rmPin} onChange={setRmPin} /></div>
-        {rmErr && <p role="alert" className="mt-2 text-sm text-danger">{rmErr}</p>}
+        {rmErr && <p role="alert" className="mt-2 text-sm text-danger">{t(rmErr)}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setRemoving(false)}>{t("common.cancel")}</Button>
           <Button variant="danger" disabled={rmPin.length < 4} onClick={async () => {
-            try { setSettings(await privacyApi.removePin(rmPin)); setRemoving(false); setMsg({ ok: true, text: t("priv.pin.removed") }); }
-            catch (e) { setRmErr(errorText(e, t)); }
+            try { setSettings(await privacyApi.removePin(rmPin)); setRemoving(false); setMsg({ ok: true, text: "priv.pin.removed" }); }
+            catch (e) { setRmErr(errorKey(e)); }
           }}>{t("priv.pin.remove")}</Button>
         </div>
       </Modal>

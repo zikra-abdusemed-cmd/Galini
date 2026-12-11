@@ -2,14 +2,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { errorText, useI18n } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import type { TranslationApi } from "./useTranslation";
 
 export function TranslationConsentDialog({ tr }: { tr: TranslationApi }) {
   const { t } = useI18n();
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<Key | null>(null);
   const close = () => { setAgree(false); setErr(null); tr.cancel(); };
   return (
     <Modal open={tr.asking} onClose={close} title={t("tr.consentTitle")}>
@@ -21,12 +21,12 @@ export function TranslationConsentDialog({ tr }: { tr: TranslationApi }) {
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--color-pink-600)]" />
         <span>{t("tr.consentAgree")}</span>
       </label>
-      {err && <p role="alert" className="mt-3 text-sm text-danger">{err}</p>}
+      {err && <p role="alert" className="mt-3 text-sm text-danger">{t(err)}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button>
         <Button disabled={!agree} loading={busy} onClick={async () => {
           setBusy(true);
-          try { await tr.accept(); setAgree(false); } catch (e) { setErr(errorText(e, t)); } finally { setBusy(false); }
+          try { await tr.accept(); setAgree(false); } catch (e) { setErr(errorKey(e)); } finally { setBusy(false); }
         }}>{t("tr.consentOk")}</Button>
       </div>
     </Modal>

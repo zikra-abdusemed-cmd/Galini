@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { errorText, useI18n, type Key } from "@/lib/i18n";
+import { errorKey, isBilingualLocale, useI18n, type Key } from "@/lib/i18n";
 import type { ChatMessage, Conversation } from "@/types/chat";
 import { Avatar } from "./Avatar";
 import { Composer } from "./Composer";
@@ -76,13 +76,14 @@ export function ThreadView({
       : t("thread.sentWaiting", { alias: conv.counterpart.alias });
 
   const translateMsg = async (m: ChatMessage) => {
+    if (!isBilingualLocale(lang)) return;
     if (!(await tr.ensure())) return;
     setTranslations((x) => ({ ...x, [m.id]: { status: "loading" } }));
     try {
       const r = await tr.message(conv.id, m.id, lang); // target = the language of the interface
       setTranslations((x) => ({ ...x, [m.id]: { status: "done", text: r.translation, aiGenerated: r.ai_generated } }));
     } catch (e) {
-      setTranslations((x) => ({ ...x, [m.id]: { status: "error", error: errorText(e, t) } }));
+      setTranslations((x) => ({ ...x, [m.id]: { status: "error", error: errorKey(e) } }));
     }
   };
   const hideTranslation = (m: ChatMessage) => setTranslations((x) => { const { [m.id]: _gone, ...rest } = x; return rest; });
@@ -175,8 +176,7 @@ export function ThreadView({
             <div className="rounded-card border border-pink-200 bg-surface p-4 shadow-soft">
               <p className="font-medium">{t("thread.pendingTitle", { alias: conv.counterpart.alias })}</p>
               <p className="mt-1 text-sm leading-relaxed text-muted">
-                They agreed to share their chosen alias and the messages they write here. Nothing else has been shared.
-                You can end the conversation at any time.
+                {t("thread.pendingBody")}
               </p>
               <div className="mt-3 flex gap-2">
                 <Button loading={responding === "accept"} onClick={async () => { setResponding("accept"); try { await actions.respond("accept"); } finally { setResponding(null); } }}>{t("thread.accept")}</Button>
@@ -188,7 +188,7 @@ export function ThreadView({
           {grouped.map(({ m, newDay }) => (
             <div key={m.id} className="flex flex-col gap-2">
               {newDay && <div className="my-1 self-center rounded-full bg-beige-100 px-3 py-0.5 text-xs text-muted">{dayLabel(m.created_at, lang, t)}</div>}
-              <MessageBubble m={m} onRetry={onRetry} canTranslate={tr.available} translation={translations[m.id]} onTranslate={translateMsg} onHideTranslation={hideTranslation} />
+              <MessageBubble m={m} onRetry={onRetry} canTranslate={tr.available && isBilingualLocale(lang)} translation={isBilingualLocale(lang) ? translations[m.id] : undefined} onTranslate={translateMsg} onHideTranslation={hideTranslation} />
             </div>
           ))}
 

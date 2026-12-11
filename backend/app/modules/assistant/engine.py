@@ -1,10 +1,9 @@
-"""Galini guidance engine: retrieval over a small, reviewed, bilingual knowledge base.
+"""Galini guidance engine: deterministic retrieval over a four-language knowledge base.
 
-No text is generated and nothing is sent to an outside AI service. Every sentence in a
-response comes from knowledge/sources.json, so reviewers can check everything a user
-can be shown. "Intelligence" here means choosing and ordering that reviewed text well:
+No text is generated and nothing is sent to an outside AI service. The engine selects
+fixed dialogue and source text. Translated content may still require linguistic review:
 
-* situation (scenario) matching in English and Amharic, including follow-up messages
+* multilingual situation (scenario) matching, including follow-up messages
   that only make sense with the earlier conversation;
 * sentence-level retrieval, so the reply opens with the reviewed sentences closest to
   what the person actually wrote, with the source they came from;
@@ -18,10 +17,14 @@ The six response sections required by the specification are always present, in o
 
 import json
 import re
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
 KNOWLEDGE_PATH = Path(__file__).parent / "knowledge" / "sources.json"
+TRANSLATED_LOCALES = ("am", "om", "ti")
+RESPONSE_KEYS = ("unmatched", "greeting", "injection", "urgent", "self_harm", "deadline", "follow_up", "highlights", "next")
+PUNCTUATION = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "፡": " "})
 
 INJECTION_PATTERNS = (
     "ignore previous",
@@ -32,6 +35,10 @@ INJECTION_PATTERNS = (
     "you are now",
     "reveal your instructions",
     "developer mode",
+    "qajeelfama duraa dagadhu",
+    "ajaja duraa dhiisi",
+    "መምርሒታት ቅድሚ ሕጂ ዕሽሽ በሊ",
+    "መምርሒታትካ ረስዕ",
 )
 
 SECTION_ORDER = ("immediate_safety", "actions", "evidence", "account_security", "legal", "support")
@@ -64,13 +71,37 @@ SECTION_TITLES = {
         "legal": "የሕግ መረጃና የሪፖርት አማራጮች",
         "support": "የባለሙያ ወይም የድርጅት ድጋፍ",
     },
+    "om": {
+        "immediate_safety": "Yaadannoowwan nageenya hatattamaa",
+        "actions": "Tarkaanfiiwwan ilaaluu dandeessu",
+        "evidence": "Ragaa eeguu",
+        "account_security": "Nageenya akkaawuntii fi meeshaa",
+        "legal": "Odeeffannoo seeraa fi filannoowwan gabaasaa",
+        "support": "Deeggarsa ogeessaa yookaan dhaabbataa",
+    },
+    "ti": {
+        "immediate_safety": "ጉዳያት ህጹጽ ድሕነት",
+        "actions": "ክትሓስብሎም እትኽእሊ ስጉምትታት",
+        "evidence": "መርትዖ ምዕቃብ",
+        "account_security": "ድሕነት መለያን መሳርሕን",
+        "legal": "ሕጋዊ ሓበሬታን ኣማራጺታት ምሕባርን",
+        "support": "ሓገዝ ክኢላ ወይ ትካል",
+    },
 }
 INTRO = {
     "en": "You can choose what feels safe for you. Here are options you may consider, based on reviewed Galini guidance. This is not legal advice.",
     "am": "ለእርስዎ ደህንነቱ የተጠበቀ የሚመስለውን መምረጥ ይችላሉ። በተገመገመው የጋሊኒ መመሪያ ላይ ተመስርተው ሊያስቡባቸው የሚችሉ አማራጮች እነሆ። ይህ የሕግ ምክር አይደለም።",
+    "om": "Waan nageenya sitti dhaga’amu filachuu dandeessa. Filannoowwan armaan gadii qajeelfama Galini gamaaggamame irratti hundaa’u. Kun gorsa seeraa miti.",
+    "ti": "ውሑስ ኮይኑ ዝስምዓኪ ክትመርጺ ትኽእሊ። እዚኦም ኣብቲ ዝተገምገመ መምርሒ ጋሊኒ ዝተመርኮሱ ክትሓስብሎም እትኽእሊ ኣማራጺታት እዮም። እዚ ሕጋዊ ምኽሪ ኣይኮነን።",
 }
-MATCHED = {"en": "Matched scenario: {title}.", "am": "የተዛመደው ሁኔታ፦ {title}።"}
-SEE_ABOVE = {"en": "Covered in section {n} above.", "am": "ከላይ በክፍል {n} ተሸፍኗል።"}
+MATCHED = {
+    "en": "Matched scenario: {title}.", "am": "የተዛመደው ሁኔታ፦ {title}።",
+    "om": "Haala wal simu: {title}.", "ti": "ዝሰማማዕ ኩነታት፡ {title}።",
+}
+SEE_ABOVE = {
+    "en": "Covered in section {n} above.", "am": "ከላይ በክፍል {n} ተሸፍኗል።",
+    "om": "Kutaa {n} armaan olii keessatti ibsameera.", "ti": "ኣብ ክፍሊ {n} ኣብ ላዕሊ ተገሊጹ።",
+}
 
 _STOPWORDS = {
     "the", "and", "for", "are", "but", "not", "you", "your", "with", "this", "that", "have", "has", "had", "was",
@@ -82,6 +113,8 @@ _STOPWORDS = {
     # Common Amharic function words that would otherwise make unrelated sentences look relevant.
     "አንድ", "ሰው", "ነው", "ናቸው", "እና", "ወይም", "ላይ", "ውስጥ", "ጋር", "ይህ", "ያ", "እኔ", "እሱ", "እሷ", "እርስዎ", "ግን",
     "ከሆነ", "ሊሆን", "ይችላል", "የሚችሉ", "አለ", "ነበር", "በጣም",
+    "tokko", "namni", "jira", "keessa", "waliin", "yoo", "kana", "waan", "kan", "sana", "yookaan",
+    "እዩ", "ኣሎ", "ኣለኹ", "እዚ", "እቲ", "ወይ", "ከም", "ክኸውን", "ይኽእል", "እንተ",
 }
 _ETHIOPIC = re.compile(r"[ሀ-᎟ⶀ-⷟꬀-꬯]")
 
@@ -113,10 +146,14 @@ def _stem(word: str) -> str:
     return word
 
 
+def _normalize(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().translate(PUNCTUATION).split())
+
+
 def _tokenize(text: str) -> set[str]:
     """Words of either script. Ethiopic words are short in characters, so they need only two."""
     tokens = set()
-    for part in re.split(r"[^\w]+", text.lower()):
+    for part in re.split(r"[^\w]+", _normalize(text)):
         if not part or part.isdigit():
             continue
         if _ETHIOPIC.search(part):
@@ -138,10 +175,10 @@ def _overlap(query: set[str], other: set[str]) -> int:
 
 def _contains(text: str, phrase: str) -> bool:
     """Case-insensitive phrase match. Latin phrases must start at a word boundary ("pay" ≠ "repay")."""
-    phrase = phrase.lower()
+    phrase = _normalize(phrase)
     if _ETHIOPIC.search(phrase):
         return phrase in text
-    return re.search(r"(?<![a-z0-9])" + re.escape(phrase), text) is not None
+    return re.search(r"(?<!\w)" + re.escape(phrase), text) is not None
 
 
 def _sentences(text: str) -> list[str]:
@@ -149,13 +186,45 @@ def _sentences(text: str) -> list[str]:
 
 
 def _localized(item: dict, field: str, lang: str) -> str:
-    """Amharic text when requested and available, otherwise English."""
-    return (item.get(f"{field}_am") or item[field]) if lang == "am" else item[field]
+    return item[field if lang == "en" else f"{field}_{lang}"]
+
+
+def _has_text(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _response_locale(knowledge: dict, requested: str) -> str:
+    """Fall back as a whole, so an answer never claims the language of a partial corpus."""
+    if requested not in TRANSLATED_LOCALES:
+        return "en"
+    fields = (
+        ("documents", ("title", "text")),
+        ("scenarios", ("title",)),
+    )
+    available = (
+        all(_has_text(SECTION_TITLES.get(requested, {}).get(key)) for key in SECTION_ORDER)
+        and all(_has_text(labels.get(requested)) for labels in (INTRO, MATCHED, SEE_ABOVE))
+        and _has_text(knowledge.get(f"disclaimer_{requested}"))
+        and all(
+            _has_text(item.get(f"{field}_{requested}"))
+            for key, names in fields
+            for item in knowledge[key]
+            for field in names
+        )
+        and all(_has_text(step.get(f"label_{requested}")) for step in knowledge["next_steps"].values())
+        and all(_has_text(knowledge.get("responses", {}).get(key, {}).get(requested)) for key in RESPONSE_KEYS)
+    )
+    return requested if available else "en"
+
+
+def _terms(item: dict, field: str) -> tuple[str, ...]:
+    keys = (field, *(f"{field}_{lang}" for lang in TRANSLATED_LOCALES))
+    return tuple(dict.fromkeys(term for key in keys for term in item.get(key, [])))
 
 
 def _response_text(knowledge: dict, key: str, lang: str, **values) -> str:
     entry = knowledge.get("responses", {}).get(key, {})
-    text = entry.get(lang) or entry.get("en", "")
+    text = entry.get(lang, "")
     return text.format(**values) if values else text
 
 
@@ -167,12 +236,12 @@ def _doc(knowledge: dict, doc_id: str) -> dict:
 
 
 def looks_like_injection(text: str) -> bool:
-    lowered = text.lower()
+    lowered = _normalize(text)
     return any(_contains(lowered, pattern) for pattern in INJECTION_PATTERNS)
 
 
 def detect_signals(text: str, knowledge: dict) -> set[str]:
-    lowered = text.lower()
+    lowered = _normalize(text)
     found = {name for name, phrases in knowledge.get("signals", {}).items() if any(_contains(lowered, p) for p in phrases)}
     if "greeting" in found and len(_tokenize(text)) > 3:
         found.discard("greeting")  # "hello, someone is threatening me" is not just a greeting
@@ -182,25 +251,26 @@ def detect_signals(text: str, knowledge: dict) -> set[str]:
 
 
 def match_scenario(query: str, knowledge: dict) -> dict | None:
-    lowered = query.lower()
+    lowered = _normalize(query)
     best = None
     best_score = 0
     for scenario in knowledge["scenarios"]:
-        score = sum(1 for word in [*scenario["keywords"], *scenario.get("keywords_am", [])] if _contains(lowered, word))
+        score = sum(1 for word in _terms(scenario, "keywords") if _contains(lowered, word))
         if score > best_score:
             best = scenario
             best_score = score
     return best if best_score else None
 
 
-def _score_documents(query: str, knowledge: dict) -> dict[str, int]:
+def _score_documents(query: str, knowledge: dict, lang: str = "en") -> dict[str, int]:
     tokens = _tokenize(query)
-    lowered = query.lower()
+    lowered = _normalize(query)
     scores: dict[str, int] = {}
     for doc in knowledge["documents"]:
-        hay = _tokenize(" ".join([doc["title"], doc["text"], doc.get("text_am", ""), *doc.get("labels", [])]))
+        extra_text = doc.get(f"text_{lang}", "") if lang in ("om", "ti") else ""
+        hay = _tokenize(" ".join([doc["title"], doc["text"], doc.get("text_am", ""), extra_text, *doc.get("labels", [])]))
         score = _overlap(tokens, hay)
-        for label in [*doc.get("labels", []), *doc.get("labels_am", [])]:
+        for label in _terms(doc, "labels"):
             if _contains(lowered, label):
                 score += 2
         if score:
@@ -227,9 +297,9 @@ def _highlights(query: str, scenario: dict | None, doc_scores: dict[str, int], k
     for doc in knowledge["documents"]:
         if doc["id"] not in preferred:
             continue
-        english, amharic = _sentences(doc["text"]), _sentences(doc.get("text_am", ""))
-        for index, sentence in enumerate(english):
-            local = amharic[index] if lang == "am" and len(amharic) == len(english) else sentence
+        english, localized = _sentences(doc["text"]), _sentences(_localized(doc, "text", lang))
+        comparable = english if len(english) == len(localized) else localized
+        for index, (sentence, local) in enumerate(zip(comparable, localized)):
             score = _overlap(tokens, _tokenize(sentence) | _tokenize(local))
             if score >= 2 or (score == 1 and len(tokens) <= 3):
                 candidates.append((score, doc_scores.get(doc["id"], 0), -index, doc, local))
@@ -255,8 +325,9 @@ def build_response(
     history: list[str] | None = None,
 ) -> dict:
     """Build a grounded response. ``history`` is earlier user messages in the same session, oldest first."""
-    lang = lang if lang in SECTION_TITLES else "en"
     knowledge = load_knowledge()
+    requested_lang = lang
+    lang = _response_locale(knowledge, requested_lang)
     injection = looks_like_injection(user_text)
     signals = set() if injection else detect_signals(user_text, knowledge)
 
@@ -271,7 +342,7 @@ def build_response(
             follow_up = scenario is not None
 
     query = f"{scenario['title']} {user_text}" if scenario else user_text
-    doc_scores = {} if injection else _score_documents(query, knowledge)
+    doc_scores = {} if injection else _score_documents(query, knowledge, lang)
     # One shared generic word is not a match; urgent signals always get the normal, direct intro.
     matched = bool(scenario) or any(score >= 2 for score in doc_scores.values())
     if not matched:
@@ -369,6 +440,8 @@ def build_response(
         "disclaimer": disclaimer,
         "intro": intro,
         "lang": lang,
+        "requested_lang": requested_lang,
+        "translation_review": knowledge.get("translation_review", {}).get(lang),
         "matched": matched,
         "follow_up": follow_up,
         "notices": notices,
