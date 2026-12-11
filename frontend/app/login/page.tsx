@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { AccountFrame } from "@/components/layout/AccountFrame";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { roleHome } from "@/lib/auth/roles";
 import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import type { Me } from "@/types/chat";
@@ -13,6 +14,7 @@ import { useState } from "react";
 
 export default function LoginPage() {
   const { t } = useI18n();
+  const { signedIn } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +33,8 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      const role = result.data?.role;
+      signedIn(result.data);
+      const role = result.data.role;
       const verifiedPro = ["lawyer", "psychologist", "counselor", "therapist"].includes(role ?? "") && result.data?.verified;
       router.replace(next && !(next === "/professional-application" && verifiedPro) ? next : roleHome(role));
     } catch (err) {

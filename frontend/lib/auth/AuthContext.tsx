@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { authApi } from "@/lib/api/chat";
 import { onSessionLocked } from "@/lib/api/client";
 import { privacyApi } from "@/lib/api/privacy";
@@ -22,13 +22,17 @@ const AuthContext = createContext<Ctx | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
+  const sessionRevision = useRef(0);
 
   const refresh = useCallback(async () => {
+    const revision = ++sessionRevision.current;
     try {
       const m = await authApi.me();
+      if (revision !== sessionRevision.current) return;
       setMe(m);
       setStatus(m.locked ? "locked" : "ready");
     } catch {
+      if (revision !== sessionRevision.current) return;
       setMe(null);
       setStatus("signedOut");
     }
@@ -39,9 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     status, me,
-    signedIn: (m) => { setMe(m); setStatus("ready"); },
+    signedIn: (m) => { sessionRevision.current++; setMe(m); setStatus("ready"); },
     refresh,
-    signOut: async () => { try { await authApi.logout(); } catch { /* session may already be gone */ } setMe(null); setStatus("signedOut"); },
+    signOut: async () => { try { await authApi.logout(); } catch { /* session may already be gone */ } sessionRevision.current++; setMe(null); setStatus("signedOut"); },
     lock: async (keepalive = false) => { await privacyApi.lock(keepalive); setStatus("locked"); },
     unlock: async (pin) => { await privacyApi.unlock(pin); setStatus("ready"); },
   }), [status, me, refresh]);
