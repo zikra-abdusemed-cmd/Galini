@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowDown } from "lucide-react";
+import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { solutionCopy } from "@/lib/landing/solution";
 import { landingCopy } from "@/lib/landing/copy";
@@ -12,12 +14,14 @@ export function Landing() {
   const { lang, t } = useI18n();
   const c = landingCopy[lang];
   const solution = solutionCopy[lang];
+  const [guestOnly, setGuestOnly] = useState(false);
   const tools = [
     { href: "/guidance", title: t("nav.guidance"), description: solution.guidance },
     { href: "/support-directory", title: t("nav.support"), description: solution.support },
     { href: "/login", title: t("nav.evidence"), description: solution.evidence, account: true },
     { href: "/login", title: t("chat.title"), description: solution.chat, account: true },
   ];
+  const visibleTools = guestOnly ? tools.filter((tool) => !tool.account) : tools;
 
   return (
     <LandingFrame home>
@@ -47,6 +51,10 @@ export function Landing() {
             priority
           />
         </div>
+        <a href="#tools" className={s.exploreTools}>
+          <ArrowDown size={18} aria-hidden="true" />
+          {solution.heading}
+        </a>
       </section>
 
       <section className={s.situation} aria-labelledby="situation-heading">
@@ -59,15 +67,19 @@ export function Landing() {
         </div>
       </section>
 
-      <section className={`${s.wrap} ${s.homeSolution}`} aria-labelledby="solution-heading">
+      <section id="tools" tabIndex={-1} className={`${s.wrap} ${s.homeSolution}`} aria-labelledby="solution-heading">
         <div className={s.solutionIntro}>
           <h2 id="solution-heading">{solution.heading}</h2>
           <p>{solution.intro}</p>
           {lang !== "en" && <small>{c.review}</small>}
         </div>
         <div className={s.solutionBody}>
-          <ol className={s.solutionList}>
-            {tools.map(({ href, title, description, account }) => (
+          <label className={s.accessFilter}>
+            <input type="checkbox" checked={guestOnly} onChange={(event) => setGuestOnly(event.target.checked)} aria-controls="landing-tools" />
+            {c.noAccount}
+          </label>
+          <ol id="landing-tools" className={s.solutionList}>
+            {visibleTools.map(({ href, title, description, account }) => (
               <li key={title}>
                 <Link href={href}>
                   <h3>{title}</h3>
