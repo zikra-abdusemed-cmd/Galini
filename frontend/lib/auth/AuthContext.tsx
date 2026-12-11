@@ -5,7 +5,7 @@ import { onSessionLocked } from "@/lib/api/client";
 import { privacyApi } from "@/lib/api/privacy";
 import type { Me } from "@/types/chat";
 
-export type AuthStatus = "loading" | "signedOut" | "locked" | "ready";
+export type AuthStatus = "loading" | "signedOut" | "pendingVerification" | "locked" | "ready";
 
 interface Ctx {
   status: AuthStatus;
@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const m = await authApi.me();
       setMe(m);
-      setStatus(m.locked ? "locked" : "ready");
+      setStatus(!m.verified ? "pendingVerification" : m.locked ? "locked" : "ready");
     } catch {
       setMe(null);
       setStatus("signedOut");

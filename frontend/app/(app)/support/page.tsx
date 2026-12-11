@@ -24,9 +24,23 @@ type Provider = {
   verified: boolean;
   demonstration: boolean;
   trust_note: string;
+  phone_number: string | null;
+  email: string | null;
+  website: string | null;
+  eligibility_information: string | null;
+  verification_source: string | null;
+  last_verified: string | null;
+  verification_status: string;
+  source_publication_date: string | null;
+  direct_verification_date: string | null;
+  verification_method: string;
+  needs_review: boolean;
+  review_due: string | null;
+  phone_pending_verification: boolean;
+  email_pending_verification: boolean;
 };
 
-const SERVICE_TYPES = ["legal", "counseling", "protection", "civil-society"] as const;
+const SERVICE_TYPES = ["legal-assistance", "shelter", "gbv-survivor-support", "medical", "psychosocial"] as const;
 
 function SupportPageContent() {
   const { t, lang } = useI18n();
@@ -77,7 +91,7 @@ function SupportPageContent() {
     setSubmitting(true);
     setRequestError(null);
     try {
-      const response = await api<{ data: { demonstration: boolean } }>("/api/v1/consultation-requests", {
+      const response = await api<{ data: { note: string } }>("/api/v1/consultation-requests", {
         method: "POST",
         body: JSON.stringify({
           provider_id: selected.id,
@@ -87,7 +101,7 @@ function SupportPageContent() {
           consent_acknowledged: consent,
         }),
       });
-      setResult(t(response.data.demonstration ? "sup.result.demo" : "sup.result.real"));
+      setResult(response.data.note);
     } catch (err) {
       setRequestError(errorText(err, t));
     } finally {
@@ -135,8 +149,8 @@ function SupportPageContent() {
             <Card key={item.id}>
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-display text-2xl">{item.name}</h2>
-                <StatusBadge tone={item.verified ? "success" : "warning"}>
-                  {t(item.demonstration ? "common.demo" : item.verified ? "common.verified" : "common.unverified")}
+                <StatusBadge tone={item.verification_status === "DIRECTLY_VERIFIED" ? "success" : item.verification_status === "INACTIVE" ? "danger" : item.verification_status === "PENDING_VERIFICATION" ? "warning" : "neutral"}>
+                  {item.verification_status.replaceAll("_", " ")}
                 </StatusBadge>
               </div>
               <p className="mt-2 text-sm leading-6 text-muted">{item.description}</p>
@@ -146,19 +160,28 @@ function SupportPageContent() {
                 <div>{t("sup.contact")}: {item.contact_method}</div>
                 <div>{t("sup.availability")}: {item.availability}</div>
                 <div>{t("sup.accessibility")}: {item.accessibility}</div>
+                {item.phone_number ? <div>Phone: <a className="underline" href={`tel:${item.phone_number}`}>{item.phone_number}</a></div> : null}
+                {item.phone_pending_verification ? <div>Phone details are withheld pending verification.</div> : null}
+                {item.email ? <div>Email: <a className="underline" href={`mailto:${item.email}`}>{item.email}</a></div> : null}
+                {item.email_pending_verification ? <div>Email details are withheld pending verification.</div> : null}
+                {item.website ? <div>Website: <a className="underline" href={item.website} target="_blank" rel="noreferrer">Official information</a></div> : null}
+                {item.eligibility_information ? <div>Eligibility: {item.eligibility_information}</div> : null}
+                {item.verification_source ? <div>Source: <a className="underline" href={item.verification_source} target="_blank" rel="noreferrer">Verification details</a>{item.source_publication_date ? ` · source date ${item.source_publication_date}` : " · source date not stated"} · reviewed {item.last_verified}</div> : null}
+                {item.direct_verification_date ? <div>Directly verified: {item.direct_verification_date}</div> : null}
+                <div>{item.trust_note}{item.needs_review ? ` Review due ${item.review_due}.` : ""}</div>
               </dl>
               <p className="mt-3 text-xs text-muted">{t(item.demonstration ? "sup.trust.demo" : "sup.trust.recorded")}</p>
-              <Button className="mt-4" variant="secondary" onClick={() => {
+              {item.verification_status !== "INACTIVE" ? <Button className="mt-4" variant="secondary" onClick={() => {
                 setSelected(item); setResult(null); setRequestError(null); setConsent(false);
               }}>
                 {t("sup.request")}
-              </Button>
+              </Button> : null}
             </Card>
           ))}
         </div>
       )}
       <Modal open={Boolean(selected)} title={t("sup.modalTitle")} onClose={() => setSelected(null)}>
-        <p className="mb-4 text-sm leading-6 text-muted">{t("sup.modalBody")}</p>
+        <p className="mb-4 text-sm leading-6 text-muted">{selected ? `Recipient: ${selected.name}. Your message, contact preference, and the selected incident-summary choice will be stored encrypted in Galini. Nothing is sent to this organization. Evidence and guidance history are never attached. Use the direct contact details above if you want to contact them yourself.` : null}</p>
         <div className="space-y-4">
           <div>
             <FieldLabel htmlFor="contact-pref">{t("sup.contactPref")}</FieldLabel>

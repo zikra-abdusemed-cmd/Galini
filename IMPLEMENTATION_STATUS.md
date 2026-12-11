@@ -1,6 +1,71 @@
 # Galini Implementation Status
 
-Last reviewed: 2026-12-04 (backend tests and frontend configuration completed)
+Last reviewed: 2026-12-11 (security, authentication, and source-backed support directory)
+
+## Current follow-up: source-backed support directory (2026-12-11)
+
+Implementation is complete on branch `codex/security-auth-support`.
+
+### Completed so far
+
+- Replaced the fabricated seeded providers with a curated set of six Ethiopian support listings sourced from UNHCR Ethiopia, EWLA, AWSAD, and UNFPA/Setaweet public information.
+- Removed additional fabricated provider inserts from authentication demo seeding. Legacy demo listings are removed when unused, or retired and hidden when consultation history references them.
+- Added per-listing source and publication dates, source-check/direct-verification/pending/inactive states, review dates, contact-specific verification states, and admin-only provider create/update/review APIs with audit events.
+- Public APIs withhold contacts that are pending verification and exclude demonstration listings. Consultation requests reject inactive and demonstration listings.
+- Replaced emergency contacts with sourced 911, 991, and 907 listings; historical 7711 is shown as pending with no dial link, and discontinued 6388 is marked inactive with no dial link. No direct phone calls have been made.
+- Updated the support and emergency directory interfaces to show evidence dates and contact status.
+- Updated the README, deployment guide, integration guide, security/privacy notes, API contract, and this status file to explain the data and its limitations.
+- Added API coverage for demo removal, pending contact withholding, emergency status behavior, admin access control, and repeatable production-like seeding.
+
+### Verification completed
+
+- Backend API tests: 16 passed.
+- Full backend suite: 206 passed.
+- Fresh SQLite `python -m alembic upgrade head`: passed through `0003_verified_provider_directory`.
+- Frontend `npm run typecheck`: passed.
+- Frontend `npm test`: 14 tests passed.
+- Frontend `npm run build`: passed and generated all routes. Next.js reported the existing missing-ESLint dependency warning.
+- `git diff --check`: passed.
+
+### Remaining operational verification
+
+- No organization was contacted and no telephone number was called; source checking must not be represented as direct verification.
+- Provision trusted admin accounts securely, apply the database migration to a backed-up deployment, and establish a recurring review process for due listings.
+- Confirm current 7711 operation and Setaweet's current survivor-service contact; leave their contact details withheld until confirmed.
+- Resolve the 929 discrepancy using an authoritative source before adding it to emergency listings.
+
+## Member 2 security and support update (2026-12-11)
+
+The security and authentication changes are completed on branch `codex/security-auth-support`; the directory follow-up and current verification are recorded above.
+
+### Implemented in this update
+
+- Added Galini-native email verification: 30-minute random single-use tokens, hashed token storage, generic resend responses, a two-minute per-account cooldown, a three-per-15-minute per-IP production limit across registration/resend, pending-registration UI, verification page, and unverified login/protected-route gating. No second auth provider was introduced.
+- Added a pending-verification screen in the shared app shell; it hides protected pages and links back to public assistance until the user verifies.
+- Preserved guest access through `/guidance`, `/support-directory`, `/emergency`, `GET /api/v1/providers`, `GET /api/v1/providers/{id}`, and `GET /api/v1/emergency-contacts`.
+- Added AES-256-GCM row-bound encryption for assistant messages and consultation message/contact-preference fields using the existing backend-only `GALINI_CHAT_KEY`. Startup migrates legacy plaintext assistant and consultation rows while preserving IDs and text content in ciphertext.
+- Added database fields for provider contact details, eligibility, source, verification date, and verification status. The current directory now uses source-backed Ethiopian provider records; see the follow-up section above. No seeded provider has been directly verified.
+- Added Addis Ababa Police 991 and Addis Ababa ambulance 907 public contacts with published-source links and location-scoped descriptions.
+- Consultation requests now require consent, store user-entered request fields encrypted, and clearly state that no provider receives a referral. No evidence or assistant history is attached.
+- Added Alembic revision `0002_security_support.py` and legacy-schema additive columns. Updated authentication, encryption, directory, referral, deployment and API contract documentation.
+
+### Verification at the security/authentication checkpoint
+
+- Backend full suite: 204 passed.
+- Focused backend API tests: 14 passed.
+- Frontend typecheck: passed.
+- Frontend tests: 14 passed.
+- Frontend production build: passed and generated all routes; Next.js emitted its existing missing-ESLint dependency warning. Build was run with `API_PROXY_TARGET=http://127.0.0.1:8000` for local configuration.
+- Fresh SQLite `alembic upgrade head`: passed.
+
+### Remaining verification and operational work
+
+- Configure production SMTP values and the HTTPS `GALINI_PUBLIC_URL`; delivery cannot be confirmed from this local environment.
+- Apply the database migration to a backed-up deployment and keep the existing `GALINI_CHAT_KEY`; legacy storage pages, WAL files and backups can retain plaintext.
+- The resend IP rate limiter is process-local; production ingress/shared rate limiting is still required for multi-worker deployments.
+- Source review supports the listed information; direct provider checks, emergency test calls, and referral arrangements remain pending.
+- Emergency contacts are sourced from published agency pages and have not been confirmed by direct test calls.
+- Actual provider referral transmission is not implemented; consultation requests remain consented, encrypted records stored in Galini only. Administrator APIs exist, but there is no self-service admin UI or automatic review scheduler.
 
 This document records the current implementation state of the Galini integration branch and should be updated before presenting the project as production-ready.
 
@@ -94,10 +159,12 @@ The integrated vault includes:
 - Provider listing endpoint.
 - Provider filtering by service type and search query.
 - Provider detail endpoint.
-- Provider verification and demonstration-data labels.
+- Source-backed Ethiopia listings with publication/source metadata, date-based review, contact-level statuses, and public withholding for pending contact methods.
+- Source-reviewed 911, 991, 907 listings; historical 7711 pending, discontinued 6388 inactive; 929 excluded pending authoritative clarification.
+- Administrator-only create/update/review-due endpoints with audit events; no self-service administrator UI or automatic review scheduler.
 - Consent-based consultation requests.
 - Explicit incident-summary sharing choice.
-- Demo providers are clearly labeled and do not contact real organizations.
+- No seeded fake provider is publicly visible; historical consultations retain only a scrubbed, inactive hidden provider reference where needed.
 
 ### Privacy Mode
 
@@ -142,7 +209,7 @@ The integrated vault includes:
 - No raw evidence/message content in audit metadata.
 - Opaque resource identifiers for new resources.
 - Evidence encryption keys and session keys are configuration-only secrets.
-- Demo provider data is visibly marked.
+- Public provider responses exclude demonstration entries and withhold unconfirmed phone/email details.
 
 ### Deployment
 
@@ -272,7 +339,7 @@ Before presenting:
 5. Upload and verify a fictional evidence file.
 6. Show the SHA-256 limitation notice.
 7. Open the safety plan and mark one step complete.
-8. Browse clearly labeled demo support listings.
+8. Browse source-backed support listings and explain the source-check, pending, and inactive labels.
 9. Set a PIN, lock the session, and unlock it.
 10. Demonstrate quick exit and explain its limitations.
 11. Test chat and opt-in Gemini translation with a harmless sentence.

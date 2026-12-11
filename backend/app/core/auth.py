@@ -72,6 +72,14 @@ class PasswordResetToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
 
+class EmailVerificationToken(Base):
+    __tablename__ = "email_verification_tokens"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
 class Principal(NamedTuple):
     user: "User"
     session: AuthSession
@@ -79,7 +87,7 @@ class Principal(NamedTuple):
 
 def require_csrf_header(request: Request) -> None:
     """Require the session-bound CSRF token, while accepting the demo test marker."""
-    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password")):
+    if request.method in SAFE_METHODS or request.url.path.endswith(("/register", "/login", "/forgot-password", "/reset-password", "/verify-email", "/resend-verification", "/assistant/guidance")):
         return
     header = request.headers.get("x-galini-csrf") or request.headers.get("x-csrf-token")
     token = request.cookies.get("galini_csrf")
@@ -158,10 +166,24 @@ get_auth_context = principal_allow_locked
 def require_unlocked(ctx: Principal = Depends(principal_allow_locked)) -> Principal:
     if ctx.session.locked:
         raise AppError(423, "SESSION_LOCKED", "This session is locked.")
+    if not ctx.user.verified:
+        raise AppError(403, "EMAIL_VERIFICATION_REQUIRED", "Verify your email before using protected account features.")
     return ctx
 
 
 _reauth_at: dict[str, float] = {}
+_verification_ip_attempts: dict[str, list[datetime]] = {}
+
+
+def _limit_verification_ip(request: Request) -> None:
+    ip = request.client.host if request.client else "unknown"
+    now = utcnow()
+    window_start = now - timedelta(minutes=15)
+    attempts = [stamp for stamp in _verification_ip_attempts.get(ip, []) if stamp > window_start]
+    if len(attempts) >= 3:
+        raise AppError(429, "RATE_LIMITED", "Please wait before requesting another verification email.")
+    attempts.append(now)
+    _verification_ip_attempts[ip] = attempts
 
 
 def mark_reauthenticated(session_id: str) -> None:
@@ -250,6 +272,38 @@ def _send_password_reset(email: str, token: str) -> None:
         smtp.send_message(msg)
 
 
+def _send_verification(email: str, token: str) -> None:
+    host = os.environ.get("GALINI_SMTP_HOST", "").strip()
+    sender = os.environ.get("GALINI_SMTP_FROM", "").strip()
+    frontend = os.environ.get("GALINI_PUBLIC_URL", "").strip().rstrip("/")
+    if not (host and sender and frontend):
+        return
+    msg = EmailMessage()
+    msg["Subject"] = "Verify your Galini email"
+    msg["From"], msg["To"] = sender, email
+    msg.set_content("Verify your Galini email within 30 minutes by submitting this one-time link:\n\n"
+                    f"{frontend}/verify-email?token={token}\n\nIf you did not create this account, ignore this email.")
+    with smtplib.SMTP(host, int(os.environ.get("GALINI_SMTP_PORT", "587")), timeout=10) as smtp:
+        if os.environ.get("GALINI_SMTP_STARTTLS", "1") == "1": smtp.starttls()
+        username = os.environ.get("GALINI_SMTP_USER", "")
+        if username: smtp.login(username, os.environ.get("GALINI_SMTP_PASSWORD", ""))
+        smtp.send_message(msg)
+
+
+def _issue_verification(db: Session, user: User) -> str | None:
+    now = utcnow()
+    recent = db.scalar(select(EmailVerificationToken).where(
+        EmailVerificationToken.user_id == user.id,
+        EmailVerificationToken.created_at > now - timedelta(minutes=2)))
+    if recent: return None
+    db.execute(delete(EmailVerificationToken).where(
+        (EmailVerificationToken.user_id == user.id) | (EmailVerificationToken.expires_at < now)))
+    token = secrets.token_urlsafe(32)
+    db.add(EmailVerificationToken(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id,
+                                  expires_at=now + timedelta(minutes=30)))
+    return token
+
+
 def _set_session_cookies(response: Response, raw_token: str, csrf_token: str, settings) -> None:
     response.set_cookie(COOKIE_NAME, raw_token, httponly=True, secure=settings.cookie_secure,
                         samesite="lax", max_age=settings.absolute_session_hours * 3600, path="/")
@@ -273,6 +327,8 @@ def _account_payload(user: User, csrf_token: str | None = None) -> dict:
 
 @router.post("/register")
 def register(body: RegisterBody, request: Request, response: Response, db: Session = Depends(get_db)):
+    if request.app.state.settings.is_production:
+        _limit_verification_ip(request)
     existing = db.scalar(select(User).where(User.email == body.email))
     if existing:
         raise AppError(409, "EMAIL_IN_USE", "An account with that email already exists.")
@@ -280,11 +336,15 @@ def register(body: RegisterBody, request: Request, response: Response, db: Sessi
                 alias=body.display_name or "Galini user", role="survivor", is_demo=False)
     db.add(user)
     db.flush()
+    verification_token = _issue_verification(db, user)
     raw, session = _start_session(db, user)
     audit.record(db, user.id, "auth.register")
     db.commit()
     _set_session_cookies(response, raw, session.csrf_token, get_settings())
-    return {"data": _account_payload(user, session.csrf_token)}
+    if verification_token:
+        try: _send_verification(user.email, verification_token)
+        except Exception: pass
+    return {"data": {**_account_payload(user, session.csrf_token), "verification_pending": True}}
 
 
 @router.post("/login")
@@ -294,11 +354,53 @@ def login(body: LoginBody, request: Request, response: Response, db: Session = D
         audit.record(db, None, "auth.login_failed", meta={"email_present": bool(user)})
         db.commit()
         raise AppError(401, "INVALID_CREDENTIALS", "The email or password is not correct.")
+    if not user.verified:
+        raise AppError(403, "EMAIL_VERIFICATION_REQUIRED", "Verify your email before signing in. You can request a new verification email.")
     raw, session = _start_session(db, user)
     audit.record(db, user.id, "auth.login")
     db.commit()
     _set_session_cookies(response, raw, session.csrf_token, get_settings())
     return {"data": _account_payload(user, session.csrf_token)}
+
+
+class VerificationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=32, max_length=128)
+
+
+@router.post("/verify-email")
+def verify_email(body: VerificationBody, db: Session = Depends(get_db)):
+    digest = hashlib.sha256(body.token.encode()).hexdigest()
+    now = utcnow()
+    row = db.get(EmailVerificationToken, digest)
+    if row is None or row.expires_at < now:
+        raise AppError(400, "VERIFICATION_LINK_INVALID", "This verification link is invalid or expired. Request a new one.")
+    user = db.get(User, row.user_id)
+    if user is None:
+        raise AppError(400, "VERIFICATION_LINK_INVALID", "This verification link is invalid or expired. Request a new one.")
+    consumed = db.execute(delete(EmailVerificationToken).where(EmailVerificationToken.token_hash == digest,
+                                                               EmailVerificationToken.expires_at >= now))
+    if consumed.rowcount != 1:
+        db.rollback()
+        raise AppError(400, "VERIFICATION_LINK_INVALID", "This verification link is invalid or expired. Request a new one.")
+    user.verified = True
+    db.execute(delete(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id))
+    audit.record(db, user.id, "auth.email_verified")
+    db.commit()
+    return {"data": {"verified": True}}
+
+
+@router.post("/resend-verification")
+def resend_verification(body: ForgotPasswordBody, request: Request, db: Session = Depends(get_db)):
+    _limit_verification_ip(request)
+    user = db.scalar(select(User).where(User.email == body.email))
+    if user and not user.verified and not user.is_demo:
+        token = _issue_verification(db, user)
+        db.commit()
+        if token:
+            try: _send_verification(user.email, token)
+            except Exception: pass
+    return {"data": {"message": "If an unverified account exists for that email, verification instructions will be sent."}}
 
 
 @router.post("/forgot-password")
@@ -454,17 +556,4 @@ def seed_demo(db: Session) -> None:
     if db.scalar(select(User.id).limit(1)) is None:
         for uid, role, alias, verified, langs in DEMO_USERS:
             db.add(User(id=uid, role=role, alias=alias, verified=verified, is_demo=True, languages=langs, email=None))
-    from app.core.models import Provider
-    if db.scalar(select(Provider.id).limit(1)) is None:
-        providers = [
-            Provider(id="provider_demo_legal", name="Demo Legal Support Listing", service_type="legal",
-                     description="Demonstration-only legal information listing.", service_area="Ethiopia (demo)",
-                     languages="English, Amharic", contact_method="Demo request form", availability="Demo availability",
-                     accessibility="Ask about accessibility", verified=False, demonstration=True),
-            Provider(id="provider_demo_counseling", name="Demo Counseling Support Listing", service_type="counseling",
-                     description="Demonstration-only psychosocial support listing.", service_area="Ethiopia (demo)",
-                     languages="English, Amharic", contact_method="Demo request form", availability="Demo availability",
-                     accessibility="Ask about accessibility", verified=False, demonstration=True),
-        ]
-        db.add_all(providers)
     db.commit()

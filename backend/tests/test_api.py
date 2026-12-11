@@ -13,6 +13,11 @@ def register(client: TestClient, email: str = "user@example.com"):
         json={"email": email, "password": "correct-horse-battery", "display_name": "Ada"},
     )
     assert response.status_code == 200, response.text
+    from app.core.auth import User
+    with client.app.state.session_factory() as db:
+        account = db.get(User, response.json()["data"]["id"])
+        account.verified = True
+        db.commit()
     return response.json()["data"]
 
 
@@ -20,6 +25,75 @@ def test_health(client: TestClient):
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["data"]["status"] == "ok"
+
+
+def test_email_verification_and_public_assistance(client: TestClient, monkeypatch):
+    from app.core import auth
+    sent = []
+    monkeypatch.setattr(auth, "_send_verification", lambda email, token: sent.append((email, token)))
+    response = client.post("/api/v1/auth/register", json={"email":"pending@example.com", "password":"correct-horse-battery"})
+    assert response.status_code == 200 and response.json()["data"]["verification_pending"]
+    assert sent and sent[0][0] == "pending@example.com"
+    assert client.post("/api/v1/auth/login", json={"email":"pending@example.com", "password":"correct-horse-battery"}).json()["error"]["code"] == "EMAIL_VERIFICATION_REQUIRED"
+    headers = auth_headers(response.json()["data"]["csrf_token"])
+    assert client.get("/api/v1/evidence", headers=headers).status_code == 403
+    assert client.get("/api/v1/providers").status_code == 200
+    assert client.get("/api/v1/emergency-contacts").json()["data"]["items"]
+    assert client.post("/api/v1/assistant/guidance", json={"content":"I need help"}).status_code == 200
+    generic_resend = client.post("/api/v1/auth/resend-verification", json={"email":"not-an-account@example.com"})
+    assert "If an unverified account exists" in generic_resend.json()["data"]["message"]
+    invalid = client.post("/api/v1/auth/verify-email", json={"token":"x" * 40})
+    assert invalid.status_code == 400
+    expired = client.post("/api/v1/auth/register", json={"email":"expired@example.com", "password":"correct-horse-battery"})
+    expired_token = sent[-1][1]
+    from app.core.auth import EmailVerificationToken
+    from app.core.database import utcnow
+    from datetime import timedelta
+    with client.app.state.session_factory() as db:
+        record = db.get(EmailVerificationToken, __import__("hashlib").sha256(expired_token.encode()).hexdigest())
+        record.expires_at = utcnow() - timedelta(seconds=1)
+        db.commit()
+    assert client.post("/api/v1/auth/verify-email", json={"token":expired_token}).status_code == 400
+    assert client.post("/api/v1/auth/verify-email", json={"token":sent[0][1]}).json()["data"]["verified"]
+    assert client.post("/api/v1/auth/verify-email", json={"token":sent[0][1]}).status_code == 400
+    logged_in = client.post("/api/v1/auth/login", json={"email":"pending@example.com", "password":"correct-horse-battery"})
+    assert logged_in.status_code == 200 and logged_in.json()["data"]["verified"]
+
+
+def test_guidance_message_is_encrypted_at_rest(client: TestClient):
+    from sqlalchemy import select
+    from app.core.models import AssistantMessage
+    user = register(client, "encrypted-guidance@example.com")
+    headers = auth_headers(user["csrf_token"])
+    session_id = client.post("/api/v1/assistant/sessions", json={}, headers=headers).json()["data"]["id"]
+    secret = "fictional private survivor guidance text"
+    response = client.post(f"/api/v1/assistant/sessions/{session_id}/messages", json={"content":secret}, headers=headers)
+    assert response.status_code == 200
+    with client.app.state.session_factory() as db:
+        stored = db.scalars(select(AssistantMessage).where(AssistantMessage.role == "user")).first()
+        assert secret not in stored.content and stored.content.startswith("gcm1:")
+    history = client.get(f"/api/v1/assistant/sessions/{session_id}", headers=headers).json()["data"]
+    assert any(secret == message["content"] for message in history["messages"])
+
+
+def test_consultation_is_consent_gated_encrypted_and_not_sent(client: TestClient):
+    from sqlalchemy import select
+    from app.core.models import ConsultationRequest, Provider
+    user = register(client, "consultation@example.com")
+    headers = auth_headers(user["csrf_token"])
+    with client.app.state.session_factory() as db:
+        provider = db.scalar(select(Provider).where(Provider.id == "provider_unhcr_ethiopia_gbv"))
+        provider_id = provider.id
+    body = {"provider_id":provider_id,"contact_preference":"fictional callback request", "message":"fictional private text",
+            "share_incident_summary":False,"consent_acknowledged":False}
+    assert client.post("/api/v1/consultation-requests", json=body, headers=headers).status_code == 422
+    body["consent_acknowledged"] = True
+    result = client.post("/api/v1/consultation-requests", json=body, headers=headers)
+    assert result.status_code == 200 and "No information was transmitted" in result.json()["data"]["note"]
+    with client.app.state.session_factory() as db:
+        row = db.scalars(select(ConsultationRequest)).first()
+        assert "fictional private text" not in row.message
+        assert row.encrypted_message and row.encrypted_contact_preference
 
 
 def test_register_and_me(client: TestClient):
@@ -107,12 +181,33 @@ def test_evidence_hash_and_isolation(client: TestClient):
     assert forbidden.status_code == 404
 
 
-def test_providers_are_demo_labeled(client: TestClient):
+def test_providers_are_source_checked_and_unconfirmed_contacts_withheld(client: TestClient):
     user = register(client, "support@example.com")
     listing = client.get("/api/v1/providers", headers=auth_headers(user["csrf_token"]))
     items = listing.json()["data"]["items"]
-    assert items
-    assert all(item["demonstration"] is True for item in items)
+    assert len(items) == 6
+    assert all(item["demonstration"] is False for item in items)
+    assert all(item["verification_source"].startswith("https://") for item in items)
+    assert all(not item["verified"] for item in items)  # No provider was directly contacted.
+    assert all(item["phone_number"] is None for item in items if item["phone_verification_status"] == "PENDING_VERIFICATION")
+    assert all(item["email"] is None for item in items if item["email_verification_status"] == "PENDING_VERIFICATION")
+    assert client.get("/api/v1/providers/provider_demo_legal").status_code == 404
+
+
+def test_emergency_contact_status_and_live_links(client: TestClient):
+    items = client.get("/api/v1/emergency-contacts").json()["data"]["items"]
+    assert {item["number"] for item in items} == {"911", "991", "907", "7711", "6388"}
+    assert next(item for item in items if item["number"] == "7711")["tel"] is None
+    assert next(item for item in items if item["number"] == "6388")["verification_status"] == "INACTIVE"
+    assert next(item for item in items if item["number"] == "6388")["tel"] is None
+    assert "929" not in {item["number"] for item in items}
+
+
+def test_provider_admin_endpoints_require_admin_role(client: TestClient):
+    user = register(client, "provider-admin-check@example.com")
+    headers = auth_headers(user["csrf_token"])
+    assert client.get("/api/v1/admin/providers", headers=headers).status_code == 403
+    assert client.get("/api/v1/admin/providers/review-due", headers=headers).status_code == 403
 
 
 def test_safety_plan_progress(client: TestClient):
@@ -167,7 +262,7 @@ def test_privacy_lock(client: TestClient):
 
 
 def test_support_directory_is_seeded_without_demo_sign_in(tmp_path):
-    """Production runs with GALINI_DEMO_AUTH=0; Find Support must still list labelled sample providers."""
+    """Production-like startup seeds source-backed listings without demo sign-in."""
     import os
 
     from app.core.config import Settings
@@ -184,6 +279,6 @@ def test_support_directory_is_seeded_without_demo_sign_in(tmp_path):
                 c.post("/api/v1/auth/login", json={"email": "seed@example.com", "password": "correct-horse-battery"},
                        headers={"x-galini-csrf": "1"})
             items = c.get("/api/v1/providers", headers={"x-galini-csrf": "1"}).json()["data"]["items"]
-            assert len(items) == 4
-            assert {item["service_type"] for item in items} == {"legal", "counseling", "protection", "civil-society"}
-            assert all(item["demonstration"] and not item["verified"] for item in items)
+            assert len(items) == 6
+            assert {item["service_type"] for item in items} >= {"legal-assistance", "shelter", "medical", "psychosocial", "gbv-survivor-support"}
+            assert all(not item["demonstration"] and not item["verified"] for item in items)

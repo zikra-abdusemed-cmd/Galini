@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.auth import AuthSession, User
@@ -76,6 +76,10 @@ class EvidenceRecord(Base):
 
 class Provider(Base):
     __tablename__ = "providers"
+    __table_args__ = (CheckConstraint(
+        "verification_status IN ('SOURCE_CHECKED','DIRECTLY_VERIFIED','PENDING_VERIFICATION','INACTIVE')",
+        name="ck_providers_verification_status",
+    ),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
     name: Mapped[str] = mapped_column(String(160))
@@ -87,7 +91,20 @@ class Provider(Base):
     availability: Mapped[str] = mapped_column(String(160))
     accessibility: Mapped[str] = mapped_column(String(160), default="")
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
-    demonstration: Mapped[bool] = mapped_column(Boolean, default=True)
+    demonstration: Mapped[bool] = mapped_column(Boolean, default=False)
+    phone_number: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    eligibility_information: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verification_source: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    last_verified: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    verification_status: Mapped[str] = mapped_column(String(40), default="PENDING_VERIFICATION", nullable=False)
+    source_publication_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    verification_method: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    direct_verification_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    review_due: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    phone_verification_status: Mapped[str] = mapped_column(String(24), default="PENDING_VERIFICATION", nullable=False)
+    email_verification_status: Mapped[str] = mapped_column(String(24), default="PENDING_VERIFICATION", nullable=False)
 
 
 class ConsultationRequest(Base):
@@ -98,6 +115,8 @@ class ConsultationRequest(Base):
     provider_id: Mapped[str] = mapped_column(ForeignKey("providers.id"))
     contact_preference: Mapped[str] = mapped_column(String(80))
     message: Mapped[str] = mapped_column(Text)
+    encrypted_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    encrypted_contact_preference: Mapped[str | None] = mapped_column(Text, nullable=True)
     share_incident_summary: Mapped[bool] = mapped_column(Boolean, default=False)
     consent_acknowledged: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -16,6 +16,8 @@ from app.core.config import Settings, load_settings
 from app.core.database import Base, make_engine, make_session_factory, migrate_legacy_schema
 from app.core import models as _core_models  # noqa: F401 (register shared tables)
 from app.core.security import MessageCipher
+from app.core.private_text import encrypt_private_text
+from app.core.models import AssistantMessage, ConsultationRequest
 from app.modules.chat import models as _chat_models  # noqa: F401  (register tables)
 from app.modules.chat.hub import Hub
 from app.modules.chat.router import make_limiters
@@ -56,10 +58,28 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
         migrate_evidence(engine)
         db = session_factory()
         try:
+            # One-time, additive migration of legacy plaintext private text. IDs are part of
+            # AES-GCM associated data; original values remain recoverable with GALINI_CHAT_KEY.
+            for message in db.query(AssistantMessage).all():
+                if not message.content.startswith("gcm1:"):
+                    message.content = encrypt_private_text(message.content, key=settings.chat_key,
+                                                            context=f"assistant:{message.id}")
+            for referral in db.query(ConsultationRequest).all():
+                if not referral.encrypted_message:
+                    referral.encrypted_message = __import__("base64").urlsafe_b64encode(
+                        MessageCipher(settings.chat_key).encrypt(referral.message, f"consultation:{referral.id}")
+                    ).decode("ascii")
+                    referral.message = "[encrypted]"
+                if not referral.encrypted_contact_preference:
+                    referral.encrypted_contact_preference = __import__("base64").urlsafe_b64encode(
+                        MessageCipher(settings.chat_key).encrypt(referral.contact_preference, f"consultation-contact:{referral.id}")
+                    ).decode("ascii")
+                    referral.contact_preference = "[encrypted]"
+            db.commit()
             if db.get(CustodyWriteLock, 1) is None:
                 db.add(CustodyWriteLock(id=1))
                 db.commit()
-            seed_demo_providers(db)  # labelled sample listings, so Find Support is never empty
+            seed_demo_providers(db)  # source-backed directory records, with legacy demos retired
             if settings.demo_auth:
                 auth.seed_demo(db)
         finally:

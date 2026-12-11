@@ -30,6 +30,9 @@ export function PublicHeader() {
     <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
       <Link href="/" className="font-display text-2xl italic text-pink-600">{t("app.name")}</Link>
       <div className="flex flex-wrap items-center gap-2">
+        <Link href="/guidance" className="rounded-full px-3 py-2 text-sm text-pink-700 underline">Get Guidance</Link>
+        <Link href="/support-directory" className="rounded-full px-3 py-2 text-sm text-pink-700 underline">Find Support</Link>
+        <Link href="/emergency" className="rounded-full px-3 py-2 text-sm text-pink-700 underline">Emergency</Link>
         <LanguageSwitcher />
         <QuickExitButton />
       </div>

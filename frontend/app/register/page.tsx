@@ -7,17 +7,16 @@ import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
 import { errorText, useI18n } from "@/lib/i18n";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function RegisterPage() {
   const { t } = useI18n();
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [registered, setRegistered] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -36,7 +35,7 @@ export default function RegisterPage() {
           display_name: displayName || null,
         }),
       });
-      router.replace("/home");
+      setRegistered(true);
     } catch (err) {
       setError(errorText(err, t));
     } finally {
@@ -47,9 +46,15 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <PublicHeader />
+      <Link href="/emergency" className="mb-4 text-sm text-pink-700 underline">Emergency contacts (no account needed)</Link>
       <h1 className="font-display text-4xl">{t("auth.createTitle")}</h1>
+      {registered ? <div className="mt-6 rounded-xl border border-pink-200 bg-pink-50 p-4" role="status">
+        <p className="font-semibold">Check your email to verify your account.</p>
+        <p className="mt-2 text-sm">Open the verification link within 30 minutes. You can still use Get Guidance, Find Support, and emergency information without an account.</p>
+        <Link className="mt-3 inline-block text-pink-700 underline" href="/login">Continue to sign in</Link>
+      </div> : null}
       <p className="mt-2 text-sm text-muted">{t("auth.createIntro")}</p>
-      <form className="mt-8 space-y-4" onSubmit={onSubmit}>
+      {!registered ? <form className="mt-8 space-y-4" onSubmit={onSubmit}>
         <div>
           <FieldLabel htmlFor="display">{t("auth.displayName")}</FieldLabel>
           <Input id="display" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
@@ -82,7 +87,7 @@ export default function RegisterPage() {
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? t("auth.creating") : t("auth.createAccount")}
         </Button>
-      </form>
+      </form> : null}
       <p className="mt-6 text-sm text-muted">
         {t("auth.haveAccount")}{" "}
         <Link href="/login" className="text-pink-600">

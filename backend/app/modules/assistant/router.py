@@ -1,7 +1,7 @@
 import json
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +10,8 @@ from app.core.auth import AuthContext, require_csrf_header, require_unlocked
 from app.core.database import get_db
 from app.core.models import AssistantMessage, AssistantSession
 from app.modules.assistant.engine import build_response, load_knowledge
+from app.core.private_text import decrypt_private_text, encrypt_private_text
+import uuid
 
 router = APIRouter(prefix="/assistant", tags=["assistant"], dependencies=[Depends(require_csrf_header)])
 
@@ -24,7 +26,7 @@ class MessageBody(BaseModel):
     lang: Literal["en", "am"] = "en"
 
 
-def _serialize_message(message: AssistantMessage) -> dict:
+def _serialize_message(message: AssistantMessage, key: bytes) -> dict:
     payload = json.loads(message.sources or "[]")
     if isinstance(payload, dict):
         sources = payload.get("refs", [])
@@ -37,7 +39,7 @@ def _serialize_message(message: AssistantMessage) -> dict:
     return {
         "id": message.id,
         "role": message.role,
-        "content": message.content,
+        "content": decrypt_private_text(message.content, key=key, context=f"assistant:{message.id}"),
         "sources": sources,
         "sections": sections,
         "intro": intro,
@@ -46,7 +48,7 @@ def _serialize_message(message: AssistantMessage) -> dict:
 
 
 @router.get("/scenarios")
-def list_scenarios(_: AuthContext = Depends(require_unlocked)):
+def list_scenarios():
     knowledge = load_knowledge()
     return {
         "data": {
@@ -55,6 +57,16 @@ def list_scenarios(_: AuthContext = Depends(require_unlocked)):
             "scenarios": knowledge["scenarios"],
         }
     }
+
+
+@router.post("/guidance")
+def public_guidance(body: MessageBody):
+    """Guest-access guidance. This endpoint deliberately does not persist user text."""
+    result = build_response(body.content, body.scenario_id, body.lang)
+    return {"data": {key: result[key] for key in (
+        "content", "sections", "sources", "scenario_id", "disclaimer", "intro",
+        "scenario_title", "matched", "follow_up", "notices", "highlights",
+        "highlights_title", "next_steps")}}
 
 
 @router.post("/sessions")
@@ -89,6 +101,7 @@ def list_sessions(ctx: AuthContext = Depends(require_unlocked), db: Session = De
 @router.get("/sessions/{session_id}")
 def get_session(
     session_id: str,
+    request: Request,
     ctx: AuthContext = Depends(require_unlocked),
     db: Session = Depends(get_db),
 ):
@@ -106,7 +119,7 @@ def get_session(
         "data": {
             "id": session.id,
             "title": session.title,
-            "messages": [_serialize_message(message) for message in messages],
+            "messages": [_serialize_message(message, request.app.state.settings.chat_key) for message in messages],
         }
     }
 
@@ -115,6 +128,7 @@ def get_session(
 def post_message(
     session_id: str,
     body: MessageBody,
+    request: Request,
     ctx: AuthContext = Depends(require_unlocked),
     db: Session = Depends(get_db),
 ):
@@ -124,17 +138,22 @@ def post_message(
 
         raise HTTPException(status_code=404, detail="NOT_FOUND")
     # Earlier messages in this session let follow-ups ("what about Instagram?") keep their context.
-    history = list(db.scalars(
-        select(AssistantMessage.content)
+    history_rows = list(db.scalars(
+        select(AssistantMessage)
         .where(AssistantMessage.session_id == session.id, AssistantMessage.role == "user")
         .order_by(AssistantMessage.created_at.asc())
     ).all())[-3:]
-    user_message = AssistantMessage(session_id=session.id, role="user", content=body.content)
+    key = request.app.state.settings.chat_key
+    history = [decrypt_private_text(row.content, key=key, context=f"assistant:{row.id}") for row in history_rows]
+    user_id, answer_id = str(uuid.uuid4()), str(uuid.uuid4())
+    user_message = AssistantMessage(id=user_id, session_id=session.id, role="user",
+                                    content=encrypt_private_text(body.content, key=key, context=f"assistant:{user_id}"))
     result = build_response(body.content, body.scenario_id, body.lang, history=history)
     assistant_message = AssistantMessage(
+        id=answer_id,
         session_id=session.id,
         role="assistant",
-        content=result["content"],
+        content=encrypt_private_text(result["content"], key=key, context=f"assistant:{answer_id}"),
         sources=json.dumps(
             {"refs": result["sources"], "sections": result["sections"], "intro": result["intro"]}
         ),
@@ -147,7 +166,7 @@ def post_message(
         "data": {
             "id": assistant_message.id,
             "role": "assistant",
-            "content": assistant_message.content,
+            "content": result["content"],
             "sections": result["sections"],
             "sources": result["sources"],
             "scenario_id": result["scenario_id"],
