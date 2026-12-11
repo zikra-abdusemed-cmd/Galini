@@ -17,12 +17,12 @@ export const LANGS = [
 ] as const satisfies readonly { code: Lang; label: string; locale: string }[];
 const DICTS: Record<Lang, Dict> = { en, am, om, ti };
 
-export function isBilingualLocale(lang: Lang): lang is "en" | "am" {
-  return lang === "en" || lang === "am";
+export function isBilingualLocale(lang: Lang): lang is Lang {
+  return lang === "en" || lang === "am" || lang === "om" || lang === "ti";
 }
 
 /** Reply language expected from older Guidance servers that omit the language field. */
-export function bilingualLocale(lang: Lang): "en" | "am" {
+export function bilingualLocale(lang: Lang): Lang {
   return isBilingualLocale(lang) ? lang : "en";
 }
 

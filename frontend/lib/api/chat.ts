@@ -1,7 +1,7 @@
 import type { ChatMessage, Conversation, Me, Professional } from "@/types/chat";
 import { api } from "./client";
 
-export interface TranslationResult { translation: string; target: "en" | "am"; ai_generated: boolean }
+export interface TranslationResult { translation: string; target: "en" | "am" | "om" | "ti"; ai_generated: boolean }
 
 export const authApi = {
   me: () => api<Me>("GET", "/auth/me"),
@@ -34,9 +34,12 @@ export const chatApi = {
   translationStatus: () => api<{ available: boolean; consented: boolean }>("GET", "/chat/translation"),
   translationConsent: () => api<{ consented: boolean }>("POST", "/chat/translation/consent"),
   translationWithdraw: () => api<{ consented: boolean }>("DELETE", "/chat/translation/consent"),
-  translateDraft: (text: string, target: "en" | "am") =>
+  translationAutomaticStatus: () => api<{ enabled: boolean; target_language: string | null }>("GET", "/chat/translation/automatic"),
+  translationAutomaticSet: (body: { enabled: boolean; target_language: string }) =>
+    api<{ enabled: boolean; target_language: string }>("POST", "/chat/translation/automatic", body),
+  translateDraft: (text: string, target: "en" | "am" | "om" | "ti") =>
     api<TranslationResult>("POST", "/chat/translate", { text, target }),
-  translateMessage: (convId: string, messageId: string, target: "en" | "am") =>
+  translateMessage: (convId: string, messageId: string, target: "en" | "am" | "om" | "ti") =>
     api<TranslationResult>("POST", `/chat/conversations/${convId}/messages/${messageId}/translate`, { target }),
   markRead: (id: string, up_to_message_id: string) =>
     api<{ marked: number }>("POST", `/chat/conversations/${id}/read`, { up_to_message_id }),

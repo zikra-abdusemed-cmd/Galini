@@ -18,9 +18,11 @@ const MINI_ME_LOOK =
   "b:f;s:c68a63;e:lashes.4a2c1d;bl:0;h:wavy.3b2a22;j:none.a7c4e0;br:none;t:hoodie.ecd3d8;p:baggy.823a46;o:none.3b5a8a;f:sneakers.ffffff;a:freckles,earrings-hoop,necklace.a9b89c";
 
 const areas: { href: string; title: Key; body: Key }[] = [
+  { href: "/assistant", title: "nav.guidance", body: "home.guidance.body" },
+  { href: "/safety-plan", title: "nav.safetyPlan", body: "home.plan.body" },
   { href: "/evidence", title: "nav.evidence", body: "home.evidence.body" },
   { href: "/support", title: "nav.support", body: "home.support.body" },
-  { href: "/safety-plan", title: "nav.safetyPlan", body: "home.plan.body" },
+  { href: "/emergency", title: "public.emergency", body: "public.emergencyIntro" },
   { href: "/privacy", title: "nav.privacy", body: "home.privacy.body" },
 ];
 
@@ -88,15 +90,23 @@ export default function HomePage() {
       </section>
 
       <section aria-labelledby="home-more" className="mt-10">
-        <h2 id="home-more" className="text-xs font-medium uppercase tracking-wide text-muted">{t("home.more")}</h2>
-        <ul className="mt-3 divide-y divide-line border-y border-line">
+        <h2 id="home-more" className="font-display text-2xl font-semibold text-ink">{t("home.more")}</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{t("home.connectNote")}</p>
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {areas.map((area) => (
-            <li key={area.href}>
-              <Link href={area.href} className="group grid gap-1 py-4 transition-colors sm:grid-cols-[14rem_1fr_auto] sm:items-baseline sm:gap-6">
-                <span className="font-display text-lg font-semibold text-ink group-hover:text-pink-700">{t(area.title)}</span>
-                <span className="text-sm leading-6 text-muted">{t(area.body)}</span>
-                <span aria-hidden="true" className="hidden text-pink-600 transition-transform group-hover:translate-x-0.5 sm:block">→</span>
-              </Link>
+            <li key={area.href} className="flex flex-col rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-pink-200 hover:bg-pink-50/40">
+              <h3 className="font-display text-lg font-semibold text-ink">
+                <Link href={area.href} className="rounded-sm hover:text-pink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-700">
+                  {t(area.title)}
+                </Link>
+              </h3>
+              <p className="mt-2 flex-1 text-sm leading-6 text-muted">{t(area.body)}</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link href={area.href} className="inline-flex min-h-11 items-center rounded-xl border border-pink-200 px-4 text-sm font-semibold text-pink-800 hover:bg-white">
+                  {area.href === "/assistant" ? t("home.guidance.cta") : t("plan.open")} <span aria-hidden="true" className="ml-2">→</span>
+                </Link>
+                {area.href === "/support" && <Link href="/support/chat" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-pink-800 underline underline-offset-4 hover:bg-white">{t("chat.title")}</Link>}
+              </div>
             </li>
           ))}
         </ul>

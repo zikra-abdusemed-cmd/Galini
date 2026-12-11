@@ -6,7 +6,7 @@ Companion to `chat-integration.md`. Everything here is implemented and tested, w
 ```bash
 cd backend && pip install -r requirements.txt && python -m pytest        # 88 tests
 cd frontend && npm install && npm run typecheck && npm test               # 14 unit tests
-# optional AI translation: put ANTHROPIC_API_KEY in .env (see .env.example). Without it the Translate buttons are hidden.
+# optional AI translation: see docs/ai-chat-translation.md. Google Cloud NMT is preferred (GOOGLE_CLOUD_TRANSLATION_ENABLED=1 + project id); without any provider the Translate buttons are hidden.
 ```
 Pages (all inside one shared shell): `/support/chat`, `/safety-plan`, `/privacy`.
 
@@ -32,15 +32,15 @@ Pages (all inside one shared shell): `/support/chat`, `/safety-plan`, `/privacy`
 - The Ethiopic font is bundled with the app (no third-party font requests).
 
 ## AI translation (opt-in)
-- **Per message:** "Translate" under a message translates it into the language you are using. **Draft:** "Draft → English / አማርኛ" puts the translation in the box for you to read and edit. It is **never sent automatically**, and the original can be restored.
+- **Per message:** "Translate" under a message translates it into the user's preferred language (the translation-settings choice, or the interface language). **Draft:** "Draft → …" buttons put a translation in the box for you to read and edit. Drafts are **never sent automatically**, and the original can be restored. Chat menu → *Translation settings* also offers opt-in automatic translation of new incoming messages (English, Amharic, Afaan Oromo, Tigrinya). Details: `docs/ai-chat-translation.md`.
 - **Consent first:** the first use shows a disclosure (what is sent, that a third party processes it, that Galini does not save translations, that it can be wrong). The server refuses without recorded consent (403) and it can be withdrawn on the privacy page.
 - Only the chosen text is sent: no names or ids. Rate limited to 20/min. Text already in Amharic script is not sent out. The model is told the text is data, not instructions, and a smuggled `</text>` is stripped. Failures return a generic error that never echoes the text.
-- Provider: Anthropic Messages API (`GALINI_TRANSLATE_MODEL`, default `claude-haiku-5-5`).
+- Preferred provider: Google Cloud Translation NMT (`GOOGLE_CLOUD_TRANSLATION_ENABLED=1`, `GOOGLE_CLOUD_PROJECT_ID`). When it is not configured, the pre-existing Gemini (`GEMINI_API_KEY`) or Anthropic (`ANTHROPIC_API_KEY`, `GALINI_TRANSLATE_MODEL`) translators remain as fallback.
 
 ## Known limitations (read before demoing)
 - **The live LLM call has not been run.** No API key was available here. The request shape, headers, parsing and error handling are tested against a mock HTTP server, and the full UI flow against a fake translator. Set a key and try a few Amharic messages yourself before relying on quality. Amharic machine translation can be wrong, especially for legal terms.
 - **Amharic UI text is an AI draft and needs review by a native speaker**, ideally someone with GBV-support experience. This includes the safety plan content.
 - Auto-lock timing runs in the browser; closing the tab does not lock the server session (it expires by the normal idle timeout).
 - A PIN is a screen lock, not strong authentication: 4 digits is guessable by someone with unlimited device access, which is why attempts are limited and the page says so.
-- Translation consent is per account, not per conversation. The chat translation service still accepts English and Amharic only. Phases 3B and 3C supply Afaan Oromoo and Tigrinya interface and curated content drafts. Missing curated translations use labeled English fallback. See the [locale contract](integration-guide.md#locale-contract-phase-3) for coverage and review requirements.
+- Translation consent is per account, not per conversation. Chat translation targets English, Amharic, Afaan Oromo, and Tigrinya. Automatic-translation preferences are currently stored in memory only (they reset on restart) pending a profile/settings table — see `docs/ai-chat-translation.md`. Phases 3B and 3C supply Afaan Oromoo and Tigrinya interface and curated content drafts. Missing curated translations use labeled English fallback. See the [locale contract](integration-guide.md#locale-contract-phase-3) for coverage and review requirements.
 - Not tested with a screen reader or on PostgreSQL.

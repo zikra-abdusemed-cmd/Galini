@@ -37,6 +37,12 @@ class Settings:
     telegram_bot_username: str = ""
     telegram_media_ttl_seconds: int = 300  # files are removed from the Telegram chat after this
 
+    # Google Cloud Translation API (Neural Machine Translation)
+    google_cloud_project_id: str = ""
+    google_cloud_translation_location: str = "global"
+    google_cloud_translation_enabled: bool = False
+    google_application_credentials: str = ""  # path to service-account JSON, or empty for ADC
+
     @property
     def is_production(self) -> bool:
         return self.env == "production"
@@ -139,6 +145,10 @@ def load_settings() -> Settings:
         telegram_bot_username=os.environ.get("TELEGRAM_BOT_USERNAME", "").strip().lstrip("@"),
         # Telegram cannot delete messages older than 48 hours, so cap the delay below that.
         telegram_media_ttl_seconds=min(max(int(os.environ.get("TELEGRAM_MEDIA_TTL_SECONDS", "300") or 300), 10), 47 * 3600),
+        google_cloud_project_id=os.environ.get("GOOGLE_CLOUD_PROJECT_ID", "").strip(),
+        google_cloud_translation_location=os.environ.get("GOOGLE_CLOUD_TRANSLATION_LOCATION", "global").strip() or "global",
+        google_cloud_translation_enabled=os.environ.get("GOOGLE_CLOUD_TRANSLATION_ENABLED", "0").strip() == "1",
+        google_application_credentials=os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip(),
     )
 
 

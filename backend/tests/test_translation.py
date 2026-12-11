@@ -133,6 +133,53 @@ def test_requires_auth_and_csrf(make_client, survivor):
     assert survivor.post(f"{B}/translate", json={"text": "hi", "target": "am"}).status_code == 403
 
 
+# ------------------------------------------------------------------ automatic-translation settings
+def test_automatic_translation_defaults_off(survivor):
+    consent(survivor)
+    r = survivor.get(f"{B}/translation/automatic")
+    assert r.status_code == 200
+    # target_language stays null until the user explicitly picks one (UI language fallback)
+    assert r.json()["data"] == {"enabled": False, "target_language": None}
+
+
+def test_automatic_translation_requires_consent(survivor):
+    r = survivor.post(f"{B}/translation/automatic", json={"enabled": True, "target_language": "am"}, headers=CSRF)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "TRANSLATION_CONSENT_REQUIRED"
+
+
+def test_automatic_translation_rejects_unsupported_language(survivor):
+    consent(survivor)
+    r = survivor.post(f"{B}/translation/automatic", json={"enabled": True, "target_language": "fr"}, headers=CSRF)
+    assert r.status_code == 422
+
+
+def test_automatic_translation_can_be_enabled(survivor):
+    consent(survivor)
+    r = survivor.post(f"{B}/translation/automatic", json={"enabled": True, "target_language": "om"}, headers=CSRF)
+    assert r.status_code == 200
+    assert r.json()["data"] == {"enabled": True, "target_language": "om"}
+    # read back
+    r = survivor.get(f"{B}/translation/automatic")
+    assert r.json()["data"] == {"enabled": True, "target_language": "om"}
+
+
+def test_automatic_translation_can_be_disabled(survivor):
+    consent(survivor)
+    survivor.post(f"{B}/translation/automatic", json={"enabled": True, "target_language": "ti"}, headers=CSRF)
+    r = survivor.post(f"{B}/translation/automatic", json={"enabled": False, "target_language": "ti"}, headers=CSRF)
+    assert r.status_code == 200
+    assert r.json()["data"]["enabled"] is False
+
+
+# ------------------------------------------------------------------ supported targets (all four)
+@pytest.mark.parametrize("target", ["en", "am", "om", "ti"])
+def test_all_four_targets_accepted(survivor, translator, target):
+    consent(survivor)
+    r = survivor.post(f"{B}/translate", json={"text": "hello", "target": target}, headers=CSRF)
+    assert r.status_code == 200
+    assert r.json()["data"]["target"] == target
+
+
 # ------------------------------------------------------------------ the real provider client (mock HTTP)
 def _client(handler):
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -202,6 +249,86 @@ async def test_anthropic_network_failure():
     t = T.AnthropicTranslator("k", "m", client=_client(boom))
     with pytest.raises(T.TranslationError) as e:
         await t.translate("x", "en")
+    assert "SENSITIVE" not in str(e.value) and e.value.__cause__ is None
+
+
+# ------------------------------------------------------------------ Google Cloud Translation NMT client
+class _FakeTranslation:
+    def __init__(self, text="translated", detected="am"):
+        self.translated_text = text
+        self.detected_language_code = detected
+
+
+class _FakeTranslateResponse:
+    def __init__(self, translations):
+        self.translations = translations
+
+
+class _FakeGoogleClient:
+    """Stands in for google.cloud.translate_v3.TranslationServiceClient (synchronous gRPC)."""
+
+    def __init__(self, translations=None, error=None):
+        self.calls = []
+        self._translations = translations if translations is not None else [_FakeTranslation()]
+        self._error = error
+
+    def translate_text(self, request, timeout=None):
+        self.calls.append((request, timeout))
+        if self._error is not None:
+            raise self._error
+        return _FakeTranslateResponse(self._translations)
+
+
+def _nmt(client):
+    """Build the NMT translator without the real google-cloud-translate package installed."""
+    import app.modules.chat.translate as T
+
+    old_flag, old_mod = T._CLOUD_TRANSLATE_AVAILABLE, T.cloud_translate
+    T._CLOUD_TRANSLATE_AVAILABLE = True
+    try:
+        return T.GoogleCloudTranslationNMT("test-project", "global", client=client)
+    finally:
+        T._CLOUD_TRANSLATE_AVAILABLE = old_flag
+        T.cloud_translate = old_mod
+
+
+async def test_google_nmt_request_uses_standard_nmt_model():
+    client = _FakeGoogleClient([_FakeTranslation("ሰላም", "en")])
+    tr = _nmt(client)
+    out = await tr.translate("hello there", "am")
+    assert out == "ሰላም"
+    (req, timeout), = client.calls
+    assert req["parent"] == "projects/test-project/locations/global"
+    assert req["contents"] == ["hello there"]
+    assert req["target_language_code"] == "am"
+    assert "source_language_code" not in req  # Google auto-detects
+    assert req["model"] == "projects/test-project/locations/global/models/general/nmt"  # NMT, never translation-llm
+    assert timeout == tr._timeout
+
+
+async def test_google_nmt_returns_original_when_source_equals_target():
+    client = _FakeGoogleClient([_FakeTranslation("same text", "en-GB")])
+    tr = _nmt(client)
+    assert await tr.translate("same text", "en") == "same text"
+
+
+async def test_google_nmt_unsupported_target_and_empty():
+    client = _FakeGoogleClient()
+    tr = _nmt(client)
+    with pytest.raises(T.TranslationError):
+        await tr.translate("hi", "fr")
+    with pytest.raises(T.TranslationError):
+        await tr.translate("   ", "am")
+    with pytest.raises(T.TranslationError):
+        await tr.translate("x" * 4001, "am")
+    assert client.calls == []
+
+
+async def test_google_nmt_provider_error_is_sanitized():
+    client = _FakeGoogleClient(error=RuntimeError("SENSITIVE-INPUT leaked credential"))
+    tr = _nmt(client)
+    with pytest.raises(T.TranslationError) as e:
+        await tr.translate("SENSITIVE-INPUT", "am")
     assert "SENSITIVE" not in str(e.value) and e.value.__cause__ is None
 
 

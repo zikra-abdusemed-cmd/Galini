@@ -31,7 +31,7 @@ export function Composer({
     requestAnimationFrame(() => { if (ref.current) ref.current.style.height = "auto"; });
   };
 
-  const translateDraft = async (target: "en" | "am") => {
+  const translateDraft = async (target: "en" | "am" | "om" | "ti") => {
     const src = text.trim();
     if (!src) return;
     setErr(null);
@@ -64,6 +64,14 @@ export function Composer({
               <button type="button" disabled={busy} aria-label={t("tr.draftToAmLabel")} onClick={() => translateDraft("am")}
                 className="min-h-9 rounded-full border border-line bg-background px-3 text-xs font-medium hover:bg-pink-50 disabled:text-muted">
                 {busy ? t("tr.translating") : t("tr.draftToAm")}
+              </button>
+              <button type="button" disabled={busy} aria-label={t("tr.draftToOmLabel")} onClick={() => translateDraft("om")}
+                className="min-h-9 rounded-full border border-line bg-background px-3 text-xs font-medium hover:bg-pink-50 disabled:text-muted">
+                {busy ? t("tr.translating") : t("tr.draftToOm")}
+              </button>
+              <button type="button" disabled={busy} aria-label={t("tr.draftToTiLabel")} onClick={() => translateDraft("ti")}
+                className="min-h-9 rounded-full border border-line bg-background px-3 text-xs font-medium hover:bg-pink-50 disabled:text-muted">
+                {busy ? t("tr.translating") : t("tr.draftToTi")}
               </button>
             </>
           )}
