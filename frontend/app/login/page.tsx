@@ -40,7 +40,7 @@ export default function LoginPage() {
       <PublicHeader />
       <h1 className="font-display text-4xl">{t("auth.signIn")}</h1>
       <p className="mt-2 text-sm text-muted">{t("auth.signInIntro")}</p>
-      {verified ? <p role="status" className="mt-3 text-sm text-green-700">Email verified. You can sign in now.</p> : null}
+      {verified ? <p role="status" className="mt-3 text-sm text-green-700">{t("auth.emailVerified")}</p> : null}
       <form className="mt-8 space-y-4" onSubmit={onSubmit}>
         <div>
           <FieldLabel htmlFor="email">{t("auth.email")}</FieldLabel>

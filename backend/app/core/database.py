@@ -51,6 +51,7 @@ def migrate_legacy_schema(engine: Engine) -> None:
             "id": "VARCHAR(40)", "csrf_token": "VARCHAR(64)", "last_seen_at": "DATETIME", "expires_at": "DATETIME",
         },
         "consultation_requests": {"encrypted_message": "TEXT", "encrypted_contact_preference": "TEXT"},
+        "telegram_account_links": {"language": "VARCHAR(2) NOT NULL DEFAULT 'en'"},
         "providers": {
             "phone_number": "VARCHAR(80)", "email": "VARCHAR(254)", "website": "VARCHAR(500)",
             "eligibility_information": "TEXT", "verification_source": "VARCHAR(500)",

@@ -80,7 +80,47 @@ BOT_COMMANDS = [
     ("clear", "Remove Galini messages from this chat"),
     ("status", "What this chat is linked to"),
     ("unlink", "Disconnect this chat from Galini"),
+    ("language", "Change the language used by Galini"),
 ]
+BOT_LANGUAGES = ("en", "am", "om", "ti")
+LANGUAGE_NAMES = {"en": "English", "am": "አማርኛ", "om": "Afaan Oromoo", "ti": "ትግርኛ"}
+BOT_TEXT = {
+    "choose_language": {"en": "Choose a language for Galini replies:", "am": "ለGalini መልሶች ቋንቋ ይምረጡ፦", "om": "Deebiiwwan Galiniif afaan filadhu:", "ti": "ንመልስታት Galini ቋንቋ ምረጺ፦"},
+    "language_saved": {"en": "Language set to {language}.", "am": "ቋንቋው ወደ {language} ተቀይሯል።", "om": "Afaan gara {language} jijjiirameera.", "ti": "ቋንቋ ናብ {language} ተቐይሩ ኣሎ።"},
+    "language_invalid": {"en": "Choose one of: en, am, om, ti. Or send /language to open the menu.", "am": "ከእነዚህ አንዱን ይምረጡ፦ en፣ am፣ om፣ ti። ወይም /language ይላኩ።", "om": "en, am, om, ti keessaa tokko filadhu. Yookaan /language ergi.", "ti": "ካብ en፣ am፣ om፣ ti ሓደ ምረጺ። ወይ /language ስደዲ።"},
+    "language_button": {"en": "🌐 Language", "am": "🌐 ቋንቋ", "om": "🌐 Afaan", "ti": "🌐 ቋንቋ"},
+    "menu_evidence": {"en": "📁 Evidence", "am": "📁 ማስረጃ", "om": "📁 Ragaa", "ti": "📁 መርትዖ"},
+    "menu_plan": {"en": "🛡 Safety plan", "am": "🛡 የደህንነት ዕቅድ", "om": "🛡 Karoora nageenyaa", "ti": "🛡 መደብ ድሕነት"},
+    "menu_guide": {"en": "💬 Guidance", "am": "💬 መመሪያ", "om": "💬 Qajeelfama", "ti": "💬 መምርሒ"},
+    "menu_support": {"en": "🤝 Support", "am": "🤝 ድጋፍ", "om": "🤝 Deeggarsa", "ti": "🤝 ሓገዝ"},
+    "menu_clear": {"en": "🧹 Clear this chat", "am": "🧹 ውይይቱን አጽዳ", "om": "🧹 Haquu", "ti": "🧹 እዚ ዕላል ኣጽርዪ"},
+    "choose_scenario": {"en": "What is happening? Choose the closest situation, or type your question in your own words.", "am": "ምን እየተፈጠረ ነው? በጣም የሚቀርበውን ሁኔታ ይምረጡ ወይም ጥያቄዎን በራስዎ ቃላት ይጻፉ።", "om": "Maal ta’aa jira? Haala siif dhihoo ta’e filadhu yookaan gaaffii kee jechoota keetiin barreessi.", "ti": "እንታይ ይፍጠር ኣሎ? ዝቐረበ ኩነታት ምረጺ ወይ ሕቶኺ ብቃላትኪ ጽሓፊ።"},
+    "plan_header": {"en": "Your digital safety plan: {done} of {total} steps done.", "am": "የዲጂታል ደህንነት ዕቅድ፦ {done} ከ {total} ደረጃዎች ተጠናቀዋል።", "om": "Karoora nageenyaa dijitaalaa: tarkaanfii {done} keessaa {total} xumurame.", "ti": "ናይ ዲጂታል ድሕነት መደብ፦ {done} ካብ {total} ስጉምቲ ተወዲኡ።"},
+    "step": {"en": "Step {step} of {total}", "am": "ደረጃ {step} ከ {total}", "om": "Tarkaanfii {step} keessaa {total}", "ti": "ስጉምቲ {step} ካብ {total}"},
+    "why": {"en": "Why", "am": "ለምን", "om": "Maaliif", "ti": "ስለምንታይ"},
+    "caution": {"en": "⚠️ Before you do this", "am": "⚠️ ይህን ከማድረግዎ በፊት", "om": "⚠️ Kana gochuu kee dura", "ti": "⚠️ ቅድሚ እዚ ምግባርኪ"},
+    "safe_choice": {"en": "Only do what feels safe for you. You can come back to any step later.", "am": "ደህንነት የሚሰማዎትን ብቻ ያድርጉ። በኋላ ወደ ማንኛውም ደረጃ መመለስ ይችላሉ።", "om": "Waan nageenya siif fakkaatu qofa godhi. Booda tarkaanfii kamittuu deebi’uu dandeessa.", "ti": "ውሑስ ዝኾነ ጥራይ ግበሪ። ድሒርኪ ናብ ዝኾነ ስጉምቲ ክትምለሲ ትኽእሊ።"},
+    "done": {"en": "✅ Done", "am": "✅ ተጠናቋል", "om": "✅ Xumurame", "ti": "✅ ተወዲኡ"},
+    "not_for_me": {"en": "➖ Not for me", "am": "➖ ለእኔ አይደለም", "om": "➖ Anaaf miti", "ti": "➖ ንዓይ ኣይኮነን"},
+    "skip": {"en": "Skip for now ▶", "am": "ለአሁን ዝለል ▶", "om": "Ammaaf darbi ▶", "ti": "ንሕጂ ሕለፊ ▶"},
+    "all_steps": {"en": "📋 All steps", "am": "📋 ሁሉም ደረጃዎች", "om": "📋 Tarkaanfiiwwan", "ti": "📋 ኩሎም ስጉምትታት"},
+    "continue": {"en": "▶ Continue the plan", "am": "▶ ዕቅዱን ቀጥል", "om": "▶ Karoora itti fufi", "ti": "▶ ነቲ መደብ ቀጽሊ"},
+    "all_marked": {"en": "Every step is marked. You can review the full list, or change any step on the Safety Plan page in Galini.", "am": "ሁሉም ደረጃዎች ምልክት ተደርጎባቸዋል። ሙሉውን ዝርዝር ይመልከቱ ወይም በGalini ድህረ ገጽ ይቀይሩ።", "om": "Tarkaanfiin hundi mallatteeffameera. Tarree guutuu ilaali yookaan marsariitii Galini irratti jijjiiri.", "ti": "ኩሎም ስጉምትታት ምልክት ተገይርሎም። ምሉእ ዝርዝር ርኣዪ ወይ ኣብ ወብሳይት Galini ቀይሪ።"},
+    "help_title": {"en": "Galini on Telegram", "am": "Galini በቴሌግራም", "om": "Galini Telegram irratti", "ti": "Galini ኣብ Telegram"},
+    "linked": {"en": "This private chat is now linked to your Galini account.", "am": "ይህ የግል ውይይት ከGalini መለያዎ ጋር ተገናኝቷል።", "om": "Haasawni dhuunfaa kun amma akkaawuntii Galini keetti walqabateera.", "ti": "እዚ ውልቃዊ ዕላል ምስ ኣካውንት Galini ተኣሳሲሩ ኣሎ።"},
+    "status": {"en": "Linked to Galini as {name}.\nEvidence Vault records: {records}\nSafety plan: {done} of {total} steps done\nMessages and files in this chat are removed after {ttl}.", "am": "ከGalini ጋር በ{name} ተገናኝተዋል።\nየማስረጃ ማከማቻ መዝገቦች፦ {records}\nየደህንነት ዕቅድ፦ {total} ደረጃዎች ውስጥ {done} ተጠናቀዋል\nበዚህ ውይይት ያሉ መልዕክቶችና ፋይሎች ከ{ttl} በኋላ ይወገዳሉ።", "om": "Galini waliin {name} taatee walqabatteetta.\nGalmee Kuusaa Ragaa: {records}\nKaroora nageenyaa: tarkaanfii {done} keessaa {total} xumurame\nErgaawwan fi faayiloonni haasawa kana keessa jiran erga {ttl} booda ni haqamu.", "ti": "ምስ Galini ከም {name} ተኣሳሲርኪ።\nመዝገባት መኽዘን መርትዖ፦ {records}\nመደብ ድሕነት፦ {done} ካብ {total} ስጉምቲ ተወዲኡ\nኣብዚ ዕላል ዘለዉ መልእኽትታትን ፋይላትን ድሕሪ {ttl} ይድምሰሱ።"},
+    "help_text": {
+        "en": "Evidence Vault\n• Send a file, photo, video or audio clip to save it. Add a caption to give it a title.\n• /evidence — your recent records\n• /verify 1 — check that a record's file has not changed\n\nSafety\n• /plan — work through your digital safety plan step by step\n• /guide — guidance for common situations, or just type your question\n• /support — support organizations (add words to search, e.g. /support legal)\n\nPrivacy\n• Everything in this chat — your messages, Galini's replies and files — is removed after {ttl}. Files you save stay encrypted in your Vault, and you can see them on the Galini website.\n• /clear — remove Galini messages from this chat now\n• /status — what this chat is linked to\n• /unlink — disconnect this chat\n• /language — choose the language for Galini replies\n\nGalini never asks for your password here. If you are in immediate danger, contact local emergency services.",
+        "am": "የማስረጃ ማከማቻ\n• ፋይል፣ ፎቶ፣ ቪዲዮ ወይም ድምጽ ለማስቀመጥ ይላኩ። ርዕስ ለመስጠት መግለጫ ያክሉ።\n• /evidence — የቅርብ ጊዜ መዝገቦችዎ\n• /verify 1 — የመዝገብ ፋይል እንዳልተቀየረ ያረጋግጡ\n\nደህንነት\n• /plan — የዲጂታል ደህንነት ዕቅድዎን ደረጃ በደረጃ ይከተሉ\n• /guide — ለተለመዱ ሁኔታዎች መመሪያ ወይም ጥያቄዎን ይጻፉ\n• /support — የድጋፍ ድርጅቶችን ይፈልጉ\n\nግላዊነት\n• በዚህ ውይይት ያሉ መልዕክቶችና ፋይሎች ከ{ttl} በኋላ ይወገዳሉ። የተቀመጡ ፋይሎች በማከማቻዎ ውስጥ ተመስጥረው ይቆያሉ።\n• /clear — የGalini መልዕክቶችን አሁን ያጽዱ\n• /status — ይህ ውይይት ከምን ጋር እንደተገናኘ ይመልከቱ\n• /unlink — ውይይቱን ያቋርጡ\n• /language — የGalini መልሶችን ቋንቋ ይምረጡ\n\nGalini እዚህ የይለፍ ቃልዎን ፈጽሞ አይጠይቅም። አስቸኳይ አደጋ ካለ የአካባቢዎን የድንገተኛ አደጋ አገልግሎት ያነጋግሩ።",
+        "om": "Kuusaa Ragaa\n• Faayilii, suuraa, viidiyoo yookaan sagalee kuusuuf ergi. Mata duree kennuuf ibsa dabali.\n• /evidence — galmeewwan dhiheenya\n• /verify 1 — faayiliin galmee hin jijjiiramne mirkaneessi\n\nNageenya\n• /plan — karoora nageenyaa dijitaalaa kee tarkaanfiin hordofi\n• /guide — qajeelfama haala baramaa yookaan gaaffii kee barreessi\n• /support — dhaabbilee deeggarsaa barbaadi\n\nIccitii\n• Erga {ttl} booda ergaawwan fi faayiloonni haasawa kana keessaa ni haqamu. Faayiloonni kuufaman Vault kee keessatti icciitii qabu.\n• /clear — ergaawwan Galini amma haqi\n• /status — haasawni kun maal waliin akka walqabate ilaali\n• /unlink — haasawa kana addaan kut\n• /language — afaan deebii Galini filadhu\n\nGalini asitti jecha icciitii kee hin gaafatu. Balaa hatattamaa keessa yoo jirta ta’e, tajaajila hatattamaa naannoo qunnami.",
+        "ti": "መኽዘን መርትዖ\n• ፋይል፣ ስእሊ፣ ቪድዮ ወይ ድምጺ ንምዕቃብ ስደዲ። ንርእሲ መግለጺ ወስኺ።\n• /evidence — ናይ ቀረባ ግዜ መዝገባትኪ\n• /verify 1 — ፋይል መዝገብ ከምዘይተቐየረ ኣረጋግጺ\n\nድሕነት\n• /plan — ናይ ዲጂታል ድሕነት መደብኪ ብስጉምቲ ስጉምቲ ስዓቢ\n• /guide — ንልሙዳት ኩነታት መምርሒ ወይ ሕቶኺ ጽሓፊ\n• /support — ውድባት ሓገዝ ድለዪ\n\nብሕትውና\n• ኣብዚ ዕላል ዘለዉ መልእኽትታትን ፋይላትን ድሕሪ {ttl} ይድምሰሱ። ዝዓቀብኪዮም ፋይላት ኣብ Vault ብምስጢር ይቕመጡ።\n• /clear — ናይ Galini መልእኽትታት ሕጂ ኣጽርዪ\n• /status — እዚ ዕላል ምስ እንታይ ከምዝተኣሳሰረ ርኣዪ\n• /unlink — እዚ ዕላል ኣቋርጺ\n• /language — ቋንቋ መልስታት Galini ምረጺ\n\nGalini ኣብዚ ናይ ምስጢር ቃልኪ ፈጺሙ ኣይሓትትን። ኣብ ቅልጡፍ ሓደጋ እንተሃሊኺ፣ ናይ ከባቢ ህጹጽ ሓገዝ ርኸቢ."
+    },
+}
+
+
+def _tr(key: str, lang: str = "en", **values: object) -> str:
+    template = BOT_TEXT.get(key, {}).get(lang, BOT_TEXT.get(key, {}).get("en", key))
+    return template.format(**values)
 
 
 # --------------------------------------------------------------------------- tables
@@ -91,6 +131,7 @@ class TelegramLink(Base):
 
     user_id: Mapped[str] = mapped_column(String(36), primary_key=True)
     chat_id: Mapped[str] = mapped_column(String(64), unique=True)
+    language: Mapped[str] = mapped_column(String(2), nullable=False, default="en", server_default="en")
 
 
 class TelegramLinkCode(Base):
@@ -453,6 +494,11 @@ def _linked_user(db: Session, chat_id: int | str) -> str | None:
     return link.user_id if link else None
 
 
+def _linked_language(db: Session, user_id: str) -> str:
+    link = db.get(TelegramLink, user_id)
+    return link.language if link and link.language in BOT_LANGUAGES else "en"
+
+
 async def _handle_message(request: Request, db: Session, message: dict) -> Chat | None:
     chat_id = _private_chat_id(message)
     if chat_id is None:
@@ -486,7 +532,7 @@ async def _handle_message(request: Request, db: Session, message: dict) -> Chat 
         "/status": _cmd_status, "/account": _cmd_status,
         "/evidence": _cmd_evidence, "/verify": _cmd_verify,
         "/plan": _cmd_plan, "/guide": _cmd_guide, "/support": _cmd_support,
-        "/clear": _cmd_clear, "/unlink": _cmd_unlink, "/login": _cmd_login,
+        "/clear": _cmd_clear, "/unlink": _cmd_unlink, "/login": _cmd_login, "/language": _cmd_language,
     }
     if command in handlers:
         await handlers[command](db, chat, user_id, argument)
@@ -521,40 +567,43 @@ async def _link_chat(db: Session, chat: Chat, code: str) -> None:
     append_audit(db, event_type="telegram.linked", user_id=link_code.user_id, resource_type="telegram",
                  resource_id=None, details={"chat_type": "private"})
     db.commit()
-    await chat.say("This private chat is now linked to your Galini account.\n\n" + _help_text(chat.ttl),
-                   keyboard=_menu_keyboard())
+    language = _linked_language(db, link_code.user_id)
+    await chat.say(_tr("linked", language) + "\n\n" + _help_text(chat.ttl, language),
+                   keyboard=_menu_keyboard(language))
 
 
-def _help_text(ttl: int) -> str:
-    return (
-        "Evidence Vault\n"
-        "• Send a file, photo, video or audio clip to save it. Add a caption to give it a title.\n"
-        "• /evidence — your recent records\n"
-        "• /verify 1 — check that a record's file has not changed\n\n"
-        "Safety\n"
-        "• /plan — work through your digital safety plan step by step\n"
-        "• /guide — guidance for common situations, or just type your question\n"
-        "• /support — support organizations (add words to search, e.g. /support legal)\n\n"
-        "Privacy\n"
-        f"• Everything in this chat — your messages, Galini's replies and files — is removed after {_ttl_label(ttl)}. "
-        "Files you save stay encrypted in your Vault, and you can see them on the Galini website.\n"
-        "• /clear — remove Galini messages from this chat now\n"
-        "• /status — what this chat is linked to\n"
-        "• /unlink — disconnect this chat\n\n"
-        "Galini never asks for your password here. If you are in immediate danger, contact local emergency services."
-    )
+def _help_text(ttl: int, lang: str = "en") -> str:
+    return _tr("help_text", lang, ttl=_ttl_label(ttl))
 
-
-def _menu_keyboard() -> dict:
+def _menu_keyboard(lang: str = "en") -> dict:
     return _keyboard([
-        [("📁 Evidence", "menu:evidence"), ("🛡 Safety plan", "menu:plan")],
-        [("💬 Guidance", "menu:guide"), ("🤝 Support", "menu:support")],
-        [("🧹 Clear this chat", "menu:clear")],
+        [(_tr("menu_evidence", lang), "menu:evidence"), (_tr("menu_plan", lang), "menu:plan")],
+        [(_tr("menu_guide", lang), "menu:guide"), (_tr("menu_support", lang), "menu:support")],
+        [(_tr("menu_clear", lang), "menu:clear")],
+        [(_tr("language_button", lang), "lang:menu")],
     ])
 
 
 async def _cmd_help(db: Session, chat: Chat, user_id: str, argument: str) -> None:
-    await chat.say("Galini on Telegram\n\n" + _help_text(chat.ttl), keyboard=_menu_keyboard())
+    lang = _linked_language(db, user_id)
+    await chat.say(_tr("help_title", lang) + "\n\n" + _help_text(chat.ttl, lang), keyboard=_menu_keyboard(lang))
+
+
+async def _cmd_language(db: Session, chat: Chat, user_id: str, argument: str) -> None:
+    language = argument.strip().lower()
+    if language:
+        if language not in BOT_LANGUAGES:
+            await chat.say(_tr("language_invalid", _linked_language(db, user_id)))
+            return
+        link = db.get(TelegramLink, user_id)
+        if link:
+            link.language = language
+            db.commit()
+        await chat.say(_tr("language_saved", language, language=LANGUAGE_NAMES[language]),
+                       keyboard=_menu_keyboard(language))
+        return
+    keyboard = _keyboard([[(LANGUAGE_NAMES[code], f"lang:set:{code}")] for code in BOT_LANGUAGES])
+    await chat.say(_tr("choose_language", _linked_language(db, user_id)), keyboard=keyboard)
 
 
 async def _cmd_login(db: Session, chat: Chat, user_id: str, argument: str) -> None:
@@ -563,16 +612,13 @@ async def _cmd_login(db: Session, chat: Chat, user_id: str, argument: str) -> No
 
 
 async def _cmd_status(db: Session, chat: Chat, user_id: str, argument: str) -> None:
+    lang = _linked_language(db, user_id)
     user = db.get(User, user_id)
     name = (user.display_name or user.alias) if user else "your Galini account"
     records = db.scalar(select(func.count()).select_from(EvidenceRecord).where(EvidenceRecord.user_id == user_id)) or 0
     done, applicable = _plan_counts(db, user_id)
-    await chat.say(
-        f"Linked to Galini as {name}.\n"
-        f"Evidence Vault records: {records}\n"
-        f"Safety plan: {done} of {applicable} steps done\n"
-        f"Messages and files in this chat are removed after {_ttl_label(chat.ttl)}."
-    )
+    await chat.say(_tr("status", lang, name=name, records=records, done=done, total=applicable,
+                       ttl=_ttl_label(chat.ttl)))
 
 
 async def _cmd_unlink(db: Session, chat: Chat, user_id: str, argument: str) -> None:
@@ -810,48 +856,48 @@ def _plan_counts(db: Session, user_id: str) -> tuple[int, int]:
     return done, applicable
 
 
-def _plan_view(db: Session, user_id: str, after: str | None = None) -> tuple[str, dict]:
+def _plan_view(db: Session, user_id: str, after: str | None = None, lang: str = "en") -> tuple[str, dict]:
     """The next unmarked step (after `after`, wrapping around), with buttons to mark it."""
     marks = _plan_marks(db, user_id)
     done, applicable = _plan_counts(db, user_id)
-    header = f"Your digital safety plan: {done} of {applicable} steps done."
+    header = _tr("plan_header", lang, done=done, total=applicable)
     ids = [item["id"] for item in ITEMS]
     start = ids.index(after) + 1 if after in ids else 0
     order = ITEMS[start:] + ITEMS[:start]
     item = next((candidate for candidate in order if candidate["id"] not in marks), None)
     if item is None:
-        return (header + "\n\nEvery step is marked. You can review the full list, or change any step on the "
-                "Safety Plan page in Galini.", _keyboard([[("📋 Show all steps", "plan:list")]]))
-    group = next(g["title"]["en"] for g in GROUPS if g["id"] == item["group"])
-    lines = [header, "", f"{group}", f"Step {ids.index(item['id']) + 1} of {len(ITEMS)}: {item['title']['en']}",
-             "", f"Why: {item['why']['en']}"]
+        return (header + "\n\n" + _tr("all_marked", lang), _keyboard([[(_tr("all_steps", lang), "plan:list")]]))
+    group = next(g["title"].get(lang, g["title"]["en"]) for g in GROUPS if g["id"] == item["group"])
+    title = item["title"].get(lang, item["title"]["en"])
+    lines = [header, "", group, f"{_tr('step', lang, step=ids.index(item['id']) + 1, total=len(ITEMS))}: {title}",
+             "", f"{_tr('why', lang)}: {item['why'].get(lang, item['why']['en'])}"]
     if item.get("caution"):
-        lines += ["", f"⚠️ Before you do this: {item['caution']['en']}"]
-    lines += ["", "Only do what feels safe for you. You can come back to any step later."]
+        lines += ["", f"{_tr('caution', lang)}: {item['caution'].get(lang, item['caution']['en'])}"]
+    lines += ["", _tr("safe_choice", lang)]
     return "\n".join(lines), _keyboard([
-        [("✅ Done", f"plan:c:{item['id']}"), ("➖ Not for me", f"plan:n:{item['id']}")],
-        [("Skip for now ▶", f"plan:s:{item['id']}"), ("📋 All steps", "plan:list")],
+        [(_tr("done", lang), f"plan:c:{item['id']}"), (_tr("not_for_me", lang), f"plan:n:{item['id']}")],
+        [(_tr("skip", lang), f"plan:s:{item['id']}"), (_tr("all_steps", lang), "plan:list")],
     ])
 
 
-def _plan_list(db: Session, user_id: str) -> str:
+def _plan_list(db: Session, user_id: str, lang: str = "en") -> str:
     marks = _plan_marks(db, user_id)
     symbol = {"complete": "✅", "not_applicable": "➖"}
     lines = []
     for group in GROUPS:
-        lines.append(group["title"]["en"])
-        lines += [f"{symbol.get(marks.get(item['id']), '⬜')} {item['title']['en']}"
+        lines.append(group["title"].get(lang, group["title"]["en"]))
+        lines += [f"{symbol.get(marks.get(item['id']), '⬜')} {item['title'].get(lang, item['title']['en'])}"
                   for item in ITEMS if item["group"] == group["id"]]
         lines.append("")
     done, applicable = _plan_counts(db, user_id)
-    return f"Safety plan — {done} of {applicable} steps done\n\n" + "\n".join(lines).rstrip()
-
+    return _tr("plan_header", lang, done=done, total=applicable) + "\n\n" + "\n".join(lines).rstrip()
 
 async def _cmd_plan(db: Session, chat: Chat, user_id: str, argument: str) -> None:
+    lang = _linked_language(db, user_id)
     if argument.lower() in {"list", "all"}:
-        await chat.say(_plan_list(db, user_id), keyboard=_keyboard([[("▶ Continue the plan", "plan:next")]]))
+        await chat.say(_plan_list(db, user_id, lang), keyboard=_keyboard([ [(_tr("continue", lang), "plan:next")] ]))
         return
-    text, keyboard = _plan_view(db, user_id)
+    text, keyboard = _plan_view(db, user_id, lang=lang)
     await chat.say(text, keyboard=keyboard)
 
 
@@ -891,12 +937,13 @@ async def _cmd_support(db: Session, chat: Chat, user_id: str, argument: str) -> 
 
 
 async def _cmd_guide(db: Session, chat: Chat, user_id: str, argument: str) -> None:
+    lang = _linked_language(db, user_id)
     if argument:
-        await _answer(db, chat, user_id, argument[:4000], None)
+        await _answer(db, chat, user_id, argument[:4000], None, chat.settings.chat_key)
         return
     scenarios = load_knowledge()["scenarios"]
-    await chat.say("What is happening? Choose the closest situation, or simply type your question in your own words.",
-                   keyboard=_keyboard([[(s["title"][:60], f"guide:{s['id']}")] for s in scenarios]))
+    await chat.say(_tr("choose_scenario", lang),
+                   keyboard=_keyboard([[(s.get(f"title_{lang}", s["title"])[:60], f"guide:{s['id']}")] for s in scenarios]))
 
 
 async def _answer(db: Session, chat: Chat, user_id: str, text: str, scenario_id: str | None, key: bytes) -> None:
@@ -916,7 +963,8 @@ async def _answer(db: Session, chat: Chat, user_id: str, text: str, scenario_id:
         .order_by(AssistantMessage.created_at.asc())
     ).all())[-3:]
     history = [decrypt_private_text(row.content, key=key, context=f"assistant:{row.id}") for row in history_rows]
-    result = build_response(text, scenario_id, history=history)
+    lang = _linked_language(db, user_id)
+    result = build_response(text, scenario_id, lang=lang, history=history)
     import uuid
     user_message_id, answer_id = str(uuid.uuid4()), str(uuid.uuid4())
     db.add(AssistantMessage(id=user_message_id, session_id=session.id, role="user",
@@ -926,8 +974,8 @@ async def _answer(db: Session, chat: Chat, user_id: str, text: str, scenario_id:
                             sources=json.dumps({"refs": result["sources"], "sections": result["sections"],
                                                 "intro": result["intro"]})))
     db.commit()
-    await chat.say(result["content"], keyboard=_keyboard([[("🛡 Safety plan", "menu:plan"),
-                                                           ("🤝 Support", "menu:support")]]))
+    await chat.say(result["content"], keyboard=_keyboard([[(_tr("menu_plan", lang), "menu:plan"),
+                                                           (_tr("menu_support", lang), "menu:support")]]))
 
 
 # --------------------------------------------------------------------------- button taps
@@ -952,6 +1000,21 @@ async def _handle_callback(request: Request, db: Session, query: dict) -> Chat |
     message_id = message.get("message_id")
     kind, _, rest = data.partition(":")
 
+    if kind == "lang":
+        if rest == "menu":
+            keyboard = _keyboard([[(LANGUAGE_NAMES[code], f"lang:set:{code}")] for code in BOT_LANGUAGES])
+            await chat.say(_tr("choose_language", _linked_language(db, user_id)), keyboard=keyboard)
+        elif rest.startswith("set:"):
+            language = rest.split(":", 1)[1]
+            if language in BOT_LANGUAGES:
+                link = db.get(TelegramLink, user_id)
+                if link:
+                    link.language = language
+                    db.commit()
+                await chat.say(_tr("language_saved", language, language=LANGUAGE_NAMES[language]),
+                               keyboard=_menu_keyboard(language))
+        return chat
+
     if kind == "menu":
         handler = {"evidence": _cmd_evidence, "plan": _cmd_plan, "guide": _cmd_guide,
                    "support": _cmd_support, "clear": _cmd_clear}.get(rest)
@@ -968,10 +1031,11 @@ async def _handle_callback(request: Request, db: Session, query: dict) -> Chat |
         known = {item["id"] for item in ITEMS}
         if action in {"c", "n"} and item_id in known:
             _set_plan_status(db, user_id, item_id, "complete" if action == "c" else "not_applicable")
+        lang = _linked_language(db, user_id)
         if action == "list":
-            text, keyboard = _plan_list(db, user_id), _keyboard([[("▶ Continue the plan", "plan:next")]])
+            text, keyboard = _plan_list(db, user_id, lang), _keyboard([ [(_tr("continue", lang), "plan:next")] ])
         else:
-            text, keyboard = _plan_view(db, user_id, after=item_id if item_id in known else None)
+            text, keyboard = _plan_view(db, user_id, after=item_id if item_id in known else None, lang=lang)
         if isinstance(message_id, int):
             await chat.edit(message_id, text, keyboard=keyboard)
         else:

@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function AuthCallbackPage() {
 
   return <main className="mx-auto flex min-h-screen max-w-md items-center px-4">
     <p role={error ? "alert" : "status"} className="text-sm text-muted">
-      {error ? "This verification link is invalid or expired. Request a new link, then try again." : "Verifying your email…"}
+      {error ? t("auth.callbackInvalid") : t("auth.verifying")}
     </p>
   </main>;
 }

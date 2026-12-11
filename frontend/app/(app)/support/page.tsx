@@ -150,7 +150,7 @@ function SupportPageContent() {
               <div className="flex items-start justify-between gap-3">
                 <h2 className="font-display text-2xl">{item.name}</h2>
                 <StatusBadge tone={item.verification_status === "DIRECTLY_VERIFIED" ? "success" : item.verification_status === "INACTIVE" ? "danger" : item.verification_status === "PENDING_VERIFICATION" ? "warning" : "neutral"}>
-                  {item.verification_status.replaceAll("_", " ")}
+                  {t(({SOURCE_CHECKED:"public.sourceChecked",DIRECTLY_VERIFIED:"public.directlyVerifiedStatus",PENDING_VERIFICATION:"public.pendingStatus",INACTIVE:"public.inactiveStatus"} as const)[item.verification_status as "SOURCE_CHECKED"|"DIRECTLY_VERIFIED"|"PENDING_VERIFICATION"|"INACTIVE"])}
                 </StatusBadge>
               </div>
               <p lang={item.demonstration ? "en" : undefined} className="mt-2 text-sm leading-6 text-muted">{item.description}</p>
@@ -160,15 +160,15 @@ function SupportPageContent() {
                 <div>{t("sup.contact")}: {item.contact_method}</div>
                 <div>{t("sup.availability")}: {item.availability}</div>
                 <div>{t("sup.accessibility")}: {item.accessibility}</div>
-                {item.phone_number ? <div>Phone: <a className="underline" href={`tel:${item.phone_number}`}>{item.phone_number}</a></div> : null}
-                {item.phone_pending_verification ? <div>Phone details are withheld pending verification.</div> : null}
-                {item.email ? <div>Email: <a className="underline" href={`mailto:${item.email}`}>{item.email}</a></div> : null}
-                {item.email_pending_verification ? <div>Email details are withheld pending verification.</div> : null}
-                {item.website ? <div>Website: <a className="underline" href={item.website} target="_blank" rel="noreferrer">Official information</a></div> : null}
+                {item.phone_number ? <div>{t("public.phone")}: <a className="underline" href={`tel:${item.phone_number}`}>{item.phone_number}</a></div> : null}
+                {item.phone_pending_verification ? <div>{t("public.phoneWithheld")}</div> : null}
+                {item.email ? <div>{t("public.email")}: <a className="underline" href={`mailto:${item.email}`}>{item.email}</a></div> : null}
+                {item.email_pending_verification ? <div>{t("public.emailWithheld")}</div> : null}
+                {item.website ? <div>Website: <a className="underline" href={item.website} target="_blank" rel="noreferrer">{t("public.providerInfo")}</a></div> : null}
                 {item.eligibility_information ? <div>Eligibility: {item.eligibility_information}</div> : null}
-                {item.verification_source ? <div>Source: <a className="underline" href={item.verification_source} target="_blank" rel="noreferrer">Verification details</a>{item.source_publication_date ? ` · source date ${item.source_publication_date}` : " · source date not stated"} · reviewed {item.last_verified}</div> : null}
-                {item.direct_verification_date ? <div>Directly verified: {item.direct_verification_date}</div> : null}
-                <div>{item.trust_note}{item.needs_review ? ` Review due ${item.review_due}.` : ""}</div>
+                {item.verification_source ? <div>{t("public.source")}: <a className="underline" href={item.verification_source} target="_blank" rel="noreferrer">{t("public.verificationSource")}</a>{item.source_publication_date ? ` · ${t("public.sourceDate")} ${item.source_publication_date}` : ` · ${t("public.sourcePublicationMissing")}`} · {t("public.reviewed")} {item.last_verified}</div> : null}
+                {item.direct_verification_date ? <div>{t("public.directlyConfirmed")}: {item.direct_verification_date}</div> : null}
+                <div>{item.trust_note}{item.needs_review ? ` ${t("public.reviewDue")} ${item.review_due}.` : ""}</div>
               </dl>
               <p className="mt-3 text-xs text-muted">{t(item.demonstration ? "sup.trust.demo" : "sup.trust.recorded")}</p>
               {item.verification_status !== "INACTIVE" ? <Button className="mt-4" variant="secondary" onClick={() => {

@@ -43,7 +43,7 @@ function ResetPasswordForm() {
   return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
     <PublicHeader />
     <h1 className="font-display text-4xl">{t("auth.newTitle")}</h1>
-    {!token && !accessToken && !recoveryReady ? <p className="mt-3 text-sm text-muted">{t("auth.linkMissing")}</p> : !token && !accessToken ? <p className="mt-3 text-sm text-muted">This recovery link is invalid or expired. Request a new one.</p> : <form className="mt-8 space-y-4" onSubmit={submit}>
+    {!token && !accessToken && !recoveryReady ? <p className="mt-3 text-sm text-muted">{t("auth.linkMissing")}</p> : !token && !accessToken ? <p className="mt-3 text-sm text-muted">{t("auth.recoveryInvalid")}</p> : <form className="mt-8 space-y-4" onSubmit={submit}>
       <div><FieldLabel htmlFor="password">{t("auth.newPassword")}</FieldLabel><Input id="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
       <div><FieldLabel htmlFor="confirm">{t("auth.confirmPassword")}</FieldLabel><Input id="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
       {error ? <p role="alert" className="text-sm text-danger">{t(error)}</p> : null}
