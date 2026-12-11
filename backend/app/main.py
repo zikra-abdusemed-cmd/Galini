@@ -24,7 +24,13 @@ from app.modules.chat.router import make_limiters
 from app.modules.chat.router import router as chat_router
 from app.modules.chat.router import ws_router as chat_ws_router
 from app.modules.chat.service import ChatService
-from app.modules.chat.translate import AnthropicTranslator, GeminiTranslator, Translator
+from app.modules.chat.translate import (
+    AnthropicTranslator,
+    GeminiTranslator,
+    GoogleCloudTranslationNMT,
+    TranslationError,
+    Translator,
+)
 from app.modules.chat.translation_router import router as translation_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.assistant.router import public_router as public_assistant_router
@@ -122,12 +128,35 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     app.state.chat_service = service
     app.state.hub = Hub()
     app.state.limiters = make_limiters()
-    # Prefer Gemini when configured, with Anthropic retained as a fallback provider.
-    app.state.translator = translator or (
-        GeminiTranslator(settings.gemini_api_key, settings.gemini_model) if settings.gemini_api_key
-        else AnthropicTranslator(settings.anthropic_api_key, settings.translate_model) if settings.anthropic_api_key
-        else None
-    )
+    # Translation provider priority:
+    # 1. Google Cloud Translation NMT (when explicitly enabled via GOOGLE_CLOUD_TRANSLATION_ENABLED=1)
+    # 2. Gemini (existing, when GEMINI_API_KEY configured)
+    # 3. Anthropic (existing fallback, when ANTHROPIC_API_KEY configured)
+    # Google Cloud NMT is disabled by default until credentials and privacy approval are in place.
+    if translator is not None:
+        app.state.translator = translator
+    elif settings.google_cloud_translation_enabled and settings.google_cloud_project_id:
+        try:
+            app.state.translator = GoogleCloudTranslationNMT(
+                project_id=settings.google_cloud_project_id,
+                location=settings.google_cloud_translation_location,
+            )
+        except TranslationError:
+            app.state.translator = (
+                GeminiTranslator(settings.gemini_api_key, settings.gemini_model)
+                if settings.gemini_api_key
+                else AnthropicTranslator(settings.anthropic_api_key, settings.translate_model)
+                if settings.anthropic_api_key
+                else None
+            )
+    else:
+        app.state.translator = (
+            GeminiTranslator(settings.gemini_api_key, settings.gemini_model)
+            if settings.gemini_api_key
+            else AnthropicTranslator(settings.anthropic_api_key, settings.translate_model)
+            if settings.anthropic_api_key
+            else None
+        )
 
     app.add_middleware(
         CORSMiddleware,

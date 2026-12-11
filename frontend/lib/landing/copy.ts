@@ -4,7 +4,7 @@ const en = {
   skip: "Skip to content", awareness: "Awareness", tools: "How Galini helps", privacy: "Privacy & safety", learning: "Learning", about: "About",
   motto: "Protect. Preserve. Respond.", hero: "Your safety. Your voice.", heroAccent: "Your choice.",
   intro: "Guidance and practical tools for people experiencing gender-based violence at home, in relationships, at work or online.",
-  guest: "Read guidance and browse support without an account.", account: "Open Galini", register: "Create an account",
+  noAccount: "No account needed", guest: "Read guidance and browse support without an account.", account: "Open Galini", register: "Create an account",
   research: "Ethiopia · Survey research", researchTitle: "Awareness begins with knowledge.",
   researchIntro: "These figures describe different groups, experiences and time periods. They are not Galini user data and should not be added or directly compared.",
   more: "Explore all research", restore: "Show hidden statistics", hide: "Hide statistic", hidden: "Statistic hidden.", none: "No statistics are currently shown.",
@@ -29,7 +29,7 @@ type Copy = Record<keyof typeof en, string>;
 const am: Copy = {
  skip:"ወደ ይዘት ይሂዱ", awareness:"ግንዛቤ", tools:"ጋሊኒ እንዴት ይረዳል", privacy:"ግላዊነትና ደህንነት", learning:"ትምህርት", about:"ስለ ጋሊኒ",
  motto:"ይጠብቁ። ያስቀምጡ። ምላሽ ይስጡ።", hero:"ደህንነትዎ። ድምፅዎ።", heroAccent:"ምርጫዎ።", intro:"በቤት፣ በግንኙነት፣ በሥራ ቦታ ወይም በመስመር ላይ ጾታዊ ጥቃት ላጋጠማቸው ሰዎች መረጃና ተግባራዊ መሣሪያዎች።",
- guest:"ያለ መለያ መመሪያና ድጋፍ ይመልከቱ።", account:"ጋሊኒን ክፈት", register:"መለያ ይፍጠሩ", research:"ኢትዮጵያ · የዳሰሳ ጥናት", researchTitle:"ግንዛቤ በዕውቀት ይጀምራል።",
+ noAccount:"መለያ አያስፈልግም", guest:"ያለ መለያ መመሪያና ድጋፍ ይመልከቱ።", account:"ጋሊኒን ክፈት", register:"መለያ ይፍጠሩ", research:"ኢትዮጵያ · የዳሰሳ ጥናት", researchTitle:"ግንዛቤ በዕውቀት ይጀምራል።",
  researchIntro:"አሃዞቹ የተለያዩ ቡድኖችን፣ ልምዶችንና ጊዜያትን ይገልጻሉ። የጋሊኒ ተጠቃሚዎች መረጃ አይደሉም፤ አይደመሩም ወይም በቀጥታ አይነጻጸሩም።",
  more:"ሁሉንም ጥናቶች ይመልከቱ", restore:"የተደበቁ አሃዞችን አሳይ", hide:"አሃዙን ደብቅ", hidden:"አሃዙ ተደብቋል።", none:"የሚታይ አሃዝ የለም።",
  source:"ምንጭና መለኪያ", read:"ምንጩን ያንብቡ", related:"ተዛማጅ ምንጭ", age:"ዕድሜ", geography:"የጥናት አካባቢ", ethiopia:"ኢትዮጵያ", period:"የጥናት ጊዜ", publication:"የሕትመት ቀን", undated:"በምንጩ ላይ ቀን የለም",
@@ -51,7 +51,7 @@ const am: Copy = {
 const om: Copy = {
  skip:"Gara qabiyyeetti darbi", awareness:"Hubannoo", tools:"Akka Galini gargaaru", privacy:"Icitii fi nageenya", learning:"Barnoota", about:"Waa’ee Galini",
  motto:"Eegi. Ol kaa’i. Deebii kenni.", hero:"Nageenya kee. Sagalee kee.", heroAccent:"Filannoo kee.", intro:"Namoota mana, hariiroo, hojii ykn interneetii irratti miidhaa saala irratti hundaa’e mudateef qajeelfamaa fi meeshaalee hojii irra oolan.",
- guest:"Akkaawuntii malee qajeelfamaa fi deeggarsa ilaali.", account:"Galini bani", register:"Akkaawuntii bani", research:"Itoophiyaa · Qorannoo", researchTitle:"Hubannoon beekumsaan jalqaba.",
+ noAccount:"Akkaawuntiin hin barbaachisu", guest:"Akkaawuntii malee qajeelfamaa fi deeggarsa ilaali.", account:"Galini bani", register:"Akkaawuntii bani", research:"Itoophiyaa · Qorannoo", researchTitle:"Hubannoon beekumsaan jalqaba.",
  researchIntro:"Lakkoofsonni garee, muuxannoo fi yeroo adda addaa ibsu. Daataa fayyadamtoota Galini miti; walitti hin ida’amin, kallattiinis wal bira hin qabamin.",
  more:"Qorannoo hunda ilaali", restore:"Lakkoofsa dhokate agarsiisi", hide:"Lakkoofsa dhoksi", hidden:"Lakkoofsi dhokateera.", none:"Lakkoofsi mul’atu hin jiru.",
  source:"Maddaa fi safara", read:"Madda dubbisi", related:"Madda wal qabatu", age:"Umurii", geography:"Bakka qorannoo", ethiopia:"Itoophiyaa", period:"Yeroo qorannoo", publication:"Guyyaa maxxansaa", undated:"Madda irratti guyyaan hin jiru",
@@ -74,7 +74,7 @@ const om: Copy = {
 const ti: Copy = {
  skip:"ናብ ትሕዝቶ ሕለፉ", awareness:"ንቕሓት", tools:"ጋሊኒ ብኸመይ ይሕግዝ", privacy:"ብሕታውነትን ድሕነትን", learning:"ትምህርቲ", about:"ብዛዕባ ጋሊኒ",
  motto:"ተኸላኸሉ። ዓቅቡ። ምላሽ ሃቡ።", hero:"ድሕነትኩም። ድምጽኹም።", heroAccent:"ምርጫኹም።", intro:"ኣብ ገዛ፣ ኣብ ዝምድና፣ ኣብ ስራሕ ወይ ኣብ ኢንተርነት ጾታዊ ዓመጽ ንዘጋጠሞም ሰባት መምርሕን ተግባራዊ መሳርሒታትን።",
- guest:"ብዘይ መለለዪ መምርሕን ደገፍን ርኣዩ።", account:"ጋሊኒ ክፈቱ", register:"መለለዪ ፍጠሩ", research:"ኢትዮጵያ · መጽናዕቲ", researchTitle:"ንቕሓት ብፍልጠት ይጅምር።",
+ noAccount:"መለለዪ ኣየድልን", guest:"ብዘይ መለለዪ መምርሕን ደገፍን ርኣዩ።", account:"ጋሊኒ ክፈቱ", register:"መለለዪ ፍጠሩ", research:"ኢትዮጵያ · መጽናዕቲ", researchTitle:"ንቕሓት ብፍልጠት ይጅምር።",
  researchIntro:"እዞም ኣሃዛት ዝተፈላለዩ ጉጅለታት፣ ተመኩሮታትን ግዜታትን ይገልጹ። ናይ ተጠቀምቲ ጋሊኒ ኣይኮኑን። ኣይደመሩ ወይ ብቐጥታ ኣይነጻጸሩ።",
  more:"ኵሉ መጽናዕቲ ርኣዩ", restore:"ዝተሓብኡ ኣሃዛት ኣርእዩ", hide:"ኣሃዝ ሓብኡ", hidden:"ኣሃዝ ተሓቢኡ።", none:"ዝርአ ኣሃዝ የለን።",
  source:"ምንጭን መለክዕን", read:"ምንጪ ኣንብቡ", related:"ተዛማዲ ምንጪ", age:"ዕድመ", geography:"ቦታ መጽናዕቲ", ethiopia:"ኢትዮጵያ", period:"እዋን መጽናዕቲ", publication:"ዕለት ሕትመት", undated:"ኣብ ምንጪ ዕለት የለን",

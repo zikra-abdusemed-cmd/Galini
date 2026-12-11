@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { errorKey, isBilingualLocale, useI18n, type Key } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import type { ChatMessage, Conversation } from "@/types/chat";
 import { Avatar } from "./Avatar";
 import { Composer } from "./Composer";
 import { MessageBubble, type TranslationView } from "./MessageBubble";
+import { planAutoTranslations } from "./autoTranslate";
 import { TIMER_OPTIONS, dayLabel, timerKey } from "./labels";
-import type { TranslationApi } from "./useTranslation";
+import type { TargetLanguage, TranslationApi } from "./useTranslation";
 import type { Thread } from "./useChat";
 
 export interface ThreadActions {
@@ -43,9 +44,20 @@ export function ThreadView({
   const [timerOpen, setTimerOpen] = useState(false);
   const [responding, setResponding] = useState<"accept" | "decline" | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [translationSettingsOpen, setTranslationSettingsOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  // Session-level dedup: messageId + targetLanguage. Prevents duplicate auto-translation
+  // requests from rerenders or repeated real-time events.
+  const autoTranslatedRef = useRef<Set<string>>(new Set());
+  // Every message id ever rendered is marked seen, even while auto-translation is off.
+  // Only messages that arrive AFTER it is enabled are auto-translated — enabling the
+  // setting must never fan out requests for the whole loaded history.
+  const seenRef = useRef<Set<string>>(new Set());
   const isSurvivor = conv.my_role === "survivor";
+  // The user's preferred translation language: explicit choice from translation
+  // settings, falling back to the interface language when none was picked.
+  const preferredTarget: TargetLanguage = tr.autoTargetLanguage ?? (lang as TargetLanguage);
   const closed = conv.status === "ended" || conv.status === "declined" || conv.status === "blocked";
 
   // hide disappearing messages the moment they expire (the server also deletes them)
@@ -54,6 +66,24 @@ export function ThreadView({
     () => (thread?.items ?? []).filter((m) => !m.expires_at || Date.parse(m.expires_at) > now),
     [thread?.items, now],
   );
+
+  // ---- automatic translation of NEW incoming messages only ----
+  useEffect(() => {
+    for (const m of planAutoTranslations(items, seenRef.current, autoTranslatedRef.current, tr.autoEnabled, preferredTarget)) {
+      void autoTranslateMsg(m, preferredTarget);
+    }
+  }, [items, tr.autoEnabled, tr.autoTargetLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const autoTranslateMsg = async (m: ChatMessage, target: TargetLanguage) => {
+    if (!(await tr.ensure())) return;
+    setTranslations((x) => ({ ...x, [m.id]: { status: "loading" } }));
+    try {
+      const r = await tr.message(conv.id, m.id, target);
+      setTranslations((x) => ({ ...x, [m.id]: { status: "done", text: r.translation, aiGenerated: r.ai_generated } }));
+    } catch (e) {
+      setTranslations((x) => ({ ...x, [m.id]: { status: "error", error: errorKey(e) } }));
+    }
+  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -75,18 +105,24 @@ export function ThreadView({
       ? t("thread.acceptFirst")
       : t("thread.sentWaiting", { alias: conv.counterpart.alias });
 
+  // One button per message: Translate -> toggles original/translation -> retry on error.
   const translateMsg = async (m: ChatMessage) => {
-    if (!isBilingualLocale(lang)) return;
+    const cur = translations[m.id];
+    if (cur?.status === "loading") return; // button is disabled too; belt and braces
+    if (cur?.status === "done") {
+      // Toggle between original and translation without another provider call.
+      setTranslations((x) => ({ ...x, [m.id]: { ...cur, hidden: !cur.hidden } }));
+      return;
+    }
     if (!(await tr.ensure())) return;
     setTranslations((x) => ({ ...x, [m.id]: { status: "loading" } }));
     try {
-      const r = await tr.message(conv.id, m.id, lang); // target = the language of the interface
+      const r = await tr.message(conv.id, m.id, preferredTarget);
       setTranslations((x) => ({ ...x, [m.id]: { status: "done", text: r.translation, aiGenerated: r.ai_generated } }));
     } catch (e) {
       setTranslations((x) => ({ ...x, [m.id]: { status: "error", error: errorKey(e) } }));
     }
   };
-  const hideTranslation = (m: ChatMessage) => setTranslations((x) => { const { [m.id]: _gone, ...rest } = x; return rest; });
 
   const ask = (spec: ConfirmSpec) => { setMenuOpen(false); setConfirm(spec); };
 
@@ -150,11 +186,57 @@ export function ThreadView({
                     run: actions.remove,
                   })}>{t("menu.delete")}</MenuItem>
                 )}
+                {!closed && (
+                  <MenuItem onClick={() => { setMenuOpen(false); setTranslationSettingsOpen(true); }}>{t("menu.translation")}</MenuItem>
+                )}
               </div>
             </>
           )}
         </div>
       </header>
+
+      <Modal open={translationSettingsOpen} onClose={() => setTranslationSettingsOpen(false)} title={t("tr.settingsTitle")}>
+        <p className="text-sm leading-relaxed">{t("tr.settingsIntro")}</p>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted">
+          {(["tr.settings.1", "tr.settings.2", "tr.settings.3"] as const).map((k) => <li key={k}>{t(k)}</li>)}
+        </ul>
+        <label className="mt-4 flex items-start gap-3 text-sm leading-relaxed">
+          <input
+            type="checkbox"
+            checked={tr.autoEnabled}
+            onChange={async (e) => {
+              const enabled = e.target.checked;
+              // Enabling auto-translation is a separate explicit opt-in: require the
+              // third-party processing disclosure first, then persist the choice.
+              if (enabled && !(await tr.ensure())) return;
+              await tr.setAutomaticTranslation(enabled, preferredTarget);
+            }}
+            className="mt-1 h-5 w-5 accent-[var(--color-pink-600)]"
+          />
+          <span>{t("tr.autoEnable")}</span>
+        </label>
+        {tr.autoError && <p role="alert" className="mt-2 text-sm text-danger">{t(tr.autoError)}</p>}
+        <div className="mt-3">
+          <label className="block text-xs text-muted mb-1">{t("tr.targetLanguage")}</label>
+          <select
+            value={preferredTarget}
+            onChange={(e) => void tr.setAutomaticTranslation(tr.autoEnabled, e.target.value as "en" | "am" | "om" | "ti")}
+            disabled={tr.autoLoading}
+            aria-label={t("tr.targetLanguage")}
+            className="min-h-9 rounded-xl border border-line bg-background px-3 py-2 text-sm focus:border-pink-600 focus:outline-none disabled:bg-surface disabled:text-muted cursor-not-allowed"
+          >
+            {[
+              { code: "en", label: t("tr.langEn") },
+              { code: "am", label: t("tr.langAm") },
+              { code: "om", label: t("tr.langOm") },
+              { code: "ti", label: t("tr.langTi") },
+            ].map((o) => (
+              <option key={o.code} value={o.code}>{o.label}</option>
+            ))}
+          </select>
+        </div>
+        {tr.autoLoading && <p className="mt-2 text-xs text-muted">{t("common.wait")}</p>}
+      </Modal>
 
       <div
         ref={scroller}
@@ -188,7 +270,7 @@ export function ThreadView({
           {grouped.map(({ m, newDay }) => (
             <div key={m.id} className="flex flex-col gap-2">
               {newDay && <div className="my-1 self-center rounded-full bg-beige-100 px-3 py-0.5 text-xs text-muted">{dayLabel(m.created_at, lang, t)}</div>}
-              <MessageBubble m={m} onRetry={onRetry} canTranslate={tr.available && isBilingualLocale(lang)} translation={isBilingualLocale(lang) ? translations[m.id] : undefined} onTranslate={translateMsg} onHideTranslation={hideTranslation} />
+              <MessageBubble m={m} onRetry={onRetry} canTranslate={tr.available} translation={translations[m.id]} onTranslate={translateMsg} />
             </div>
           ))}
 

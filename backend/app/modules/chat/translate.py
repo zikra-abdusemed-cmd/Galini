@@ -8,15 +8,29 @@ Privacy rules (master prompt: no sensitive data to third-party AI without inform
 """
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Protocol
 
 import httpx
 
-LANG_NAME = {"en": "English", "am": "Amharic (Ge'ez script)"}
+try:
+    from google.cloud import translate_v3 as cloud_translate
+    from google.api_core.exceptions import GoogleAPICallError, RetryError
+
+    _CLOUD_TRANSLATE_AVAILABLE = True
+except Exception:  # pragma: no cover - optional dependency not installed
+    cloud_translate = None  # type: ignore[assignment]
+    GoogleAPICallError = Exception  # type: ignore[misc,assignment]
+    RetryError = Exception  # type: ignore[misc,assignment]
+    _CLOUD_TRANSLATE_AVAILABLE = False
+
+LANG_NAME = {"en": "English", "am": "Amharic (Ge'ez script)", "om": "Afaan Oromo", "ti": "Tigrinya"}
+SUPPORTED_TARGETS = {"en", "am", "om", "ti"}
 ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 MAX_CHARS = 4000
+GOOGLE_NMT_MODEL = "general/nmt"
 
 
 class TranslationError(Exception):
@@ -112,6 +126,85 @@ class GeminiTranslator:
         except Exception as exc:  # network, HTTP status, bad JSON: never include request or response text
             raise TranslationError(type(exc).__name__) from None
         out = "".join(parts).strip()
+        if not out:
+            raise TranslationError("empty")
+        return out
+
+
+class GoogleCloudTranslationNMT:
+    """Google Cloud Translation API — Neural Machine Translation (NMT).
+
+    Uses the official google-cloud-translate client (translate_v3) with the
+    standard NMT model (``models/general/nmt`` — never the Translation LLM).
+    The source language is auto-detected by Google in a single translate call,
+    which also halves request volume versus a separate detect_language call.
+    The blocking gRPC client is invoked via ``asyncio.to_thread`` so it never
+    stalls the event loop. No text is logged or persisted here.
+    """
+
+    def __init__(
+        self,
+        project_id: str,
+        location: str = "global",
+        *,
+        timeout: float = 25.0,
+        client: "cloud_translate.TranslationServiceClient | None" = None,
+    ) -> None:
+        if not _CLOUD_TRANSLATE_AVAILABLE:
+            raise TranslationError("google-cloud-translate not installed")
+        if not project_id:
+            raise TranslationError("Google Cloud project id not configured")
+        self._project_id = project_id
+        self._location = location
+        self._timeout = timeout
+        self._parent = f"projects/{project_id}/locations/{location}"
+        self._client = client
+
+    def _get_client(self):
+        if self._client is None:
+            # Cache the gRPC client; constructing one per call is expensive.
+            self._client = cloud_translate.TranslationServiceClient()
+        return self._client
+
+    def _target_is_supported(self, target: str) -> bool:
+        return target in SUPPORTED_TARGETS
+
+    async def translate(self, text: str, target: str) -> str:
+        return await asyncio.to_thread(self._translate_sync, text, target)
+
+    def _translate_sync(self, text: str, target: str) -> str:
+        if not self._target_is_supported(target):
+            raise TranslationError(f"unsupported target language: {target}")
+        if not text or not text.strip():
+            raise TranslationError("empty")
+        if len(text) > MAX_CHARS:
+            raise TranslationError("too_long")
+
+        client = self._get_client()
+        try:
+            translate_req = {
+                "parent": self._parent,
+                "contents": [text],
+                "mime_type": "text/plain",
+                # No source_language_code: Google auto-detects and returns it.
+                "target_language_code": target,
+                # Explicitly request the standard NMT model (never the LLM model).
+                "model": f"{self._parent}/models/{GOOGLE_NMT_MODEL}",
+            }
+            translate_resp = client.translate_text(translate_req, timeout=self._timeout)
+            translations = list(translate_resp.translations)
+        except TranslationError:
+            raise
+        except Exception as exc:  # network, gRPC status, bad response: never include text
+            raise TranslationError(type(exc).__name__) from None
+
+        if not translations:
+            raise TranslationError("empty")
+        detected = (getattr(translations[0], "detected_language_code", "") or "").split("-")[0].lower()
+        if detected and detected == target:
+            # Source and target are the same: return the original, no "translation" needed.
+            return text
+        out = translations[0].translated_text.strip()
         if not out:
             raise TranslationError("empty")
         return out

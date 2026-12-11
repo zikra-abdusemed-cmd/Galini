@@ -3,7 +3,14 @@ import { useI18n, type Key } from "@/lib/i18n";
 import type { ChatMessage } from "@/types/chat";
 import { clock } from "./labels";
 
-export interface TranslationView { status: "loading" | "done" | "error"; text?: string; aiGenerated?: boolean; error?: Key }
+export interface TranslationView { status: "loading" | "done" | "error"; text?: string; aiGenerated?: boolean; error?: Key; hidden?: boolean }
+
+function translateLabel(t: (k: Key) => string, v?: TranslationView): string {
+  if (!v) return t("tr.translate");
+  if (v.status === "loading") return t("tr.translating");
+  if (v.status === "done") return v.hidden ? t("tr.showTranslation") : t("tr.showOriginal");
+  return t("tr.translate"); // error: clicking retries
+}
 
 function Receipt({ m }: { m: ChatMessage }) {
   const { t } = useI18n();
@@ -13,14 +20,13 @@ function Receipt({ m }: { m: ChatMessage }) {
 }
 
 export function MessageBubble({
-  m, onRetry, canTranslate, translation, onTranslate, onHideTranslation,
+  m, onRetry, canTranslate, translation, onTranslate,
 }: {
   m: ChatMessage;
   onRetry: (m: ChatMessage) => void;
   canTranslate: boolean;
   translation?: TranslationView;
   onTranslate: (m: ChatMessage) => void;
-  onHideTranslation: (m: ChatMessage) => void;
 }) {
   const { t, lang } = useI18n();
   const mine = m.from_me;
@@ -34,18 +40,18 @@ export function MessageBubble({
         {/* React escapes text; whitespace-pre-wrap keeps line breaks. Never use dangerouslySetInnerHTML for bodies. */}
         <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{m.body}</p>
 
-        {translation && (
+        {translation && translation.status === "done" && !translation.hidden && (
+          <div className={`mt-2 border-t pt-2 ${mine ? "border-white/30" : "border-line"}`}>
+            <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{translation.text}</p>
+            <p className={`mt-1 text-[0.7rem] ${mine ? "text-pink-50" : "text-muted"}`}>
+              {translation.aiGenerated === false ? t("tr.alreadyThere") : t("tr.label")}
+            </p>
+          </div>
+        )}
+        {translation && translation.status !== "done" && (
           <div className={`mt-2 border-t pt-2 ${mine ? "border-white/30" : "border-line"}`}>
             {translation.status === "loading" && <p className="text-sm opacity-80">{t("tr.translating")}</p>}
             {translation.status === "error" && <p role="alert" className={`text-sm ${mine ? "text-white" : "text-danger"}`}>{t(translation.error ?? "err.generic")}</p>}
-            {translation.status === "done" && (
-              <>
-                <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{translation.text}</p>
-                <p className={`mt-1 text-[0.7rem] ${mine ? "text-pink-50" : "text-muted"}`}>
-                  {translation.aiGenerated === false ? t("tr.alreadyThere") : t("tr.label")}
-                </p>
-              </>
-            )}
           </div>
         )}
 
@@ -63,11 +69,12 @@ export function MessageBubble({
       </div>
       {canTranslate && !m.local && (
         <button
-          onClick={() => (translation ? onHideTranslation(m) : onTranslate(m))}
+          onClick={() => onTranslate(m)}
           disabled={translation?.status === "loading"}
+          aria-label={translateLabel(t, translation)}
           className="mt-0.5 min-h-8 rounded-md px-2 text-xs font-medium text-pink-600 hover:bg-pink-50 disabled:text-muted"
         >
-          {translation && translation.status !== "loading" ? t("tr.showOriginal") : t("tr.translate")}
+          {translateLabel(t, translation)}
         </button>
       )}
     </div>
