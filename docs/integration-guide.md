@@ -34,7 +34,18 @@ Auth: HttpOnly session cookie `galini_session`. State-changing requests must sen
 
 Provider browse/detail and emergency contacts are public. Authenticated provider consultation requests require explicit consent and are stored encrypted in Galini; they are not delivered to a provider. Frontend calls these paths on the Next.js origin. `next.config.mjs` rewrites `/api/:path*` to FastAPI.
 
-Admin support routes require an authenticated account with role `admin` and a CSRF header. Provision that role only through a trusted operations process; there is no self-service admin UI. Create/update operations write audit events.
+## Role-based dashboard Phase 1 API permissions
+
+| Account or visitor | Support access |
+| --- | --- |
+| Guest | Public provider directory, emergency contacts, general safety and stateless Guidance |
+| Survivor | Public data, consented consultation submission, and chat with a selected verified professional |
+| Lawyer, psychologist, counselor, legacy therapist | Public data and chat in assigned conversations while verified for the current role |
+| Admin | Public data and existing provider-directory administration from an unlocked non-demo session. Writes require CSRF and create audit events. |
+
+Private Vault records and saved Guidance remain owner-scoped, including evidence notes. Chat message access requires current participant authorization on HTTP and live delivery. A survivor block ends the professional's access. Consultation submission uses the authenticated survivor as owner, rejects client-supplied ownership fields, and follows the directory's existing listing eligibility and encrypted storage rules. Consultations stay in Galini. The directory's verification status concerns the listing, and professional credentials concern the individual chat account.
+
+Registration provisions the `survivor` role. Operations provisions privileged roles and records reviewed chat credentials. For each role change, clear `users.verified_professional_role` in the same transaction. After credential review, set it to the current professional role. Clear it to revoke access. Legacy therapists continue under `therapist`. A psychologist credential requires a separate review. Email confirmation cannot grant chat credentials. Existing passwordless, email-linked professional accounts need credential review after migration because their legacy verification flag may record email confirmation.
 
 ## Frontend routes
 

@@ -13,8 +13,9 @@ from datetime import timedelta
 from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.auth import PRO_ROLES, User
+from app.core.auth import User, require_chat_user
 from app.core.database import iso, utcnow
+from app.core.roles import PRO_ROLES, account_verified, is_verified_professional
 from app.core.security import DecryptionError, MessageCipher, new_id
 from app.modules.chat.models import Conversation, Message
 from app.shared import audit
@@ -27,17 +28,20 @@ PAGE_MAX = 100
 
 
 class ChatService:
-    def __init__(self, cipher: MessageCipher) -> None:
+    def __init__(self, cipher: MessageCipher, *, demo_auth: bool) -> None:
         self.cipher = cipher
+        self.demo_auth = demo_auth
 
     # ------------------------------------------------------------ helpers
-    @staticmethod
-    def _role_in(conv: Conversation, user: User) -> str | None:
-        if user.id == conv.survivor_id:
+    def participant_role(self, conv: Conversation, user: User) -> str | None:
+        if user.id == conv.survivor_id and user.role == "survivor":
             return "survivor"
-        if user.id == conv.professional_id:
+        if user.id == conv.professional_id and conv.status != "blocked" and self._professional_available(user):
             return "professional"
         return None
+
+    def _professional_available(self, user: User) -> bool:
+        return is_verified_professional(user) and (self.demo_auth or not user.is_demo)
 
     @staticmethod
     def counterpart_id(conv: Conversation, user_id: str) -> str:
@@ -48,7 +52,7 @@ class ChatService:
 
     def get_conversation(self, db: Session, user: User, conv_id: str) -> Conversation:
         conv = db.scalar(select(Conversation).where(Conversation.id == conv_id))
-        if conv is None or self._role_in(conv, user) is None:
+        if conv is None or self.participant_role(conv, user) is None:
             if conv is not None:
                 audit.record(db, user.id, "access.denied", conv.id, {"area": "chat"})
                 db.commit()
@@ -89,11 +93,11 @@ class ChatService:
         # Deliberately NO message preview: nothing sensitive in list views, notifications or titles.
         return {
             "id": conv.id,
-            "my_role": self._role_in(conv, viewer),
+            "my_role": self.participant_role(conv, viewer),
             "counterpart": {
                 "alias": other.alias if other else "Unknown",
                 "role": other.role if other else "unknown",
-                "verified": bool(other and other.verified),
+                "verified": bool(other and account_verified(other)),
                 "is_demo": bool(other and other.is_demo),
             },
             "status": conv.status,
@@ -107,9 +111,10 @@ class ChatService:
     def available_professionals(self, db: Session, user: User) -> list[dict]:
         if user.role != "survivor":
             raise AppError(403, "FORBIDDEN", "Only people seeking support can browse professionals here.")
-        pros = db.scalars(
-            select(User).where(User.role.in_(PRO_ROLES), User.verified.is_(True)).order_by(User.role, User.alias)
-        ).all()
+        query = select(User).where(User.role.in_(PRO_ROLES), User.verified_professional_role == User.role)
+        if not self.demo_auth:
+            query = query.where(User.is_demo.is_(False))
+        pros = db.scalars(query.order_by(User.role, User.alias)).all()
         return [
             {"id": p.id, "alias": p.alias, "role": p.role, "languages": p.languages, "is_demo": p.is_demo, "verified": True}
             for p in pros
@@ -117,15 +122,14 @@ class ChatService:
 
     # ------------------------------------------------------------ conversations
     def list_conversations(self, db: Session, user: User) -> list[dict]:
+        require_chat_user(user)
         self.purge_expired(db)
         convs = db.scalars(
             select(Conversation)
             .where(or_(Conversation.survivor_id == user.id, Conversation.professional_id == user.id))
             .order_by(Conversation.updated_at.desc())
         ).all()
-        # A professional should not see requests the survivor already withdrew/blocked.
-        convs = [c for c in convs if not (c.status == "blocked" and user.id == c.professional_id)]
-        return [self.conversation_view(db, c, user) for c in convs]
+        return [self.conversation_view(db, c, user) for c in convs if self.participant_role(c, user)]
 
     def start_conversation(self, db: Session, user: User, professional_id: str, consent: bool) -> tuple[Conversation, bool]:
         if user.role != "survivor":
@@ -133,7 +137,7 @@ class ChatService:
         if not consent:
             raise AppError(422, "CONSENT_REQUIRED", "Please confirm you understand what will be shared before continuing.")
         pro = db.get(User, professional_id)
-        if pro is None or pro.role not in PRO_ROLES or not pro.verified:
+        if pro is None or not self._professional_available(pro):
             raise AppError(404, "NOT_FOUND", "This professional is not available.")
         existing = db.scalar(
             select(Conversation).where(
@@ -162,7 +166,7 @@ class ChatService:
         return conv, True
 
     def respond(self, db: Session, user: User, conv: Conversation, action: str) -> Conversation:
-        if self._role_in(conv, user) != "professional":
+        if self.participant_role(conv, user) != "professional":
             raise AppError(403, "FORBIDDEN", "Only the professional can respond to a request.")
         if conv.status != "pending":
             raise AppError(409, "INVALID_STATE", "This request has already been answered.")
@@ -184,7 +188,7 @@ class ChatService:
         return conv
 
     def block(self, db: Session, user: User, conv: Conversation) -> Conversation:
-        if self._role_in(conv, user) != "survivor":
+        if self.participant_role(conv, user) != "survivor":
             raise AppError(403, "FORBIDDEN", "Only the person seeking support can block a professional.")
         conv.status = "blocked"
         conv.ended_at = conv.updated_at = utcnow()
@@ -194,7 +198,7 @@ class ChatService:
 
     def delete(self, db: Session, user: User, conv: Conversation) -> None:
         """Survivor-controlled erasure of the conversation and all its messages from Galini storage."""
-        if self._role_in(conv, user) != "survivor":
+        if self.participant_role(conv, user) != "survivor":
             raise AppError(403, "FORBIDDEN", "Only the person seeking support can delete a conversation.")
         db.execute(delete(Message).where(Message.conversation_id == conv.id))
         db.delete(conv)
@@ -202,7 +206,7 @@ class ChatService:
         db.commit()
 
     def set_disappearing(self, db: Session, user: User, conv: Conversation, seconds: int | None) -> Conversation:
-        if self._role_in(conv, user) != "survivor":
+        if self.participant_role(conv, user) != "survivor":
             raise AppError(403, "FORBIDDEN", "Only the person seeking support can change this setting.")
         if seconds not in ALLOWED_DISAPPEARING:
             raise AppError(422, "VALIDATION_ERROR", "Please choose one of the available timer options.")
@@ -216,10 +220,14 @@ class ChatService:
     def send_message(
         self, db: Session, user: User, conv: Conversation, body: str, client_msg_id: str | None
     ) -> tuple[dict, bool, Message]:
-        role = self._role_in(conv, user)
+        role = self.participant_role(conv, user)
         text = body.strip()
         if not text:
             raise AppError(422, "VALIDATION_ERROR", "Please review the submitted information.")
+        if role == "survivor" and conv.status in ("pending", "active"):
+            professional = db.get(User, conv.professional_id)
+            if professional is None or not self._professional_available(professional):
+                raise AppError(409, "PROFESSIONAL_UNAVAILABLE", "This professional is no longer available.")
         if conv.status == "pending":
             if role == "professional":
                 raise AppError(409, "CONVERSATION_PENDING", "Accept the request before replying.")

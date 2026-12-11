@@ -50,6 +50,8 @@ export const en = {
   "role.lawyer": "Lawyer",
   "role.counselor": "Counselor",
   "role.therapist": "Therapist",
+  "role.psychologist": "Psychologist",
+  "role.admin": "Administrator",
   "role.unknown": "Unknown",
 
   "signin.demoNotice": "Demonstration sign-in. The real sign-in will come from Galini's shared authentication. These are made-up demo people, not real users.",

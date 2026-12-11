@@ -52,6 +52,8 @@ export const am: Dict = {
   "role.lawyer": "ጠበቃ",
   "role.counselor": "አማካሪ",
   "role.therapist": "ቴራፒስት",
+  "role.psychologist": "የሥነ ልቦና ባለሙያ",
+  "role.admin": "አስተዳዳሪ",
   "role.unknown": "ያልታወቀ",
 
   "signin.demoNotice": "የሙከራ መግቢያ። እውነተኛው መግቢያ ከጋሊኒ የጋራ የማረጋገጫ ስርዓት ይመጣል። እነዚህ የተፈጠሩ የናሙና ሰዎች ናቸው፣ እውነተኛ ተጠቃሚዎች አይደሉም።",

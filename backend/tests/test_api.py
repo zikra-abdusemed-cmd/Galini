@@ -31,8 +31,8 @@ def test_registration_and_login_need_no_email_verification(client: TestClient):
     assert client.get("/api/v1/providers").status_code == 200
     assert client.get("/api/v1/emergency-contacts").json()["data"]["items"]
     assert client.post("/api/v1/assistant/guidance", json={"content":"I need help"}).status_code == 200
-    assert client.post("/api/v1/auth/verify-email", json={"token":"x" * 40}).status_code == 404
-    assert client.post("/api/v1/auth/resend-verification", json={"email":"new-user@example.com"}).status_code == 404
+    assert client.post("/api/v1/auth/verify-email", json={"token":"x" * 40}, headers=headers).status_code == 404
+    assert client.post("/api/v1/auth/resend-verification", json={"email":"new-user@example.com"}, headers=headers).status_code == 404
     logged_in = client.post("/api/v1/auth/login", json={"email":"new-user@example.com", "password":"correct-horse-battery"})
     assert logged_in.status_code == 200
     assert client.get("/api/v1/evidence").status_code == 200

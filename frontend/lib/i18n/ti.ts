@@ -48,6 +48,8 @@ export const ti: Dict = {
   "role.lawyer": "ጠበቓ",
   "role.counselor": "ኣማኻሪ",
   "role.therapist": "ክኢላ ሕክምና ኣእምሮ",
+  "role.psychologist": "ክኢላ ስነ ኣእምሮ",
+  "role.admin": "ኣመሓዳሪ",
   "role.unknown": "ዘይፍለጥ",
   "signin.demoNotice": "ናይ መርኣያ መእተዊ። መእተዊ ጋሊኒ ሓባራዊ መረጋገጺ ይጥቀም። እዞም ሰባት ናይ መርኣያ ጥራይ እዮም።",
   "signin.choose": "ሰብ መርኣያ ምረጺ",

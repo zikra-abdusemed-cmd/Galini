@@ -51,7 +51,7 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     migrate_legacy_schema(engine)
     Base.metadata.create_all(engine)  # MVP only; use Alembic migrations before production
 
-    service = ChatService(MessageCipher(settings.chat_key))
+    service = ChatService(MessageCipher(settings.chat_key), demo_auth=settings.demo_auth)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

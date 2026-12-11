@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from fastapi import Request
 from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -33,6 +33,22 @@ def make_engine(url: str) -> Engine:
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+def add_professional_verification(connection: Connection) -> None:
+    inspector = inspect(connection)
+    if not inspector.has_table("users"):
+        return
+    if "verified_professional_role" in {column["name"] for column in inspector.get_columns("users")}:
+        return
+    connection.execute(text("ALTER TABLE users ADD COLUMN verified_professional_role VARCHAR(16)"))
+    # Older Supabase-linked rows can have email confirmation in the legacy flag.
+    # Carry forward only the legacy professional roles with a local or demo identity.
+    connection.execute(text("""
+        UPDATE users SET verified_professional_role = role
+        WHERE role IN ('lawyer', 'counselor', 'therapist') AND verified IS TRUE
+          AND (is_demo IS TRUE OR password_hash IS NOT NULL OR email IS NULL)
+    """))
 
 
 def migrate_legacy_schema(engine: Engine) -> None:
@@ -69,6 +85,7 @@ def migrate_legacy_schema(engine: Engine) -> None:
             for name, sql_type in columns.items():
                 if name not in existing:
                     connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}"))
+        add_professional_verification(connection)
 
 
 def SessionLocal() -> Session:

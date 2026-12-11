@@ -48,6 +48,8 @@ export const om: Dict = {
   "role.lawyer": "Abukaatoo",
   "role.counselor": "Gorsaa",
   "role.therapist": "Ogeessa wal’aansa sammuu",
+  "role.psychologist": "Ogeessa xiinsammuu",
+  "role.admin": "Bulchaa",
   "role.unknown": "Hin beekamu",
   "signin.demoNotice": "Seensa agarsiisaa. Seensi idilee sirna Galini fayyadama. Namoonni agarsiisaa kun fakkeenya qofa.",
   "signin.choose": "Nama agarsiisaa filadhu",

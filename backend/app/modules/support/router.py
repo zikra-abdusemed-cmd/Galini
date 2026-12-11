@@ -1,19 +1,19 @@
+import base64
 from datetime import date, timedelta
 from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-import base64
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth import AuthContext, require_csrf_header, require_unlocked
 from app.core.database import get_db
 from app.core.models import ConsultationRequest, Provider
-from app.shared.audit import append_audit
 from app.core.security import MessageCipher
 from app.modules.support.directory import EMERGENCY_CONTACTS
+from app.shared.audit import append_audit
 from app.shared.errors import AppError
 
 router = APIRouter(tags=["support"], dependencies=[Depends(require_csrf_header)])
@@ -133,7 +133,7 @@ class ProviderAdminBody(BaseModel):
 
 
 def _require_admin(ctx: AuthContext = Depends(require_unlocked)) -> AuthContext:
-    if ctx.user.role != "admin":
+    if ctx.user.role != "admin" or ctx.user.is_demo:
         raise AppError(403, "ADMIN_REQUIRED", "Administrator access is required.")
     return ctx
 
@@ -185,6 +185,7 @@ def update_provider(provider_id: str, body: ProviderAdminBody, ctx: AuthContext 
 
 
 class ConsultationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     provider_id: str
     contact_preference: str = Field(min_length=3, max_length=80)
     message: str = Field(min_length=1, max_length=2000)
@@ -199,6 +200,8 @@ def create_consultation(
     ctx: AuthContext = Depends(require_unlocked),
     db: Session = Depends(get_db),
 ):
+    if ctx.user.role != "survivor":
+        raise AppError(403, "FORBIDDEN", "Only people seeking support can make a consultation request.")
     if not body.consent_acknowledged:
         raise HTTPException(status_code=422, detail="CONSENT_REQUIRED")
     provider = db.get(Provider, body.provider_id)
