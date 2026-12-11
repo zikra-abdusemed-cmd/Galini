@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ResourceReveal } from "@/components/ui/ResourceReveal";
 import { QuickExitButton } from "@/components/layout/QuickExit";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { ProfessionalEntryLink } from "@/components/shared/ProfessionalEntryLink";
@@ -12,7 +13,7 @@ import { useI18n } from "@/lib/i18n";
 import { landingCopy } from "@/lib/landing/copy";
 import s from "./landing.module.css";
 
-export function LandingFrame({ active, children }: { active?: string; children: ReactNode }) {
+export function LandingFrame({ active, children, home = false }: { active?: string; children: ReactNode; home?: boolean }) {
   const { lang, t } = useI18n();
   const { me, status } = useAuth();
   const c = landingCopy[lang];
@@ -23,7 +24,7 @@ export function LandingFrame({ active, children }: { active?: string; children: 
   ];
 
   return (
-    <div className={s.landing}>
+    <div className={home ? `${s.landing} ${s.home}` : s.landing}>
       <a className={s.skip} href="#main-content">{c.skip}</a>
       <header className={s.header}>
         <div className={s.headerInner}>
@@ -48,8 +49,13 @@ export function LandingFrame({ active, children }: { active?: string; children: 
       </header>
       <main id="main-content" tabIndex={-1}>{children}</main>
       <footer className={s.footer}>
+        {home && (
+          <ResourceReveal className={s.footerReveal}>
+            <Image className={s.footerArt} src="/landing/meadow-footer.webp" alt="" width={1672} height={941} unoptimized />
+          </ResourceReveal>
+        )}
         <div className={s.wrap}>
-          <p>{c.aboutBody}</p>
+          {!home && <p>{c.aboutBody}</p>}
           <nav aria-label={t("nav.label")}>
             <ProfessionalEntryLink />
           </nav>

@@ -51,7 +51,39 @@
 .headerSignIn, .footer a { color: var(--rose); text-decoration: underline; text-underline-offset: .23em; }
 .headerActions select { max-width: 9rem; }
 .headerActions button { background: transparent; border-radius: .55rem; }
-.homeHero { display: grid; align-items: center; gap: clamp(1.3rem, 4vw, 4rem); padding-block: clamp(1.6rem, 5vw, 5rem); }
+.home { position: relative; }
+.home .header {
+  position: absolute;
+  z-index: 2;
+  inset: .6rem 0 auto;
+  border: 0;
+  background: transparent;
+}
+.homeHero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(39rem, 55vw, 52rem);
+  padding-block: 7.5rem 3rem;
+}
+.heroArtwork {
+  position: absolute;
+  z-index: -1;
+  inset: .6rem clamp(.45rem, 1.6vw, 1.5rem) 0;
+  overflow: hidden;
+  border-radius: clamp(.8rem, 2vw, 2rem);
+}
+.heroArtwork::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: radial-gradient(ellipse 55% 68% at 67% 46%, var(--cream), color-mix(in srgb, var(--cream) 83%, transparent) 36%, transparent 84%);
+}
+.homeIntro { padding-inline-start: max(var(--gutter), 38%); }
+.headlineReveal { display: inline-block; }
+.homeAbout { padding-block: var(--section); }
+.homeAbout p { max-width: 65ch; margin-top: .65rem; color: var(--muted); }
 .homeIntro { min-width: 0; }
 .homeIntro h1 {
   font-family: system-ui, "Noto Sans Ethiopic", sans-serif;
@@ -79,7 +111,22 @@
 }
 .emergency { color: var(--color-danger); }
 .textLink svg { flex: none; }
-.homeArt { display: block; width: 100%; height: auto; border-radius: .85rem; }
+.homeArt { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 54%; }
+.footer .footerReveal { margin: 0 clamp(.45rem, 1.6vw, 1.5rem); }
+.footer .footerReveal::before { display: none; }
+.footerArt {
+  width: 100%;
+  height: clamp(12rem, 29vw, 25rem);
+  object-fit: cover;
+  object-position: center bottom;
+  border-radius: clamp(.8rem, 2vw, 2rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .headlineReveal { animation: headline-type 620ms steps(24, end) both; }
+  .footerReveal[data-revealed] { animation: footer-rise 460ms ease-out both; }
+  @keyframes headline-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes footer-rise { from { translate: 0 18px; } to { translate: 0 0; } }
+}
 .pageTitle { padding-block: 2rem 1.4rem; }
 .pageTitle p { margin-top: .75rem; color: var(--muted); font-size: .85rem; }
 .awareness, .future { padding-block: var(--section); border-top: 1px solid var(--line); }
@@ -133,7 +180,6 @@
 .footer > .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-block: .85rem; }
 .footer p { color: var(--muted); max-width: 68ch; font-size: .84rem; }
 @media (min-width: 48rem) {
-  .homeHero { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .campaign, .futureInner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .moreGrid, .topicGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -153,4 +199,27 @@
   .headerActions select, .headerActions button, .headerSignIn, .mainNav a { font-size: .76rem; }
   .mainNav a { padding-inline: .3rem; }
   .statGrid, .moreGrid, .topicGrid, .resourceGrid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 57.99rem) {
+  .homeHero {
+    --mobile-art-height: calc(100vw * .563);
+    min-height: 0;
+    padding-block: 8rem calc(var(--mobile-art-height) + .35rem);
+  }
+  .homeIntro { padding-inline-start: var(--gutter); }
+  .homeArt { position: absolute; inset: auto 0 0; height: auto; }
+  .heroArtwork::after {
+    inset: 0 0 auto;
+    height: 8rem;
+    background:
+      linear-gradient(to bottom, color-mix(in srgb, var(--cream) 72%, transparent), var(--cream)),
+      url("/landing/meadow.webp") center top / 100% auto no-repeat;
+  }
+}
+@media (max-width: 22rem) {
+  .home .headerInner { padding-inline: .6rem; }
+  .home .mainNav { display: grid; grid-template-columns: 1.4fr 1.15fr .6fr; }
+  .home .mainNav a { justify-content: center; text-align: center; }
+  .homeHero { padding-top: 13rem; }
 }

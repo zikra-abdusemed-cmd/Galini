@@ -12,10 +12,13 @@ export function Landing() {
   const c = landingCopy[lang];
 
   return (
-    <LandingFrame>
-      <section className={`${s.wrap} ${s.homeHero}`} aria-labelledby="hero-heading">
-        <div className={s.homeIntro}>
-          <h1 id="hero-heading">{c.homeTitle}</h1>
+    <LandingFrame home>
+      <section className={s.homeHero} aria-labelledby="hero-heading">
+        <div className={s.heroArtwork}>
+          <Image className={s.homeArt} src="/landing/meadow.webp" alt="" width={1672} height={941} unoptimized priority />
+        </div>
+        <div className={`${s.wrap} ${s.homeIntro}`}>
+          <h1 id="hero-heading"><span key={lang} className={s.headlineReveal}>{c.homeTitle}</span></h1>
           <p className={s.heroIntro}>{c.intro}</p>
           <div className={s.actions}>
             <Link href="/guidance" className={s.primary}>{t("nav.getGuidance")}</Link>
@@ -24,7 +27,10 @@ export function Landing() {
           <p className={s.guest}>{c.noAccount}</p>
           <Link id="emergency-help" href="/emergency" className={s.emergency}>{t("nav.emergency")}</Link>
         </div>
-        <Image className={s.homeArt} src="/landing/meadow.webp" alt="" width={1672} height={941} unoptimized priority />
+      </section>
+      <section id="about" className={`${s.wrap} ${s.homeAbout}`} aria-labelledby="about-heading">
+        <h2 id="about-heading">{c.about}</h2>
+        <p>{c.aboutBody}</p>
       </section>
     </LandingFrame>
   );
