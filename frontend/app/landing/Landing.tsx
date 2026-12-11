@@ -195,7 +195,7 @@ export function Landing() {
         <section className={s.about} aria-labelledby="about-heading"><div className={`${s.wrap} ${s.futureInner}`}><div><p className={s.label}>{c.about}</p><h2 id="about-heading">{c.aboutTitle}</h2><p>{c.aboutBody}</p></div><div><h3>{c.languages}</h3><ul className={s.languageList}>{LANGS.map((language) => <li key={language.code} lang={language.code}>{language.label}</li>)}</ul><LanguageSwitcher /></div></div></section>
         <section className={s.end}><div><p className={s.label}>{c.motto}</p><h2>{c.end}</h2><div className={s.actions}><CTA href="/guidance">{t("nav.getGuidance")}</CTA><CTA href="/support-directory" secondary>{t("nav.findSupport")}</CTA></div></div></section>
       </main>
-      <footer className={s.footer}><div className={s.wrap}><Link href="#top" className={s.brand}><Image src="/landing/galini-wordmark.webp" alt="Galini" width={104} height={32} unoptimized /></Link><nav aria-label={t("nav.label")}><Link href="/emergency" className={s.emergency}>{t("nav.emergency")}</Link><Link href="/safety">{t("public.safety")}</Link><Link href="/login">{t("auth.signIn")}</Link></nav><QuickExitButton /></div></footer>
+      <footer className={s.footer}><div className={s.footerArtwork}><Image src="/landing/meadow-footer.webp" alt="" width={1672} height={941} unoptimized /></div><div className={s.wrap}><Link href="#top" className={s.brand}><Image src="/landing/galini-wordmark.webp" alt="Galini" width={104} height={32} unoptimized /></Link><nav aria-label={t("nav.label")}><Link href="/emergency" className={s.emergency}>{t("nav.emergency")}</Link><Link href="/safety">{t("public.safety")}</Link><Link href="/login">{t("auth.signIn")}</Link></nav><QuickExitButton /></div></footer>
     </div>
   );
 }

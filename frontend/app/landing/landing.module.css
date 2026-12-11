@@ -37,18 +37,12 @@
 .header {
   position: sticky;
   z-index: 5;
-  top: .55rem;
-  width: min(calc(100% - 2rem), 82rem);
-  margin: .6rem auto 0;
-  border: 1px solid var(--color-beige-300);
-  background: var(--paper);
-  box-shadow: inset 0 1px var(--color-surface);
-  border-radius: .95rem;
+  top: 0;
+  margin-top: .6rem;
 }
-@supports (backdrop-filter: blur(8px)) {
-  .header { background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(8px); }
-}
-.headerInner { display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; min-height: 4.25rem; padding: .45rem clamp(.6rem, 2vw, 1.25rem); }
+/* No boxed navbar. A flat page-colored backing keeps the sticky links readable over content. */
+.landing[data-scrolled] .header { background: var(--cream); }
+.headerInner { width: min(calc(100% - 2rem), 82rem); margin-inline: auto; display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; min-height: 4.25rem; padding: .45rem clamp(.6rem, 2vw, 1.25rem); }
 .brand { display: inline-flex; align-items: center; flex: none; min-height: 44px; }
 .brand img { object-fit: contain; height: auto; }
 .mainNav, .headerActions { display: flex; align-items: center; gap: clamp(.25rem, 1vw, .85rem); }
@@ -57,17 +51,22 @@
 .headerActions { min-width: 0; justify-content: flex-end; }
 .headerActions select { max-width: 9rem; }
 .headerActions select, .headerActions button, .footer button { min-height: 44px; font-size: .83rem; }
-.headerActions button, .footer button {
-  flex: none;
+.headerActions select, .headerActions button {
   color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  border-radius: .55rem;
+  background: transparent;
+  border: 0;
+  border-radius: .35rem;
+}
+.headerActions button {
+  flex: none;
   font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .25em;
   transition: none;
 }
-.headerActions button:hover, .footer button:hover { background: var(--color-beige-100); }
+.headerActions select:hover, .headerActions button:hover { color: var(--rose); background: transparent; }
 .headerActions button:active, .footer button:active { background: var(--color-pink-100); }
+.footer button { color: var(--ink); background: transparent; border-color: var(--color-beige-300); transition: none; }
 
 .hero { position: relative; isolation: isolate; }
 .heroContent {
@@ -79,7 +78,7 @@
 .hero h1 { margin: .55rem 0 1rem; font-size: clamp(2.65rem, 8.9vw, 4rem); letter-spacing: -.055em; line-height: 1.02; }
 .hero h1 em { color: var(--rose); font-weight: 400; }
 .heroIntro { max-width: 35ch; margin: 0 0 1.2rem; font-size: clamp(.98rem, 1.4vw, 1.14rem); }
-.meadow { position: relative; }
+.meadow { position: relative; margin-inline: clamp(.65rem, 1.7vw, 1.5rem); border-radius: clamp(.9rem, 2.1vw, 2rem); overflow: hidden; }
 .meadow img { display: block; width: 100%; height: auto; }
 .heroScrim { display: none; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
@@ -179,14 +178,15 @@
 .end .actions { margin-top: 1.15rem; justify-content: center; }
 .footer { border-top: 1px solid var(--line); }
 .footer > div, .footer nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .8rem; }
-.footer > div { padding-block: .85rem; }
+.footer > .wrap { padding-block: .85rem; }
+.footer > .footerArtwork { display: block; max-width: 90rem; margin: .85rem auto 0; padding-inline: clamp(.65rem, 1.7vw, 1.5rem); }
+.footerArtwork img { width: 100%; height: clamp(10.5rem, 29vw, 26rem); object-fit: cover; object-position: center bottom; border-radius: clamp(.9rem, 2.1vw, 2rem); }
 
 @media (min-width: 58rem) {
-  .header { margin-bottom: -4.6rem; }
   .hero {
     display: grid; align-items: center;
     min-height: clamp(40rem, 51vw, 52rem);
-    padding-block: 6.3rem 4rem;
+    padding-block: 3.6rem 4rem;
   }
   .heroContent { padding: 0 var(--gutter) 0 max(var(--gutter), 39%); }
   .hero h1 { font-size: clamp(3.25rem, 5vw, 5.35rem); }
@@ -203,10 +203,6 @@
   .mainNav { order: 1; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; }
   .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 58rem) and (max-width: 70rem) {
-  .header { margin-bottom: -7.15rem; }
-  .hero { padding-top: 8.4rem; }
-}
 @media (max-width: 47rem) {
   .moreGrid, .topicGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .campaign, .futureInner { grid-template-columns: 1fr; }
@@ -214,8 +210,8 @@
 }
 @media (max-width: 35rem) {
   .landing { --anchor-offset: 10rem; }
-  .header { width: calc(100% - 1rem); top: .35rem; margin-top: .35rem; }
-  .headerInner { padding: .28rem .45rem; column-gap: .25rem; }
+  .header { margin-top: .35rem; }
+  .headerInner { width: calc(100% - 1rem); padding: .28rem .45rem; column-gap: .25rem; }
   .header .brand img { width: 4.1rem; }
   .headerActions { gap: .25rem; }
   .headerActions select { max-width: 6.5rem; padding-inline: .3rem; }
