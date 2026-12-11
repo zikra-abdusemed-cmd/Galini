@@ -13,50 +13,86 @@ export function Landing() {
   const c = landingCopy[lang];
   const solution = solutionCopy[lang];
   const tools = [
-    { title: t("nav.guidance"), description: solution.guidance },
-    { title: t("nav.evidence"), description: solution.evidence, account: true },
-    { title: t("nav.support"), description: solution.support },
-    { title: t("chat.title"), description: solution.chat, account: true },
+    { href: "/guidance", title: t("nav.guidance"), description: solution.guidance },
+    { href: "/support-directory", title: t("nav.support"), description: solution.support },
+    { href: "/login", title: t("nav.evidence"), description: solution.evidence, account: true },
+    { href: "/login", title: t("chat.title"), description: solution.chat, account: true },
   ];
 
   return (
     <LandingFrame home>
       <section className={s.homeHero} aria-labelledby="hero-heading">
-        <div className={s.heroArtwork}>
-          <Image className={s.homeArt} src="/landing/meadow.webp" alt="" width={1672} height={941} unoptimized priority />
-        </div>
         <div className={`${s.wrap} ${s.homeIntro}`}>
-          <h1 id="hero-heading"><span key={lang} className={s.headlineReveal}>{c.homeTitle}</span></h1>
-          <p className={s.heroIntro}>{c.intro}</p>
-          <div className={s.actions}>
-            <Link href="/guidance" className={s.primary}>{t("nav.getGuidance")}</Link>
-            <Link id="find-support" href="/support-directory" className={s.secondary}>{t("nav.findSupport")}</Link>
+          <div className={s.heroCopy}>
+            <h1 id="hero-heading">
+              <span key={lang} className={s.headlineReveal}>{c.homeTitle}</span>
+            </h1>
+            <p className={s.heroIntro}>{c.intro}</p>
+            <div className={s.actions}>
+              <Link href="/guidance" className={s.primary}>{t("nav.getGuidance")}</Link>
+              <Link id="find-support" href="/support-directory" className={s.secondary}>{t("nav.findSupport")}</Link>
+            </div>
+            <p className={s.guest}>{c.noAccount}</p>
+            <Link id="emergency-help" href="/emergency" className={s.emergency}>{t("nav.emergency")}</Link>
           </div>
-          <p className={s.guest}>{c.noAccount}</p>
-          <Link id="emergency-help" href="/emergency" className={s.emergency}>{t("nav.emergency")}</Link>
+        </div>
+        <div className={s.heroArtwork}>
+          <Image
+            className={s.homeArt}
+            src="/landing/meadow.webp"
+            alt=""
+            width={1672}
+            height={941}
+            unoptimized
+            priority
+          />
         </div>
       </section>
+
+      <section className={s.situation} aria-labelledby="situation-heading">
+        <div className={s.wrap}>
+          <div className={s.situationCopy}>
+            <h2 id="situation-heading">{c.online}</h2>
+            <p>{c.onlineBody}</p>
+          </div>
+          <p className={s.situationNote}>{c.onlineTip}</p>
+        </div>
+      </section>
+
       <section className={`${s.wrap} ${s.homeSolution}`} aria-labelledby="solution-heading">
         <div className={s.solutionIntro}>
           <h2 id="solution-heading">{solution.heading}</h2>
           <p>{solution.intro}</p>
           {lang !== "en" && <small>{c.review}</small>}
         </div>
-        <ul className={s.solutionGrid}>
-          {tools.map(({ title, description, account }) => (
-            <li key={title}>
-              <h3>{title}</h3>
-              <p>{description}</p>
-              {account && <small>{c.signInRequired}</small>}
-            </li>
-          ))}
-        </ul>
-        <Link href="/demo" className={s.textLink}>{c.demo} <span aria-hidden="true">→</span></Link>
+        <div className={s.solutionBody}>
+          <ol className={s.solutionList}>
+            {tools.map(({ href, title, description, account }) => (
+              <li key={title}>
+                <Link href={href}>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  {account ? <small>{c.signInRequired}</small> : null}
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <Link href="/demo" className={s.textLink}>{c.demo}</Link>
+        </div>
       </section>
-      <section id="about" className={`${s.wrap} ${s.homeAbout}`} aria-labelledby="about-heading">
-        <h2 id="about-heading">{c.about}</h2>
-        <p>{c.aboutBody}</p>
-        <Link href="/safety-privacy" className={s.textLink}>{c.privacy} <span aria-hidden="true">→</span></Link>
+
+      <section id="about" className={s.homeAbout} aria-labelledby="about-heading">
+        <div className={`${s.wrap} ${s.aboutLayout}`}>
+          <blockquote>
+            <h2 id="about-heading">{c.campaignTitle}</h2>
+            <p>{c.campaignBody}</p>
+          </blockquote>
+          <div className={s.aboutAside}>
+            <p>{c.aboutBody}</p>
+            <p>{c.privacyBody}</p>
+            <Link href="/safety-privacy" className={s.textLink}>{c.privacy}</Link>
+          </div>
+        </div>
       </section>
     </LandingFrame>
   );

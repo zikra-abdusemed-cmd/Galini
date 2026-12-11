@@ -52,13 +52,19 @@ export function LandingFrame({ active, children, home = false }: { active?: stri
         {home ? (
           <ResourceReveal className={s.footerReveal}>
             <Image className={s.footerArt} src="/landing/meadow-footer.webp" alt="" width={1672} height={941} unoptimized />
-            <div className={`${s.wrap} ${s.footerOverlay}`}>
+            <div className={s.footerOverlay}>
               <Link href="/" className={s.brand}>
                 <Image src="/landing/galini-wordmark.webp" alt="Galini" width={104} height={32} unoptimized />
               </Link>
+              <p>{c.end}</p>
+              <div className={s.actions}>
+                <Link href="/guidance" className={s.primary}>{t("nav.getGuidance")}</Link>
+                <Link href="/support-directory" className={s.secondary}>{t("nav.findSupport")}</Link>
+              </div>
               <nav aria-label={t("nav.label")}>
                 <Link href="#about">{c.about}</Link>
                 <Link href="/resources">{c.resourcesTitle}</Link>
+                <Link href="/safety-privacy">{c.privacy}</Link>
                 <ProfessionalEntryLink />
               </nav>
             </div>
