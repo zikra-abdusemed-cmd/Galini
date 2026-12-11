@@ -1,15 +1,19 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { QuickExit } from "@/components/shared/QuickExit";
+import { professionalHref } from "@/components/shared/ProfessionalEntryLink";
 import { DemoSignIn } from "@/features/auth/DemoSignIn";
+import { applications } from "@/features/professional-applications/api";
 import { LockScreen } from "@/features/privacy-mode/LockScreen";
 import { PrivacyProvider, usePrivacy } from "@/features/privacy-mode/PrivacyContext";
 import { useIdleLock } from "@/features/privacy-mode/useIdleLock";
+import { chatApi } from "@/lib/api/chat";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useI18n, type Key } from "@/lib/i18n";
+import type { Role } from "@/types/chat";
 
 const NAV: { href: string; label: Key }[] = [
   { href: "/home", label: "nav.home" },
@@ -19,6 +23,39 @@ const NAV: { href: string; label: Key }[] = [
   { href: "/safety-plan", label: "nav.safetyPlan" },
   { href: "/privacy", label: "nav.privacy" },
 ];
+
+const PRO_DASHBOARDS: Partial<Record<Role, string>> = {
+  lawyer: "/lawyer/dashboard",
+  psychologist: "/psychologist/dashboard",
+  counselor: "/counsellor/dashboard",
+};
+const PRO_ROLES: Role[] = ["lawyer", "psychologist", "counselor", "therapist"];
+
+export function navigationFor(me: { role: Role; verified?: boolean; is_demo?: boolean } | null): { href: string; label: Key }[] {
+  if (!me) return NAV;
+  if (me.role === "admin") return [{ href: "/admin", label: "admin.title" }];
+  const dash = PRO_DASHBOARDS[me.role];
+  if (me.role === "therapist" && me.verified) {
+    // Chat-only professional: no dashboard, consultations, or survivor tools.
+    return [
+      { href: "/support/chat", label: "nav.messages" },
+      { href: "/privacy", label: "nav.privacy" },
+    ];
+  }
+  if (dash && me.verified) {
+    return [
+      { href: dash, label: "dash.title" },
+      { href: `${dash}#assigned-title`, label: "dash.assigned" },
+      { href: "/support/chat", label: "nav.messages" },
+      { href: `${dash}#profile-title`, label: "dash.profile" },
+    ];
+  }
+  const nav = [...NAV, { href: "/support/chat", label: "nav.messages" as Key }];
+  if (!me.is_demo) {
+    nav.push({ href: professionalHref(me, "ready"), label: "nav.becomeProfessional" });
+  }
+  return nav;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { status } = useAuth();
@@ -31,19 +68,32 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { me, signOut, lock } = useAuth();
+  const { me, signOut, lock, status } = useAuth();
   const { settings } = usePrivacy();
   const path = usePathname();
-  const professionalRoute = me?.role === "lawyer" ? "/lawyer/dashboard"
-    : me?.role === "psychologist" ? "/psychologist/dashboard"
-      : me?.role === "counselor" ? "/counsellor/dashboard" : null;
-  const navigation = [...NAV];
-  if (professionalRoute) navigation.push({ href: professionalRoute, label: "dash.title" });
-  if (me && !me.is_demo) {
-    navigation.push(me.role === "admin"
-      ? { href: "/admin", label: "admin.title" }
-      : { href: "/professional-application", label: "professional.title" });
-  }
+  const navigation = navigationFor(me);
+  const canChat = !!me && (me.role === "survivor" || (PRO_ROLES.includes(me.role) && me.verified));
+  const [unread, setUnread] = useState(0);
+  const [appPending, setAppPending] = useState(false);
+
+  useEffect(() => {
+    if (!canChat) return;
+    let alive = true;
+    chatApi.conversations()
+      .then((list) => { if (alive) setUnread(list.reduce((n, c) => n + (c.unread_count || 0), 0)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [canChat, path]);
+
+  useEffect(() => {
+    if (!me || me.is_demo || me.role === "admin" || (PRO_ROLES.includes(me.role) && me.verified)) return;
+    let alive = true;
+    applications.mine()
+      .then((app) => { if (alive) setAppPending(app?.status === "pending"); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [me]);
+
   useIdleLock(settings?.idle_lock_minutes ?? null, !!settings?.pin_set, () => void lock().catch(() => {}));
 
   const lockButton = settings?.pin_set && (
@@ -57,7 +107,22 @@ function Frame({ children }: { children: ReactNode }) {
       {t("shell.signOut")}
     </button>
   );
-  const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+  const isActive = (href: string) => {
+    const base = href.split("#")[0];
+    return path === base || path.startsWith(`${base}/`);
+  };
+  const proHref = me && !me.is_demo ? professionalHref(me, status) : null;
+  const badge = (n: { href: string; label: Key }) => (
+    <>
+      {t(n.label)}
+      {n.href === "/support/chat" && unread > 0 && (
+        <span aria-label={t("chat.unread", { n: unread })} className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-pink-600 px-1.5 text-[11px] font-semibold text-white">{unread > 99 ? "99+" : unread}</span>
+      )}
+      {n.href === proHref && appPending && (
+        <span className="ml-2 rounded-full bg-amber-100 px-1.5 text-[11px] font-medium text-amber-800">{t("professional.pending")}</span>
+      )}
+    </>
+  );
 
   return (
     <div className="flex h-dvh">
@@ -75,7 +140,7 @@ function Frame({ children }: { children: ReactNode }) {
                 <li key={n.href}>
                   <Link href={n.href} aria-current={active ? "page" : undefined}
                     className={`flex min-h-11 items-center rounded-lg border-l-2 px-3 text-sm transition-colors ${active ? "border-pink-600 bg-surface font-semibold text-ink" : "border-transparent text-muted hover:bg-surface hover:text-ink"}`}>
-                    {t(n.label)}
+                    {badge(n)}
                   </Link>
                 </li>
               );
@@ -114,7 +179,7 @@ function Frame({ children }: { children: ReactNode }) {
               return (
                 <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
                   className={`min-h-11 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${active ? "border-pink-600 font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-                  {t(n.label)}
+                  {badge(n)}
                 </Link>
               );
             })}

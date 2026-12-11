@@ -15,6 +15,8 @@ class Conversation(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     survivor_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
     professional_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
+    # Optional link to the consultation workflow case this conversation belongs to.
+    consultation_id: Mapped[str | None] = mapped_column(String(40), index=True, nullable=True)
     # pending -> active -> ended | blocked | declined
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
     consent_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # survivor's informed consent

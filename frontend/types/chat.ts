@@ -27,6 +27,7 @@ export type ConversationStatus = "pending" | "active" | "ended" | "blocked" | "d
 
 export interface Conversation {
   id: string;
+  consultation_id?: string | null;
   my_role: "survivor" | "professional";
   counterpart: { alias: string; role: Role | "unknown"; verified: boolean; is_demo: boolean };
   status: ConversationStatus;

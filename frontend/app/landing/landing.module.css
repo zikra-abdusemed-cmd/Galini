@@ -64,7 +64,15 @@
   text-underline-offset: .25em;
   transition: none;
 }
-.headerActions select:hover, .headerActions button:hover { color: var(--rose); background: transparent; }
+.headerActions select:hover, .headerActions button:hover, .headerActions a:hover { color: var(--rose); background: transparent; }
+.headerActions a {
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: .45rem;
+  font-size: .83rem; font-weight: 650; color: var(--ink); text-decoration: underline; text-underline-offset: .25em;
+  border-radius: .35rem;
+}
+.headerSignIn { color: var(--rose) !important; }
+.headerRegister { border: 1px solid var(--color-beige-300) !important; border-radius: 999px !important; text-decoration: none !important; padding-inline: .8rem !important; }
+.headerProfessional { color: var(--ink) !important; font-weight: 600; }
 .headerActions button:active, .footer button:active { background: var(--color-pink-100); }
 .footer button { color: var(--ink); background: transparent; border-color: var(--color-beige-300); transition: none; }
 

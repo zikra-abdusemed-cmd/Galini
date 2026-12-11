@@ -7,6 +7,12 @@ import { LANGUAGE_COOKIE, preferredLanguage } from "@/lib/i18n/preference";
 
 const noStore = { "Cache-Control": "private, no-store" };
 
+const DASHBOARD_ROLES: ReadonlyArray<readonly [string, string]> = [
+  ["/lawyer/dashboard", "lawyer"],
+  ["/psychologist/dashboard", "psychologist"],
+  ["/counsellor/dashboard", "counselor"],
+];
+
 function sessionUnavailable(request: NextRequest) {
   const browserLanguage = request.headers.get("accept-language")?.split(/[,;]/)[0];
   const lang = preferredLanguage(request.cookies.get(LANGUAGE_COOKIE)?.value ?? null, browserLanguage);
@@ -47,8 +53,10 @@ export async function middleware(request: NextRequest) {
       const account = (await session.json())?.data;
       if (typeof account?.id === "string") {
         const page = request.nextUrl.pathname;
+        const dashboardRole = DASHBOARD_ROLES.find(([prefix]) => page === prefix || page.startsWith(`${prefix}/`))?.[1];
         if (((page === "/admin" || page.startsWith("/admin/")) && (account.role !== "admin" || account.is_demo)) ||
-            (page.startsWith("/professional-application") && account.is_demo)) {
+            (page.startsWith("/professional-application") && account.is_demo) ||
+            (dashboardRole !== undefined && account.role !== dashboardRole)) {
           return NextResponse.redirect(new URL("/home", request.url), { headers: noStore });
         }
         return NextResponse.next({ headers: noStore });

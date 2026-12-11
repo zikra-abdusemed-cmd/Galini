@@ -72,7 +72,7 @@ async def start_conversation(
     user: User = Depends(current_user), db: Session = Depends(get_db), s: ChatService = Depends(svc),
 ):
     request.app.state.limiters["start"].check(user.id)
-    conv, created = await run_in_threadpool(s.start_conversation, db, user, body.professional_id, body.consent)
+    conv, created = await run_in_threadpool(s.start_conversation, db, user, body.professional_id, body.consent, body.consultation_id)
     if created:
         await request.app.state.hub.publish(conv.professional_id, {"type": "conversation", "conversation_id": conv.id})
     return ok(s.conversation_view(db, conv, user))
@@ -223,7 +223,8 @@ def _typing_target(app, user: User, conv_id: str, service: ChatService) -> str |
         from app.modules.chat.models import Conversation
 
         conv = db.scalar(select(Conversation).where(Conversation.id == conv_id))
-        if conv is None or service.participant_role(conv, user) is None or conv.status != "active":
+        if (conv is None or service.participant_role(conv, user) is None
+                or not service.consultation_chat_allowed(db, conv) or conv.status != "active"):
             return None
         return service.counterpart_id(conv, user.id)
     finally:

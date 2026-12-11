@@ -12,11 +12,12 @@ import { Avatar } from "./Avatar";
 type Step = "choose" | "consent";
 
 export function StartChatDialog({
-  open, onClose, onStart,
+  open, onClose, onStart, preset,
 }: {
   open: boolean;
   onClose: () => void;
-  onStart: (professionalId: string, consent: boolean, intro: string) => Promise<void>;
+  onStart: (professionalId: string, consent: boolean, intro: string, consultationId?: string) => Promise<void>;
+  preset?: { professional: Professional; consultationId?: string } | null;
 }) {
   const { t } = useI18n();
   const [pros, setPros] = useState<Professional[] | null>(null);
@@ -30,14 +31,19 @@ export function StartChatDialog({
 
   useEffect(() => {
     if (!open) return;
-    setStep("choose"); setPick(null); setConsent(false); setIntro(""); setErr(null); setLoadErr(null); setPros(null);
-    chatApi.professionals().then(setPros).catch((e) => setLoadErr(errorKey(e)));
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (preset) {
+      setStep("consent"); setPick(preset.professional); setPros(null); setLoadErr(null);
+    } else {
+      setStep("choose"); setPick(null); setPros(null); setLoadErr(null);
+      chatApi.professionals().then(setPros).catch((e) => setLoadErr(errorKey(e)));
+    }
+    setConsent(false); setIntro(""); setErr(null);
+  }, [open, preset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async () => {
     if (!pick) return;
     setBusy(true); setErr(null);
-    try { await onStart(pick.id, consent, intro); onClose(); }
+    try { await onStart(pick.id, consent, intro, preset?.consultationId); onClose(); }
     catch (e) { setErr(errorKey(e)); }
     finally { setBusy(false); }
   };
@@ -90,8 +96,8 @@ export function StartChatDialog({
             <span>{t("start.check")}</span>
           </label>
           {err && <p role="alert" className="mt-3 text-sm text-danger">{t(err)}</p>}
-          <div className="mt-5 flex justify-between gap-2">
-            <Button variant="quiet" onClick={() => setStep("choose")}>{t("common.back")}</Button>
+          <div className={`mt-5 flex ${preset ? "justify-end" : "justify-between"} gap-2`}>
+            {!preset && <Button variant="quiet" onClick={() => setStep("choose")}>{t("common.back")}</Button>}
             <Button disabled={!consent} loading={busy} onClick={submit}>{t("start.send")}</Button>
           </div>
         </>

@@ -35,6 +35,27 @@ This repository is the hackathon MVP for the BRUH-Enat *Protecting Women Online*
 
 Consultation requests stay inside Galini (consent-scoped, encrypted); nothing is sent to providers. See `docs/integration-guide.md` for the full API contract.
 
+## Roles & permissions
+
+| Role | How it is granted | Landing route | Access scope |
+| --- | --- | --- | --- |
+| `survivor` (default) | Public registration | `/home` | Own dashboard, vault, guidance, consultations, support chat |
+| `lawyer` / `psychologist` / `counsellor` | Admin approval of a credential application (session revoked → must sign in again) | `/{role}/dashboard` | Only consultations assigned to them, consent-scoped details, private notes, own profile/availability |
+| `admin` | Backend CLI provisioning only (`python -m app.provision_admin`) — never registration or an API | `/admin` | Oversight: users, applications, consultation assignment, providers, audit activity. No access to message bodies, private notes, vault files, or guidance conversations |
+| `therapist` | Chat-only professional role (seeded demo persona / backend RBAC) | `/home`-equivalent survivor shell | Support chat only — no dashboard, no consultation category, no application flow |
+
+Middleware and backend endpoints independently enforce role checks; the backend `/api/v1/auth/me` role is the only trusted source. Changing a role revokes existing sessions; revoked credentials and inactive professionals lose access immediately (including linked consultation chats).
+
+### Initial administrator provisioning
+
+```bash
+cd backend
+GALINI_ADMIN_EMAIL=admin@example.org GALINI_ADMIN_PASSWORD='<10-128 chars>' \
+  python -m app.provision_admin
+```
+
+Safe to rerun — reports "already exists" and never overwrites passwords. See `DEPLOYMENT.md` for production provisioning and recovery. See `.env.example` for all environment variables.
+
 ## Application routes
 
 | Route | Access | Feature |
@@ -54,7 +75,15 @@ Consultation requests stay inside Galini (consent-scoped, encrypted); nothing is
 | `/lawyer/dashboard`, `/psychologist/dashboard`, `/counsellor/dashboard` | Private (APIs enforce the matching verified role) | Professional dashboards |
 | `/admin`, `/admin/*` | Private, non-demo admin | Admin workspace |
 
-Route protection is enforced twice: `frontend/middleware.ts` verifies the session against `/api/v1/auth/me` (and role-gates `/admin` and `/professional-application`), and every backend endpoint re-checks auth, ownership, CSRF, and session lock server-side.
+Route protection is enforced twice: `frontend/middleware.ts` verifies the session against `/api/v1/auth/me` (and role-gates `/admin`, `/professional-application`, and each `/lawyer|psychologist|counsellor/dashboard` route), and every backend endpoint re-checks auth, ownership, CSRF, and session lock server-side.
+
+### Navigation map
+
+- **Public landing (`/`)** — anchor nav (Tools, Awareness, Privacy, Learning) plus header actions: language, quick exit, Sign in / Register (guests) or Open Galini (signed in), and a role-aware *Become a professional* link (guest → `/login?next=/professional-application`, survivor → `/professional-application`, verified professional → own dashboard, admin → `/admin/professional-applications`).
+- **Survivor (`AppShell`)** — sidebar/header nav: Home, Guidance, Evidence Vault, Find Support, Safety Plan, Privacy & Security, Messages (`/support/chat`, with unread-count badge), Become a professional (with pending-application badge). Mobile uses a horizontally scrollable nav strip; desktop a sidebar.
+- **Verified professional** — shared shell shows: Dashboard, Assigned consultations (`#assigned-title` anchor), Messages, Profile (`#profile-title` anchor). Each of the three dashboards reuses `ProfessionalDashboard` with role-scoped APIs only.
+- **Admin** — shell shows the Admin workspace link; `admin/layout.tsx` adds the section nav (Overview, Users, Applications, Consultations, Providers, Activity) and `/admin` shows real counts from the admin API.
+- **Global controls (all private pages)** — language switcher, Lock session, Sign out, Quick exit (button + triple-Escape). There is no dedicated profile-editing route; professional profile/availability lives inside each professional dashboard.
 
 ## Backend modules (`backend/app/modules`)
 
@@ -113,6 +142,20 @@ For the deadline demo, use the [Evidence Vault runbook](backend/app/modules/evid
 See `.env.example`. Defaults work for a local demo (SQLite + generated encryption key under `backend/data/`).
 
 For a hosted hackathon deployment, see [DEPLOYMENT.md](DEPLOYMENT.md). Hosted evidence remains encrypted and private when `EVIDENCE_STORAGE_BACKEND=supabase` is configured.
+
+### Fresh database setup
+
+```bash
+cd backend
+# 1. create + activate the venv and install requirements (above)
+# 2. apply all migrations in order to a clean database
+alembic upgrade head
+# 3. provision the first admin (see Roles & permissions above)
+# 4. start the API
+uvicorn app.main:app --port 8000
+```
+
+Startup keeps a `create_all` compatibility fallback, but `alembic upgrade head` is the supported path — all revisions (including `0008_chat_consultation_link`) apply cleanly on a fresh SQLite or Postgres database.
 
 ## Safety notes for demos
 

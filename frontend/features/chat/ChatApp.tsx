@@ -1,7 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InlineNotice } from "@/components/ui/InlineNotice";
+import { chatApi } from "@/lib/api/chat";
 import { useI18n } from "@/lib/i18n";
+import type { Professional } from "@/types/chat";
 import { ConversationList } from "./ConversationList";
 import { StartChatDialog } from "./StartChatDialog";
 import { ThreadView } from "./ThreadView";
@@ -15,10 +17,39 @@ export function ChatApp() {
   const chat = useChat();
   const tr = useTranslation(!!chat.me);
   const [starting, setStarting] = useState(false);
+  const [preset, setPreset] = useState<{ professional: Professional; consultationId?: string } | null>(null);
+  const linkHandled = useRef(false);
   const { me } = chat;
+
+  // Deep links: survivors arrive with ?professional=<id>&consultation=<id> from a consultation;
+  // professionals arrive with ?consultation=<id> and we select the matching thread.
+  const linkProfessional = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("professional") : null;
+  const linkConsultation = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("consultation") : null;
+  const isSurvivor = me?.role === "survivor";
+
+  useEffect(() => {
+    if (linkHandled.current || !me || !isSurvivor || !linkProfessional) return;
+    linkHandled.current = true;
+    chatApi.professionals()
+      .then((pros) => {
+        const pro = pros.find((p) => p.id === linkProfessional);
+        if (pro) {
+          setPreset({ professional: pro, consultationId: linkConsultation ?? undefined });
+          setStarting(true);
+        }
+      })
+      .catch(() => {});
+  }, [me, isSurvivor, linkProfessional, linkConsultation]);
+
+  useEffect(() => {
+    if (!linkConsultation || isSurvivor || chat.selectedId) return;
+    const match = chat.convs.find((c) => c.consultation_id === linkConsultation);
+    if (match) chat.select(match.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat.convs, linkConsultation, isSurvivor, chat.selectedId]);
+
   if (!me) return null;
 
-  const isSurvivor = me.role === "survivor";
   const selected = chat.convs.find((c) => c.id === chat.selectedId) ?? null;
   const typingNow = selected ? chat.typing[selected.id] !== undefined : false;
 
@@ -77,7 +108,7 @@ export function ChatApp() {
         </div>
       </div>
 
-      {isSurvivor && <StartChatDialog open={starting} onClose={() => setStarting(false)} onStart={chat.actions.start} />}
+      {isSurvivor && <StartChatDialog open={starting} onClose={() => { setStarting(false); setPreset(null); }} onStart={chat.actions.start} preset={preset} />}
       <TranslationConsentDialog tr={tr} />
     </div>
   );
