@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { useI18n } from "@/lib/i18n";
 
@@ -26,13 +27,14 @@ export function QuickExitButton({ url = DEFAULT_EXIT_URL }: { url?: string }) {
 /** Header for pages shown before sign-in: brand link, language choice and quick exit. */
 export function PublicHeader() {
   const { t } = useI18n();
+  const path = usePathname();
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-      <Link href="/" className="font-display text-2xl italic text-pink-600">{t("app.name")}</Link>
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <Link href="/" className="inline-flex min-h-11 items-center font-display text-2xl text-pink-700">{t("app.name")}</Link>
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/guidance" className="rounded-full px-3 py-2 text-sm text-pink-700 underline">{t("nav.getGuidance")}</Link>
-        <Link href="/support-directory" className="rounded-full px-3 py-2 text-sm text-pink-700 underline">{t("nav.findSupport")}</Link>
-        <Link href="/emergency" className="rounded-full px-3 py-2 text-sm text-pink-700 underline">{t("nav.emergency")}</Link>
+        <Link href="/guidance" aria-current={path === "/guidance" ? "page" : undefined} className="product-nav-link text-sm text-pink-700 underline">{t("nav.getGuidance")}</Link>
+        <Link href="/support-directory" aria-current={path === "/support-directory" ? "page" : undefined} className="product-nav-link text-sm text-pink-700 underline">{t("nav.findSupport")}</Link>
+        <Link href="/emergency" aria-current={path === "/emergency" ? "page" : undefined} className="product-nav-link text-sm text-pink-700 underline">{t("nav.emergency")}</Link>
         <LanguageSwitcher />
         <QuickExitButton />
       </div>

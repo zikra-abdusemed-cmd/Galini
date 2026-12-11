@@ -28,7 +28,7 @@ export default function GeneralSafetyPage() {
     <PageContainer width="narrow">
       <PageHeader title={t("public.safety")} description={t("plan.intro")} />
       <ContentLanguageNotice actual={contentLang} reviewRequired={data?.translation_review?.[contentLang] === "review_required"} />
-      <section aria-labelledby="safety-first" className="mb-6 rounded-card border border-line bg-beige-50 p-4">
+      <section aria-labelledby="safety-first" className="product-card mb-6 border-beige-300">
         <h2 id="safety-first" className="font-medium">{t("plan.safetyTitle")}</h2>
         <p lang={contentLang} className="mt-1 text-sm leading-6">{translate(contentLang, "plan.safetyBody")}</p>
       </section>
@@ -38,7 +38,7 @@ export default function GeneralSafetyPage() {
             <h2 lang={contentLang} id={`safety-${group.id}`} className="mb-2 text-lg font-semibold">{group.title[contentLang]}</h2>
             <ul className="grid gap-3">
               {group.items.map((item) => (
-                <li key={item.id} className="rounded-card border border-line bg-surface p-4 text-sm leading-6">
+                <li key={item.id} className="product-card text-sm leading-6">
                   <h3 lang={contentLang} className="font-medium">{item.title[contentLang]}</h3>
                   <p lang={contentLang} className="mt-1">{item.why[contentLang]}</p>
                   {item.caution && <p className="mt-2 text-muted"><strong>{t("plan.caution")}</strong>{" "}<span lang={contentLang}>{item.caution[contentLang]}</span></p>}

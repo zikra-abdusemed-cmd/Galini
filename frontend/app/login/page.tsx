@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
-import { PublicHeader } from "@/components/layout/QuickExit";
+import { AccountFrame } from "@/components/layout/AccountFrame";
 import { api } from "@/lib/api";
 import { roleHome } from "@/lib/auth/roles";
 import { errorKey, useI18n, type Key } from "@/lib/i18n";
@@ -42,9 +42,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-      <PublicHeader />
-      <h1 className="font-display text-4xl">{t("auth.signIn")}</h1>
+    <AccountFrame>
+      <h1 className="product-title font-display">{t("auth.signIn")}</h1>
       <p className="mt-2 text-sm text-muted">{t("auth.signInIntro")}</p>
       {verified ? <p role="status" className="mt-3 text-sm text-green-700">{t("auth.emailVerified")}</p> : null}
       <form className="mt-8 space-y-4" onSubmit={onSubmit}>
@@ -87,6 +86,6 @@ export default function LoginPage() {
           {t("auth.createOne")}
         </Link>
       </p>
-    </div>
+    </AccountFrame>
   );
 }

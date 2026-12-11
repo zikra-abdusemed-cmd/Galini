@@ -60,7 +60,7 @@ export function navigationFor(me: { role: Role; verified?: boolean; is_demo?: bo
 export function AppShell({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const { t } = useI18n();
-  if (status === "loading") return <main className="grid min-h-dvh place-items-center text-muted">{t("common.loading")}</main>;
+  if (status === "loading") return <main className="galini-product grid min-h-dvh place-items-center text-muted">{t("common.loading")}</main>;
   if (status === "signedOut") return <DemoSignIn />;
   if (status === "locked") return <LockScreen />; // children are NOT rendered: their data leaves memory
   return <PrivacyProvider><Frame>{children}</Frame></PrivacyProvider>;
@@ -125,9 +125,9 @@ function Frame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex h-dvh">
+    <div className="galini-product flex h-dvh">
       {/* Desktop: a quiet sidebar keeps the six areas visible without competing with page content. */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-beige-50 lg:flex">
+      <aside className="product-paper hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-line lg:flex">
         <div className="px-6 pb-6 pt-7">
           <p className="font-display text-2xl font-semibold tracking-tight text-pink-700">{t("app.name")}</p>
           <p className="mt-1 text-xs leading-5 text-muted">{t("app.tagline")}</p>
@@ -139,7 +139,7 @@ function Frame({ children }: { children: ReactNode }) {
               return (
                 <li key={n.href}>
                   <Link href={n.href} aria-current={active ? "page" : undefined}
-                    className={`flex min-h-11 items-center rounded-lg border-l-2 px-3 text-sm transition-colors ${active ? "border-pink-600 bg-surface font-semibold text-ink" : "border-transparent text-muted hover:bg-surface hover:text-ink"}`}>
+                    className={`product-nav-link flex w-full border-l-2 text-sm ${active ? "border-pink-700 font-semibold text-ink" : "border-transparent text-muted hover:bg-surface hover:text-ink"}`}>
                     {badge(n)}
                   </Link>
                 </li>
@@ -158,13 +158,13 @@ function Frame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-b border-line bg-surface">
-          <div className="flex items-center justify-between gap-3 px-4 py-2 lg:justify-end lg:px-10">
+        <header className="product-chrome border-b border-line">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 lg:justify-end lg:px-10">
             <div className="min-w-0 lg:hidden">
               <p className="font-display text-lg font-semibold leading-tight text-pink-700">{t("app.name")}</p>
               <p className="truncate text-xs text-muted">{t("shell.signedInAs", { alias: me?.alias ?? "" })}</p>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="contents lg:hidden">
                 <LanguageSwitcher />
                 {lockButton}
@@ -173,19 +173,19 @@ function Frame({ children }: { children: ReactNode }) {
               <QuickExit />
             </div>
           </div>
-          <nav aria-label={t("nav.label")} className="flex gap-1 overflow-x-auto px-2 lg:hidden">
+          <nav aria-label={t("nav.label")} className="flex gap-1 overflow-x-auto px-2 py-1 lg:hidden">
             {navigation.map((n) => {
               const active = isActive(n.href);
               return (
                 <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
-                  className={`min-h-11 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${active ? "border-pink-600 font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+                  className={`product-nav-link shrink-0 whitespace-nowrap border-b-2 text-sm ${active ? "border-pink-600 font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
                   {badge(n)}
                 </Link>
               );
             })}
           </nav>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
   );

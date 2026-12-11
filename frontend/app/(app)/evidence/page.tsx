@@ -406,7 +406,7 @@ function EvidencePageContent() {
           <ErrorState>{t(error)}</ErrorState>
         </div>
       ) : null}
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(380px,0.95fr)_minmax(0,1.2fr)]">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.2fr)]">
         <Card>
           <h2 className="font-display text-2xl">{t("ev.add")}</h2>
           <form className="mt-4 space-y-4" onSubmit={create}>
@@ -431,7 +431,7 @@ function EvidencePageContent() {
               <FieldLabel htmlFor="notes">{t("ev.f.notes")}</FieldLabel>
               <Textarea id="notes" maxLength={10000} value={notes} onChange={(event) => setNotes(event.target.value)} />
             </div>
-            <details className="space-y-4 rounded-2xl border border-border p-4">
+            <details className="product-disclosure space-y-4 rounded-2xl border border-border p-4">
               <summary className="cursor-pointer text-sm font-medium">{t("ev.f.details")}</summary>
               <div>
                 <FieldLabel htmlFor="description">{t("ev.f.description")}</FieldLabel>
@@ -508,7 +508,7 @@ function EvidencePageContent() {
                     {item.user_provided_date ? ` · ${t("ev.yourDate", { date: item.user_provided_date })}` : ""}
                   </p>
                   {hash ? (
-                    <details className="mt-3 rounded-2xl border border-border px-4 py-2">
+                    <details className="product-disclosure mt-3 rounded-2xl border border-border px-4 py-2">
                       <summary className="cursor-pointer py-1 text-sm font-medium">{t("ev.hash")}</summary>
                       <code className="my-2 block break-all text-xs">{hash}</code>
                       <Button variant="quiet" onClick={() => void copyHash(item.id, hash)}>{t("ev.copyHash")}</Button>

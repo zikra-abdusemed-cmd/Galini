@@ -50,7 +50,7 @@ export function Composer({
   }
 
   return (
-    <div className="border-t border-line bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="product-paper border-t border-line pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       {(original !== null || err || (tr.available && text.trim())) && (
         <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
           {original !== null && <p className="w-full text-xs text-muted">{t("tr.draftNotice")}</p>}
@@ -91,11 +91,11 @@ export function Composer({
             // Enter sends, Shift+Enter adds a line. Skip while an IME composition is active (matters for Fidel input too).
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
           }}
-          className="max-h-40 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-background px-4 py-2.5 text-[0.95rem] leading-relaxed placeholder:text-muted"
+          className="product-field max-h-40 flex-1 resize-none px-4 py-2.5 text-[0.95rem] leading-relaxed placeholder:text-muted"
         />
         <button
           type="submit" disabled={!text.trim()} aria-label={t("composer.send")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-pink-600 text-white transition-colors hover:bg-pink-700 disabled:bg-pink-400"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-pink-700 text-white hover:bg-pink-600 disabled:bg-pink-400"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>

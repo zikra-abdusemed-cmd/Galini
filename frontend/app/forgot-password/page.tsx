@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
-import { PublicHeader } from "@/components/layout/QuickExit";
+import { AccountFrame } from "@/components/layout/AccountFrame";
 import { api } from "@/lib/api";
 import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
@@ -23,9 +23,8 @@ export default function ForgotPasswordPage() {
       setError(errorKey(err));
     } finally { setPending(false); }
   }
-  return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-    <PublicHeader />
-    <h1 className="font-display text-4xl">{t("auth.resetTitle")}</h1>
+  return <AccountFrame>
+    <h1 className="product-title font-display">{t("auth.resetTitle")}</h1>
     {sent ? <p role="status" className="mt-4 text-sm text-muted">{t("auth.resetSent")}</p> : <>
       <p className="mt-2 text-sm text-muted">{t("auth.resetIntro")}</p>
       <form className="mt-8 space-y-4" onSubmit={submit}>
@@ -35,5 +34,5 @@ export default function ForgotPasswordPage() {
       </form>
     </>}
     <p className="mt-6 text-sm"><Link href="/login" className="text-pink-600">{t("auth.backToSignIn")}</Link></p>
-  </main>;
+  </AccountFrame>;
 }

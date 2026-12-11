@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const fieldClass =
-  "w-full rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-text outline-none transition-colors duration-200 placeholder:text-muted focus:border-pink-400";
+  "product-field w-full px-3 py-2.5 text-sm text-text placeholder:text-muted";
 
 export function FieldLabel({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
@@ -67,7 +67,7 @@ export function Checkbox({
       <input
         id={id}
         type="checkbox"
-        className="mt-1 h-4 w-4 rounded border-border text-pink-600"
+        className="mt-1 h-4 w-4 shrink-0 rounded border-border text-pink-600"
         {...props}
       />
       <span>{label}</span>

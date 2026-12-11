@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { PublicNavigation } from "@/components/layout/PublicNavigation";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { ContentLanguageNotice } from "@/components/shared/ContentLanguageNotice";
@@ -12,12 +12,12 @@ export default function PublicSupportDirectory() {
   const { t, lang } = useI18n();
   const [items,setItems]=useState<Provider[]>([]); const [error,setError]=useState(false);
   useEffect(()=>{void api<{data:{items:Provider[]}}>("/api/v1/providers").then(r=>setItems(r.data.items)).catch(()=>setError(true));},[]);
-  return <main className="mx-auto max-w-4xl px-4 py-10"><Link className="text-pink-700 underline" href="/">Galini</Link><h1 className="mt-6 font-display text-4xl">{t("public.directoryTitle")}</h1>
-    <p className="mt-3 text-sm text-muted">{t("public.directoryIntro")}</p>
+  return <div className="galini-product min-h-dvh"><PublicNavigation /><main className="product-frame max-w-4xl"><h1 className="product-title font-display">{t("public.directoryTitle")}</h1>
+    <p className="product-intro mt-3 text-sm text-muted">{t("public.directoryIntro")}</p>
     {lang !== "en" ? <ContentLanguageNotice actual="en" /> : null}
     {error?<p className="mt-6" role="alert">{t("public.directoryUnavailable")}</p>:null}
-    <div className="mt-6 grid gap-4 md:grid-cols-2">{items.map(p=>{const description=localizedProviderDescription(p.id,lang,p.description); return <article key={p.id} className="rounded-2xl border border-pink-100 bg-white p-5">
-      <div className="flex items-start justify-between gap-3"><h2 className="font-display text-xl">{p.name}</h2><span className="rounded-full bg-beige-50 px-3 py-1 text-xs">{t(({SOURCE_CHECKED:"public.sourceChecked",DIRECTLY_VERIFIED:"public.directlyVerifiedStatus",PENDING_VERIFICATION:"public.pendingStatus",INACTIVE:"public.inactiveStatus"} as const)[p.verification_status])}</span></div>
+    <div className="mt-6 grid gap-4 md:grid-cols-2">{items.map(p=>{const description=localizedProviderDescription(p.id,lang,p.description); return <article key={p.id} className="product-card product-interactive">
+      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="font-display text-xl">{p.name}</h2><span className="rounded-full bg-beige-50 px-3 py-1 text-xs">{t(({SOURCE_CHECKED:"public.sourceChecked",DIRECTLY_VERIFIED:"public.directlyVerifiedStatus",PENDING_VERIFICATION:"public.pendingStatus",INACTIVE:"public.inactiveStatus"} as const)[p.verification_status])}</span></div>
       <p lang={description.translated?lang:"en"} className="mt-3 text-sm">{description.text}</p>{description.translated?<ContentLanguageNotice actual={lang} reviewRequired />:null}<p className="mt-3 text-sm">{p.service_area} · {p.availability}</p><p className="mt-1 text-sm">{t("public.contact")}: {p.contact_method} · {t("sup.languages")}: {p.languages}</p>
       {p.phone_number?<p className="mt-3">{t("public.phone")}: <a className="text-pink-700 underline" href={`tel:${p.phone_number}`}>{p.phone_number}</a></p>:null}
       {p.phone_pending_verification?<p className="mt-3 text-sm">{t("public.phoneWithheld")}</p>:null}
@@ -29,5 +29,5 @@ export default function PublicSupportDirectory() {
       {p.direct_verification_date?<p className="mt-1 text-xs">{t("public.directlyConfirmed")} {p.direct_verification_date}.</p>:null}
       <p className="mt-2 text-xs text-muted">{p.trust_note}{p.needs_review?` ${t("public.reviewDue")}: ${p.review_due}.`:""}</p>
     </article>})}</div>
-  </main>;
+  </main></div>;
 }

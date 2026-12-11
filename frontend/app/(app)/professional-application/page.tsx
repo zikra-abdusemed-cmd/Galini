@@ -62,10 +62,10 @@ export default function ProfessionalApplicationPage() {
   if (!me || me.is_demo) return <p className="p-6">{t("professional.denied")}</p>;
   return (
     <section className="mx-auto grid max-w-2xl gap-5 p-5 sm:p-8">
-      <h1 className="font-display text-3xl">{t("professional.title")}</h1>
+      <h1 className="product-title font-display">{t("professional.title")}</h1>
       {error && <p role="alert" className="text-danger">{t(error)}</p>}
       {!loaded && <p role="status">{t("common.loading")}</p>}
-      {current && <div className="grid gap-3 rounded-xl border border-line bg-surface p-4">
+      {current && <div className="product-card grid gap-3">
         <p role="status">{t(`role.${current.requested_role}`)} · {t(`professional.${current.status}`)}</p>
         {current.status === "pending" && (confirmWithdrawal ? <>
           <p>{t("professional.confirmWithdrawal")}</p>
@@ -77,7 +77,7 @@ export default function ProfessionalApplicationPage() {
           onClick={() => setConfirmWithdrawal(true)}>{t("professional.withdraw")}</button>)}
       </div>}
       {available && me.role === "survivor" && current?.status !== "pending" && (
-        <form onSubmit={submit} className="grid gap-4 rounded-xl border border-line bg-surface p-4">
+        <form onSubmit={submit} className="product-card grid gap-4">
           <label className="grid gap-1">{t("professional.role")}
             <select className="min-h-11 rounded-lg border border-line p-2" value={role}
               onChange={(event) => setRole(event.target.value as ApplicationRole)}>

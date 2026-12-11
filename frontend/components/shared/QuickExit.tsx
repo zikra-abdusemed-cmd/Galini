@@ -39,7 +39,7 @@ export function QuickExit() {
       title={t("shell.quickExitHint")}
       aria-label={`${t("shell.quickExit")}. ${t("shell.quickExitHint")}`}
       onClick={exit}
-      className="min-h-11 whitespace-nowrap rounded-xl border border-line bg-surface px-2.5 text-sm font-medium text-ink hover:bg-pink-50"
+      className="product-paper min-h-11 rounded-lg border border-beige-300 px-3 py-1 text-sm font-semibold text-ink hover:bg-pink-50 active:bg-pink-100"
     >
       {t("shell.quickExit")}
     </button>

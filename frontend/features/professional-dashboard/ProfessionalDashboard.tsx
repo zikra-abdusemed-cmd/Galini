@@ -124,7 +124,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
   return <PageContainer>
     <PageHeader eyebrow={t("dash.eyebrow")} title={`${t(`role.${role}` as Key)} · ${t("dash.title")}`} description={t("dash.description")} />
     {lang !== "en" && <p lang={lang} className="-mt-5 mb-6 rounded-xl bg-beige-50 p-3 text-sm text-muted">{t("dash.draft")}</p>}
-    <section aria-labelledby="dash-overview" className="mb-6 rounded-2xl border border-line bg-surface p-5">
+    <section aria-labelledby="dash-overview" className="product-card mb-6">
       <h2 id="dash-overview" className="font-display text-xl font-semibold">{t("dash.overview")}</h2>
       <p className="mt-2 text-sm text-muted">{loading ? t("common.loading") : loadError ? t(loadError === "unavailable" ? "dash.pendingIntegration" : loadError === "unauthorized" ? "dash.unauthorized" : "dash.loadError") : t("dash.assignedCount", { count: visible.length })}</p>
     </section>
@@ -132,17 +132,17 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
     {loading ? <div className="rounded-2xl border border-dashed border-line p-8 text-center" role="status">{t("common.loading")}</div>
       : loadError ? <div className="rounded-2xl border border-pink-200 bg-pink-50 p-5" role="alert"><p>{t(loadError === "unavailable" ? "dash.pendingIntegration" : loadError === "unauthorized" ? "dash.unauthorized" : "dash.loadError")}</p><button className="mt-3 min-h-11 rounded-lg px-3 font-medium underline" onClick={() => void reload()}>{t("dash.retry")}</button></div>
       : visible.length === 0 ? <EmptyState title={t("dash.assigned")}>{t("dash.empty")}</EmptyState>
-      : <section aria-labelledby="assigned-title" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,.9fr)]">
+      : <section aria-labelledby="assigned-title" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,.9fr)]">
         <div><h2 id="assigned-title" className="mb-3 font-display text-xl font-semibold">{t("dash.assigned")}</h2>
           <ul className="grid gap-3">{visible.map((item) => <li key={item.id}>
-            <button type="button" aria-current={selectedId === item.id ? "true" : undefined} onClick={() => void openConsultation(item)} className={`w-full rounded-2xl border p-4 text-left transition-colors hover:border-pink-300 ${selectedId === item.id ? "border-pink-400 bg-pink-50" : "border-line bg-surface"}`}>
+            <button type="button" aria-current={selectedId === item.id ? "true" : undefined} onClick={() => void openConsultation(item)} className={`w-full rounded-2xl border p-4 text-left transition-colors hover:border-pink-300 ${selectedId === item.id ? "border-pink-400 bg-pink-50" : "product-paper border-line"}`}>
               <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{item.reference || t("dash.consultation")}</span><StatusBadge tone={statusTone(item.status)}>{t(statusLabel(item.status))}</StatusBadge></span>
               <span className="mt-2 block text-sm text-muted">{item.category || topicFor(item, role) || t("dash.categoryPending")}</span>
               {safeDate(item.submitted_at, lang) && <span className="mt-1 block text-xs text-muted">{t("dash.submitted")}: {safeDate(item.submitted_at, lang)}</span>}
             </button>
           </li>)}</ul>
         </div>
-        <div className="min-w-0 rounded-2xl border border-line bg-surface p-5" aria-live="polite">
+        <div className="product-card" aria-live="polite">
           {!selected ? <p className="text-sm text-muted">{t("dash.selectConsultation")}</p> : <>
             <h2 className="font-display text-xl font-semibold">{selected.reference || t("dash.consultation")}</h2>
             <StatusBadge tone={statusTone(selected.status)}>{t(statusLabel(selected.status))}</StatusBadge>

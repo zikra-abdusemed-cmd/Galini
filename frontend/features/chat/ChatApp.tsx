@@ -54,7 +54,7 @@ export function ChatApp() {
   const typingNow = selected ? chat.typing[selected.id] !== undefined : false;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="product-paper flex h-full min-w-0 flex-col">
       {(!chat.online || chat.error) && (
         <div className="px-3 pt-2">
           {!chat.online && <InlineNotice role="status" tone="warning">{t("shell.offline")}</InlineNotice>}
@@ -66,12 +66,12 @@ export function ChatApp() {
         </div>
       )}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] md:grid-cols-[22rem_minmax(0,1fr)]">
-        <aside className={`${selected ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-col border-r border-line bg-surface`}>
-          <div className="flex items-center justify-between px-4 py-3">
-            <h1 className="text-lg font-semibold">{t("chat.conversations")}</h1>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+        <aside className={`${selected ? "hidden md:flex" : "flex"} min-h-0 min-w-0 flex-col product-paper border-r border-line`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <h1 className="font-display text-xl">{t("chat.conversations")}</h1>
             {isSurvivor && (
-              <button onClick={() => setStarting(true)} className="min-h-11 rounded-xl bg-pink-600 px-3 text-sm font-medium text-white hover:bg-pink-700">{t("chat.new")}</button>
+              <button data-variant="primary" onClick={() => setStarting(true)} className="product-action inline-flex items-center px-3 text-sm font-semibold">{t("chat.new")}</button>
             )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">

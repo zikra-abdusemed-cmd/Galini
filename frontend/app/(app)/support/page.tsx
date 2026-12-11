@@ -128,7 +128,7 @@ function SupportPageContent() {
         </Link>
       </Card>
       <ConsultationDirectory />
-      <form className="mb-6 flex flex-wrap gap-3" onSubmit={search}>
+      <form className="product-card mb-6 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={search}>
         <Select value={serviceType} onChange={(event) => setServiceType(event.target.value)} aria-label={t("sup.type")}>
           <option value="">{t("sup.type.all")}</option>
           {SERVICE_TYPES.map((type) => <option key={type} value={type}>{t(`sup.type.${type}` as Key)}</option>)}
@@ -138,7 +138,6 @@ function SupportPageContent() {
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t("sup.search")}
           aria-label={t("sup.searchLabel")}
-          className="max-w-xs"
         />
         <Button type="submit" variant="secondary">
           {t("sup.filter")}
@@ -150,11 +149,11 @@ function SupportPageContent() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((item) => (
-            <Card key={item.id}>
+            <Card key={item.id} className="product-interactive">
               {(() => {
                 const description = localizedProviderDescription(item.id, lang, item.description);
                 return <>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-display text-2xl">{item.name}</h2>
                 <StatusBadge tone={item.verification_status === "DIRECTLY_VERIFIED" ? "success" : item.verification_status === "INACTIVE" ? "danger" : item.verification_status === "PENDING_VERIFICATION" ? "warning" : "neutral"}>
                   {t(({SOURCE_CHECKED:"public.sourceChecked",DIRECTLY_VERIFIED:"public.directlyVerifiedStatus",PENDING_VERIFICATION:"public.pendingStatus",INACTIVE:"public.inactiveStatus"} as const)[item.verification_status as "SOURCE_CHECKED"|"DIRECTLY_VERIFIED"|"PENDING_VERIFICATION"|"INACTIVE"])}

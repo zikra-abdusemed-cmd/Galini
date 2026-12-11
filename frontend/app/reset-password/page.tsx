@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
-import { PublicHeader } from "@/components/layout/QuickExit";
+import { AccountFrame } from "@/components/layout/AccountFrame";
 import { api } from "@/lib/api";
 import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
@@ -40,9 +40,8 @@ function ResetPasswordForm() {
       setError(errorKey(err));
     } finally { setPending(false); }
   }
-  return <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-    <PublicHeader />
-    <h1 className="font-display text-4xl">{t("auth.newTitle")}</h1>
+  return <AccountFrame>
+    <h1 className="product-title font-display">{t("auth.newTitle")}</h1>
     {!token && !accessToken && !recoveryReady ? <p className="mt-3 text-sm text-muted">{t("auth.linkMissing")}</p> : !token && !accessToken ? <p className="mt-3 text-sm text-muted">{t("auth.recoveryInvalid")}</p> : <form className="mt-8 space-y-4" onSubmit={submit}>
       <div><FieldLabel htmlFor="password">{t("auth.newPassword")}</FieldLabel><Input id="password" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
       <div><FieldLabel htmlFor="confirm">{t("auth.confirmPassword")}</FieldLabel><Input id="confirm" type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
@@ -50,12 +49,12 @@ function ResetPasswordForm() {
       <Button type="submit" disabled={pending} className="w-full">{pending ? t("auth.updating") : t("auth.update")}</Button>
     </form>}
     <p className="mt-6 text-sm"><Link href="/forgot-password" className="text-pink-600">{t("auth.requestNew")}</Link></p>
-  </main>;
+  </AccountFrame>;
 }
 
 function Loading() {
   const { t } = useI18n();
-  return <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">{t("common.loading")}</main>;
+  return <AccountFrame navigation={false}>{t("common.loading")}</AccountFrame>;
 }
 
 export default function ResetPasswordPage() {

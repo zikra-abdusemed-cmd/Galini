@@ -21,7 +21,7 @@ export function ConversationList({
         <p className="font-medium">{t("chat.empty.title")}</p>
         <p className="mt-1 text-sm leading-relaxed text-muted">{canStart ? t("chat.empty.survivor") : t("chat.empty.pro")}</p>
         {canStart && (
-          <button onClick={onNew} className="mt-4 min-h-11 rounded-xl bg-pink-600 px-4 text-sm font-medium text-white hover:bg-pink-700">
+          <button onClick={onNew} data-variant="primary" className="product-action mt-4 px-4 text-sm font-semibold">
             {t("chat.start")}
           </button>
         )}

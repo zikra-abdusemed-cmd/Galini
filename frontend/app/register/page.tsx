@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PrivacyNotice } from "@/components/ui/Feedback";
-import { PublicHeader } from "@/components/layout/QuickExit";
+import { AccountFrame } from "@/components/layout/AccountFrame";
 import { api } from "@/lib/api";
 import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
@@ -51,10 +51,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <PublicHeader />
+    <AccountFrame>
       <Link href="/emergency" className="mb-4 text-sm text-pink-700 underline">{t("auth.emergencyNoAccount")}</Link>
-      <h1 className="font-display text-4xl">{t("auth.createTitle")}</h1>
+      <h1 className="product-title font-display">{t("auth.createTitle")}</h1>
       <p className="mt-2 text-sm text-muted">{verificationPending ? t("auth.verifyIntro") : t("auth.createIntro")}</p>
       {verificationPending ? <p role="status" className="mt-5 text-sm text-muted">{t("auth.verifyPending")}</p> : null}
       {verificationPending ? <button type="button" className="mt-3 text-sm text-pink-600 underline" onClick={async () => {
@@ -101,6 +100,6 @@ export default function RegisterPage() {
           {t("auth.signIn")}
         </Link>
       </p>
-    </div>
+    </AccountFrame>
   );
 }

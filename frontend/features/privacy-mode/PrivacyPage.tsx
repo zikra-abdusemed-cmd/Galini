@@ -14,7 +14,7 @@ const IDLE: { value: number | null; key: Key }[] = [
 ];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="rounded-card border border-line bg-surface p-5 shadow-soft"><h2 className="text-lg font-semibold">{title}</h2><div className="mt-3 space-y-3">{children}</div></section>;
+  return <section className="product-card"><h2 className="text-lg font-semibold">{title}</h2><div className="mt-3 space-y-3">{children}</div></section>;
 }
 
 function PinField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
@@ -55,7 +55,7 @@ export function PrivacyPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 pb-16 pt-6 sm:px-6 lg:pt-10">
       <header>
-        <h1 className="text-2xl font-semibold">{t("priv.title")}</h1>
+        <h1 className="product-title font-display">{t("priv.title")}</h1>
         <p className="mt-1 text-muted">{t("priv.intro")}</p>
       </header>
 

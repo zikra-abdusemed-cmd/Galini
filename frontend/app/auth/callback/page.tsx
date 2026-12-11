@@ -1,4 +1,5 @@
 "use client";
+import { AccountFrame } from "@/components/layout/AccountFrame";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -33,9 +34,9 @@ export default function AuthCallbackPage() {
       .catch(() => setError(true));
   }, [router]);
 
-  return <main className="mx-auto flex min-h-screen max-w-md items-center px-4">
+  return <AccountFrame navigation={false}>
     <p role={error ? "alert" : "status"} className="text-sm text-muted">
       {error ? t("auth.callbackInvalid") : t("auth.verifying")}
     </p>
-  </main>;
+  </AccountFrame>;
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ConfirmAction, type ConfirmSpec } from "@/components/shared/ConfirmAction";
 import { EmpowermentPathway } from "@/components/shared/EmpowermentPathway";
 import { ContentLanguageNotice } from "@/components/shared/ContentLanguageNotice";
+import { ResourceReveal } from "@/components/ui/ResourceReveal";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
 import { planApi, safetyContentLanguage, type Plan, type PlanItem, type StepStatus } from "@/lib/api/plan";
@@ -32,10 +33,10 @@ export function SafetyPlanPage() {
   const pct = applicable ? Math.round((complete / applicable) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 px-4 pb-16 pt-6 sm:px-6 lg:pt-10">
+    <div className="product-frame max-w-3xl space-y-5">
       <header>
-        <h1 className="text-2xl font-semibold">{t("plan.title")}</h1>
-        <p className="mt-1 leading-relaxed text-muted">{t("plan.intro")}</p>
+        <h1 className="product-title font-display">{t("plan.title")}</h1>
+        <p className="product-intro mt-1 text-muted">{t("plan.intro")}</p>
       </header>
 
       <ContentLanguageNotice actual={contentLang} reviewRequired={plan.translation_review?.[contentLang] === "review_required"} />
@@ -58,9 +59,9 @@ export function SafetyPlanPage() {
           <h2 lang={contentLang} id={`g-${g.id}`} className="mb-2 text-lg font-semibold">{g.title[contentLang]}</h2>
           <ul className="space-y-3">
             {g.items.map((it) => (
-              <li key={it.id} className={`rounded-card border bg-surface p-4 shadow-soft ${it.status === "complete" ? "border-pink-200" : "border-line"} ${it.status === "not_applicable" ? "opacity-75" : ""}`}>
+              <li key={it.id} className={`product-card ${it.status === "complete" ? "border-pink-200" : "border-line"} ${it.status === "not_applicable" ? "opacity-75" : ""}`}>
                 <h3 lang={contentLang} className="font-medium leading-snug">{it.title[contentLang]}</h3>
-                <details className="mt-2 text-sm">
+                <details className="product-disclosure mt-2 text-sm">
                   <summary className="cursor-pointer font-medium text-pink-600">{t("plan.why")}</summary>
                   <p lang={contentLang} className="mt-1.5 leading-relaxed">{it.why[contentLang]}</p>
                 </details>
@@ -72,7 +73,7 @@ export function SafetyPlanPage() {
                 <div role="radiogroup" aria-label={t("plan.status")} className="mt-3 flex flex-wrap gap-2">
                   {STATUSES.map((s) => (
                     <button key={s} role="radio" aria-checked={it.status === s} disabled={saving === it.id} onClick={() => mark(it, s)}
-                      className={`min-h-11 rounded-xl border px-3 text-sm ${it.status === s ? "border-pink-600 bg-pink-50 font-medium" : "border-line hover:bg-beige-50"}`}>
+                      className={`product-choice min-h-11 rounded-lg border px-3 py-1 text-sm ${it.status === s ? "border-pink-600 bg-pink-50 font-medium" : "border-line hover:bg-beige-50"}`}>
                       {it.status === s && s === "complete" && <span aria-hidden="true">✓ </span>}
                       {t(`plan.status.${s}` as Key)}
                     </button>
@@ -85,7 +86,7 @@ export function SafetyPlanPage() {
         </section>
       ))}
 
-      <EmpowermentPathway inPlan />
+      <ResourceReveal className="pt-3"><EmpowermentPathway inPlan /></ResourceReveal>
       <p className="text-xs leading-relaxed text-muted">{t("plan.saved")}</p>
       <Button variant="secondary" onClick={() => setConfirm({
         title: t("plan.resetTitle"), body: t("plan.resetBody"), confirmLabel: t("plan.resetLabel"), danger: true,

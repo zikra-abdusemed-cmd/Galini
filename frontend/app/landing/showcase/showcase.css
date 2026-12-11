@@ -16,7 +16,7 @@
 .gp-showcase .gp-controls p, .gp-showcase .gp-caption p { font-size: .875rem; color: var(--color-text-muted); }
 .gp-showcase .gp-playback { display: flex; flex: none; gap: .35rem; }
 .gp-showcase .gp-display { display: flex; justify-content: center; }
-.gp-showcase .gp-stage-slot { width: 100%; }
+.gp-showcase .gp-stage-slot { width: 100%; min-width: 0; overflow-x: clip; }
 .gp-showcase .gp-caption { margin-top: .75rem; }
 .gp-showcase .gp-caption a { display: inline-flex; min-height: 44px; align-items: center; gap: .4rem; text-decoration: underline; text-underline-offset: .2em; color: var(--color-pink-700); font-size: .88rem; font-weight: 650; }
 .gp-showcase .gp-stage > .ss-stage { background: var(--color-background); text-align: left; overflow-wrap: normal; overflow: hidden; }

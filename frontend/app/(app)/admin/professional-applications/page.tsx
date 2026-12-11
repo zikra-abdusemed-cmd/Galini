@@ -83,7 +83,7 @@ export default function ApplicationReviewPage() {
   if (!authorized) return <p className="p-6">{t("professional.denied")}</p>;
   return (
     <section className="mx-auto grid max-w-3xl gap-5 p-5 sm:p-8">
-      <h1 className="font-display text-3xl">{t("professional.review")}</h1>
+      <h1 className="product-title font-display">{t("professional.review")}</h1>
       {error && <p role="alert" className="text-danger">{t(error)}</p>}
       {result && <p role="status">{t(`professional.${result}`)}</p>}
       {detail ? <div className="grid gap-4 rounded-xl border border-line bg-surface p-4">

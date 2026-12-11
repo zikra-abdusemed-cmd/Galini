@@ -130,7 +130,7 @@ export function ThreadView({
 
   return (
     <section aria-label={t("chat.convLabel", { alias: conv.counterpart.alias })} className="flex h-full min-h-0 flex-col bg-beige-50">
-      <header className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2.5">
+      <header className="product-paper flex items-center gap-3 border-b border-line px-3 py-2.5">
         <button onClick={onBack} aria-label={t("thread.back")} className="grid h-11 w-11 place-items-center rounded-full hover:bg-pink-50 md:hidden">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
@@ -244,7 +244,7 @@ export function ThreadView({
         className="min-h-0 flex-1 overflow-y-auto px-3 py-4"
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-2">
-          <details className="rounded-xl border border-beige-300 bg-beige-100 px-3 py-2 text-sm">
+          <details className="product-disclosure rounded-xl border border-beige-300 bg-beige-100 px-3 py-2 text-sm">
             <summary className="cursor-pointer font-medium">{t("about.summary")}</summary>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed text-ink">
               {(["about.1", "about.2", "about.3", "about.4", "about.5"] as const).map((k) => <li key={k}>{t(k, { alias: conv.counterpart.alias })}</li>)}

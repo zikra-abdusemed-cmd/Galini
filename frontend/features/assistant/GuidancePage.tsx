@@ -167,7 +167,7 @@ export function GuidancePage({ guest = false }: { guest?: boolean }) {
             <ContentLanguageNotice actual={knowledge.scenarios.some((scenario) => scenarioTitle(scenario).lang !== lang) ? "en" : lang}
               reviewRequired={knowledge.translation_review?.[lang] === "review_required"} />
           )}
-          <h2 id="guide-common" className="text-xs font-medium uppercase tracking-wide text-muted">{t("guide.common")}</h2>
+          <h2 id="guide-common" className="font-display text-xl text-ink">{t("guide.common")}</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {knowledge.scenarios.map((scenario) => {
               const active = scenario.id === scenarioId;
@@ -175,7 +175,7 @@ export function GuidancePage({ guest = false }: { guest?: boolean }) {
               return (
                 <li key={scenario.id}>
                   <button type="button" aria-pressed={active} onClick={() => setScenarioId(active ? "" : scenario.id)}
-                    className={`min-h-10 rounded-full border px-4 text-left text-sm transition-colors ${active ? "border-pink-600 bg-pink-600 text-white" : "border-line bg-surface text-ink hover:border-pink-400"}`}>
+                    className={`product-choice min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${active ? "font-semibold" : "product-paper border-line text-ink hover:border-pink-400"}`}>
                     <span lang={title.lang}>{title.text}</span>
                   </button>
                 </li>
@@ -199,7 +199,7 @@ export function GuidancePage({ guest = false }: { guest?: boolean }) {
 
       {error && <div className="mb-4"><ErrorState>{t(error)}</ErrorState></div>}
 
-      <form onSubmit={submit} autoComplete={guest ? "off" : undefined} className={started ? "sticky bottom-0 -mx-4 border-t border-line bg-background px-4 pb-4 pt-3 sm:-mx-6 sm:px-6" : "grid gap-3"}>
+      <form onSubmit={submit} autoComplete={guest ? "off" : undefined} className={started ? "product-card grid gap-2" : "product-card grid gap-3"}>
         <label htmlFor="guide-text" className={started ? "sr-only" : "text-sm font-medium"}>
           {t(started ? "guide.followUp" : "guide.orDescribe")}
         </label>
@@ -210,7 +210,7 @@ export function GuidancePage({ guest = false }: { guest?: boolean }) {
             <span className="w-full text-xs">{t("guide.chosenOnly")}</span>
           </p>
         )}
-        <div className={started ? "flex items-end gap-2" : "grid gap-3"}>
+        <div className={started ? "grid gap-2 sm:flex sm:items-end" : "grid gap-3"}>
           <Textarea id="guide-text" value={text} maxLength={4000} rows={started ? 2 : 5}
             className={started ? "!min-h-[3.25rem] resize-none" : undefined}
             placeholder={t(started ? "guide.followUp" : "guide.placeholder")}
@@ -282,7 +282,7 @@ function Answer({ guest, guidance, fallbackDisclaimer, headingRef, seen }: {
   const nothingNew = seen.any && highlights.length === 0 && newSections.length === 0 && !guidance.notices?.length;
 
   return (
-    <article className="text-sm leading-7">
+    <article className="product-card text-sm leading-7">
       <h2 ref={headingRef} tabIndex={-1} className="sr-only outline-none">{t("guide.result")}</h2>
 
       {guidance.notices?.map((notice) => (
@@ -325,10 +325,10 @@ function Answer({ guest, guidance, fallbackDisclaimer, headingRef, seen }: {
                 </span>
               </div>
             ) : (
-              <details open={section.relevant !== false} className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-2 marker:content-none">
+              <details open={section.relevant !== false} className="product-disclosure group">
+                <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-2 py-2 marker:content-none sm:gap-x-3">
                   <span className="w-6 text-muted tabular-nums">{index + 1}.</span>
-                  <span lang={guidance.lang} className="flex-1 font-medium">{section.title}</span>
+                  <span lang={guidance.lang} className="min-w-0 flex-1 basis-1/2 font-medium">{section.title}</span>
                   {section.relevant && <StatusBadge>{t("guide.relevant")}</StatusBadge>}
                   <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">›</span>
                 </summary>
@@ -341,7 +341,7 @@ function Answer({ guest, guidance, fallbackDisclaimer, headingRef, seen }: {
 
       {nextSteps.length > 0 && (
         <nav aria-label={t("guide.nextTitle")} className="mt-6">
-          <h3 className="text-xs font-medium uppercase tracking-wide text-muted">{t("guide.nextTitle")}</h3>
+          <h3 className="font-display text-xl text-ink">{t("guide.nextTitle")}</h3>
           <ul className="mt-3 flex flex-wrap gap-2">
             {nextSteps.map((step) => (
               <li key={step.id}>

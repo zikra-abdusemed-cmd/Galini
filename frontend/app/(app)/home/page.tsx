@@ -58,14 +58,14 @@ export default function HomePage() {
       <mini-me name={t("app.name")} look={MINI_ME_LOOK} lines={t("home.mini.lines")} ui-copy={JSON.stringify(companionCopy)} />
       <PageHeader eyebrow={t("home.eyebrow")} title={t("home.title")} description={t("home.description")} />
 
-      <section aria-labelledby="home-guidance" className="rounded-card border border-pink-100 bg-pink-50 p-6 sm:p-8">
+      <section aria-labelledby="home-guidance" className="product-card border-beige-300">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl">
             <h2 id="home-guidance" className="font-display text-2xl font-semibold text-ink">{t("home.guidance.title")}</h2>
             <p className="mt-2 text-sm leading-6 text-muted">{t("home.guidance.body")}</p>
           </div>
           <Link href="/assistant"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-pink-600 px-5 text-sm font-medium text-white transition-colors hover:bg-pink-700">
+            data-variant="primary" className="product-action inline-flex shrink-0 items-center justify-center px-4 text-sm font-semibold">
             {t("home.guidance.cta")}
           </Link>
         </div>
@@ -94,7 +94,7 @@ export default function HomePage() {
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{t("home.connectNote")}</p>
         <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {areas.map((area) => (
-            <li key={area.href} className="flex flex-col rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-pink-200 hover:bg-pink-50/40">
+            <li key={area.href} className="product-card product-interactive flex flex-col">
               <h3 className="font-display text-lg font-semibold text-ink">
                 <Link href={area.href} className="rounded-sm hover:text-pink-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-700">
                   {t(area.title)}
@@ -102,8 +102,8 @@ export default function HomePage() {
               </h3>
               <p className="mt-2 flex-1 text-sm leading-6 text-muted">{t(area.body)}</p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <Link href={area.href} className="inline-flex min-h-11 items-center rounded-xl border border-pink-200 px-4 text-sm font-semibold text-pink-800 hover:bg-white">
-                  {area.href === "/assistant" ? t("home.guidance.cta") : t("plan.open")} <span aria-hidden="true" className="ml-2">→</span>
+                <Link href={area.href} className="product-nav-link text-sm font-semibold text-pink-700 underline">
+                  {area.href === "/assistant" ? t("home.guidance.cta") : t("plan.open")} <span aria-hidden="true" className="product-arrow ml-2">→</span>
                 </Link>
                 {area.href === "/support" && <Link href="/support/chat" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-pink-800 underline underline-offset-4 hover:bg-white">{t("chat.title")}</Link>}
               </div>
@@ -118,7 +118,7 @@ export default function HomePage() {
       {me?.role === "psychologist" && <Link href="/psychologist/dashboard" className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-pink-700 px-4 font-medium text-white">{t("role.psychologist")} · {t("dash.title")}</Link>}
       {me?.role === "counselor" && <Link href="/counsellor/dashboard" className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-pink-700 px-4 font-medium text-white">{t("role.counselor")} · {t("dash.title")}</Link>}
       <SurvivorConsultationOverview />
-      {(me?.role === "user" || me?.role === "survivor") && <section aria-labelledby="survivor-awareness" className="mt-10 rounded-2xl border border-line bg-white p-5 sm:p-7">
+      {(me?.role === "user" || me?.role === "survivor") && <section aria-labelledby="survivor-awareness" className="product-card mt-10">
         <p className="text-xs font-semibold uppercase tracking-wide text-pink-700">{awarenessLabels[lang].statistics}</p>
         <h2 id="survivor-awareness" className="mt-2 font-display text-2xl font-semibold">{awarenessLabels[lang].awareness}</h2>
         {lang !== "en" && <p lang={lang} className="mt-2 text-sm text-muted">{awarenessLabels[lang].draft}</p>}

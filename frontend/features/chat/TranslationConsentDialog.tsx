@@ -22,7 +22,7 @@ export function TranslationConsentDialog({ tr }: { tr: TranslationApi }) {
         <span>{t("tr.consentAgree")}</span>
       </label>
       {err && <p role="alert" className="mt-3 text-sm text-danger">{t(err)}</p>}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={close}>{t("common.cancel")}</Button>
         <Button disabled={!agree} loading={busy} onClick={async () => {
           setBusy(true);

@@ -54,7 +54,7 @@ export function LoadingState({ label }: { label?: string }) {
   const { t } = useI18n();
   label = label ?? t("ui.loading");
   return (
-    <div className="rounded-card border border-dashed border-border bg-surface p-8 text-center text-sm text-muted">
+    <div className="product-paper rounded-card border border-dashed border-border p-5 sm:p-8 text-center text-sm text-muted">
       {label}…
     </div>
   );
@@ -62,7 +62,7 @@ export function LoadingState({ label }: { label?: string }) {
 
 export function EmptyState({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-card border border-dashed border-pink-200 bg-pink-50 p-8 text-center">
+    <div className="product-paper rounded-card border border-dashed border-beige-300 p-5 text-center sm:p-8">
       <h2 className="font-display text-xl text-text">{title}</h2>
       <p className="mt-2 text-sm text-muted">{children}</p>
     </div>
@@ -88,10 +88,10 @@ export function PageHeader({
   description?: string;
 }) {
   return (
-    <header className="mb-8 max-w-2xl">
+    <header className="product-heading max-w-2xl">
       {eyebrow ? <p className="mb-2 text-sm text-pink-600">{eyebrow}</p> : null}
-      <h1 className="font-display text-4xl font-medium tracking-tight text-text">{title}</h1>
-      {description ? <p className="mt-3 text-base leading-7 text-muted">{description}</p> : null}
+      <h1 className="product-title font-display text-text">{title}</h1>
+      {description ? <p className="product-intro mt-2 text-base text-muted">{description}</p> : null}
     </header>
   );
 }

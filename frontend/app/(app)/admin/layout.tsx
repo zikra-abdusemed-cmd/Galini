@@ -17,11 +17,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const path = usePathname();
   if (me?.role !== "admin" || me.is_demo) return <p className="p-6">{t("professional.denied")}</p>;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-7 sm:py-7">
+    <div className="product-frame max-w-6xl">
       <nav aria-label={t("admin.title")} className="mb-6 flex flex-wrap gap-1 border-b border-line pb-3">
         {sections.map(([href, label]) => (
           <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm ${path === href
+            className={`product-nav-link text-sm ${path === href
               ? "bg-pink-100 font-semibold text-pink-700" : "text-muted hover:bg-pink-50 hover:text-ink"}`}>
             {t(label)}
           </Link>

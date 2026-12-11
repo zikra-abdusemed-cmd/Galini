@@ -1,0 +1,128 @@
+.galini-product {
+  --product-cream: var(--color-beige-50);
+  --product-paper: var(--color-background);
+  --product-rose: var(--color-pink-700);
+  --product-gutter: clamp(1rem, 3vw, 2.5rem);
+  --product-feedback: 170ms ease-out;
+  min-inline-size: 0;
+  background: var(--product-cream);
+  overflow-wrap: anywhere;
+}
+
+.galini-product :where(button, a, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--product-rose);
+  outline-offset: 3px;
+}
+.galini-product :where(a, button, select, summary) { touch-action: manipulation; }
+.galini-product :where(button, input, select, textarea) { max-inline-size: 100%; }
+.galini-product :where(a) { text-underline-offset: .23em; }
+.galini-product :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--product-rose); }
+.galini-product :where(summary) { cursor: pointer; }
+.galini-product :where(main) { scroll-padding-block: 1rem; }
+.galini-product :where(a, button, input, select, textarea, summary, [id]) { scroll-margin-block: .5rem; }
+.galini-product :where(button[aria-pressed], button[aria-selected], button[role="radio"], .product-nav-link) {
+  transition: background-color var(--product-feedback), border-color var(--product-feedback), color var(--product-feedback);
+}
+.galini-product :where(button[aria-pressed], button[aria-selected], button[role="radio"], .product-nav-link):active {
+  box-shadow: inset 0 0 0 1px var(--product-rose);
+}
+.product-frame {
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--product-gutter, 1rem) clamp(2rem, 6vw, 4rem);
+}
+.product-heading { margin-block-end: clamp(1.25rem, 3vw, 2rem); }
+.product-title {
+  font-size: clamp(1.8rem, 2.5vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.product-title:lang(am), .product-title:lang(ti) { letter-spacing: normal; line-height: 1.3; }
+.product-intro { max-inline-size: 62ch; line-height: 1.65; }
+.product-paper { background: var(--color-background); }
+.product-card {
+  min-inline-size: 0;
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: .85rem;
+  background: var(--color-background);
+}
+.product-chrome {
+  background: var(--product-paper);
+  background: color-mix(in srgb, var(--product-paper) 74%, transparent);
+  backdrop-filter: blur(.5rem);
+}
+.product-nav-link {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  padding: .45rem .65rem;
+  border-radius: .55rem;
+}
+.product-nav-link[aria-current="page"] { background: var(--color-pink-50); color: var(--product-rose); font-weight: 650; }
+.product-nav-link[href="/emergency"] { color: var(--color-danger); text-decoration: underline; font-weight: 650; }
+.product-account { min-block-size: 100dvh; }
+.product-account-panel { max-inline-size: 34rem; margin-inline: auto; }
+.product-account-panel :where(h1) { font-size: clamp(1.8rem, 2.5vw, 2.5rem); font-weight: 400; line-height: 1.2; }
+.product-field {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  border: 1px solid var(--color-beige-300);
+  border-radius: .55rem;
+  background: var(--color-surface);
+}
+.product-field:focus { border-color: var(--color-pink-700); }
+.product-field[aria-invalid="true"] { border-color: var(--color-danger); }
+.product-action { min-inline-size: 0; max-inline-size: 100%; min-block-size: 44px; border: 1px solid transparent; border-radius: .55rem; padding-block: .45rem; overflow-wrap: anywhere; text-align: center; transition: background-color 170ms ease-out, border-color 170ms ease-out, box-shadow 170ms ease-out; }
+.product-action[data-variant="primary"] { background: var(--color-pink-700); color: var(--color-surface); }
+.product-action[data-variant="secondary"] { background: var(--color-background); border-color: var(--color-beige-300); color: var(--color-pink-700); }
+.product-action[data-variant="quiet"] { color: var(--color-pink-700); }
+.product-action[data-variant="danger"] { background: var(--color-danger); color: var(--color-surface); }
+.product-action:disabled { opacity: .62; cursor: not-allowed; }
+.product-action:not(:disabled):active { box-shadow: inset 0 0 0 2px currentColor; }
+.product-dialog { max-inline-size: calc(100% - 2rem); }
+.product-dialog h2 { overflow-wrap: anywhere; }
+.product-choice[aria-pressed="true"], .product-choice[aria-selected="true"], .product-choice[aria-checked="true"] {
+  background: var(--color-pink-50);
+  border-color: var(--color-pink-700);
+  color: var(--color-pink-700);
+}
+.product-disclosure > summary { min-block-size: 44px; padding-block: .55rem; transition: color 170ms ease-out, background-color 170ms ease-out; }
+.product-disclosure[open] > summary { color: var(--color-pink-700); background: var(--color-pink-50); }
+.product-disclosure > summary :where(svg, [aria-hidden]) { transition: transform 180ms ease-out; }
+.product-resource-edge { position: relative; }
+.product-resource-edge::before {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 2.75rem;
+  block-size: 2px;
+  background: var(--color-beige-300);
+  content: "";
+  transform-origin: left;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .product-resource-edge[data-revealed]::before { animation: product-draw-edge 220ms ease-out both; }
+  @keyframes product-draw-edge { from { transform: scaleX(.25); } to { transform: scaleX(1); } }
+}
+@media (hover: hover) {
+  .galini-product .product-nav-link:hover { background: var(--color-pink-50); }
+  .product-action:not(:disabled)[data-variant="primary"]:hover { box-shadow: inset 0 0 0 1px var(--color-background); }
+  .product-action:not(:disabled):is([data-variant="secondary"], [data-variant="quiet"]):hover { background: var(--color-pink-50); }
+  .product-action:not(:disabled)[data-variant="danger"]:hover { box-shadow: inset 0 0 0 1px currentColor; }
+  .product-card.product-interactive { transition: border-color 170ms ease-out; }
+  .product-card.product-interactive:hover { border-color: var(--color-beige-300); }
+}
+.product-card.product-interactive:focus-within { border-color: var(--color-pink-700); }
+@media (max-width: 639px) {
+  .galini-product :where(input:not([type="checkbox"], [type="radio"]), textarea, select).product-field { font-size: 1rem; }
+}
+.product-arrow { display: inline-block; transition: transform 170ms ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .product-nav-link:focus-visible .product-arrow { transform: translateX(2px); }
+  @media (hover: hover) {
+    .product-nav-link:hover .product-arrow { transform: translateX(2px); }
+  }
+}
