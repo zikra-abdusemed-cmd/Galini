@@ -259,7 +259,7 @@
     transition: color var(--feedback), border-color var(--feedback), background-color var(--feedback), box-shadow var(--feedback), translate var(--feedback);
   }
   @media (hover: hover) and (min-width: 58rem) {
-    .entry:hover, .entry:focus-within { translate: 0 -2px; border-color: var(--color-beige-300); }
+    .entry:hover, .entry:focus-within { border-color: var(--color-beige-300); }
     :is(.primary, .secondary, .entryLink, .textLink) svg { transition: translate var(--feedback); }
     :is(.primary, .secondary, .entryLink, .textLink):is(:hover, :focus-visible) svg { translate: 3px 0; }
   }
@@ -277,25 +277,35 @@
 }
 .entry { position: relative; }
 .entry::before {
-  content: ""; position: absolute; top: 0; inset-inline: .75rem; height: 1px;
+  content: ""; position: absolute; top: 0; inset-inline: .75rem; height: 2px;
   background: var(--rose); scale: 0 1; transform-origin: left; pointer-events: none;
 }
 .campaignDetails { position: relative; }
 .readingMarker {
   position: absolute; inset-inline-start: -.55rem; top: .55rem;
-  width: 2px; height: 1.3rem; border-radius: 999px; background: var(--rose);
+  width: 3px; height: 1.3rem; border-radius: 999px; background: var(--rose);
   translate: 0 var(--marker-y, 0px); pointer-events: none;
 }
 .disclosureMark path:last-child { transform-box: view-box; transform-origin: center; }
 .landing details[open] > summary .disclosureMark path:last-child { scale: 1 0; opacity: 0; }
-@keyframes trace-entry { to { scale: 1 1; } }
+@keyframes trace-entry { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes expand-disclosure {
+  from { block-size: 0; overflow: clip; }
+  to { block-size: auto; overflow: clip; }
+}
 @keyframes open-disclosure { from { opacity: .68; translate: 0 -3px; } to { opacity: 1; translate: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .entry[data-entered]::before { animation: trace-entry 380ms ease-out both; }
   .entry:nth-child(2)[data-entered]::before { animation-delay: 60ms; }
   .readingMarker { transition: translate 180ms ease-out; }
   .disclosureMark path:last-child { transition: scale 160ms ease-out, opacity 160ms ease-out; }
-  :is(.source, .more, .topic)[open] > :not(summary) { animation: open-disclosure 160ms ease-out both; }
+  :is(.source, .topic)[open] > :not(summary) { animation: open-disclosure 160ms ease-out both; }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    :is(.source, .topic)[open]::details-content {
+      interpolate-size: allow-keywords;
+      animation: expand-disclosure 160ms ease-out;
+    }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .entry[data-entered]::before { scale: 1 1; }

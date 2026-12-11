@@ -20,8 +20,8 @@ export function useLandingNavigation(root: RefObject<HTMLDivElement | null>) {
     const reading = page.querySelector<HTMLElement>("[data-privacy-reading]");
     const digital = reading?.querySelector<HTMLElement>("#digital-safety");
     const reveal = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
+      for (const { target, isIntersecting, intersectionRatio } of entries) {
+        if (!isIntersecting || (target.hasAttribute("data-entry-trace") && intersectionRatio < 0.15)) continue;
         target.setAttribute("data-entered", "");
         reveal?.unobserve(target);
       }
