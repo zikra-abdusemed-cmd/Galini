@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from app.core.auth import User, current_user, require_csrf_header
+from app.core.auth import User, current_user, require_chat_user, require_csrf_header
 from app.core.database import get_db, utcnow
 from app.modules.chat.models import TranslationConsent
 from app.modules.chat.service import ChatService
@@ -57,12 +57,12 @@ async def _run(tr: Translator, text: str, target: str) -> dict:
 
 
 @router.get("/translation")
-def status(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def status(request: Request, user: User = Depends(require_chat_user), db: Session = Depends(get_db)):
     return {"data": {"available": _translator(request) is not None, "consented": db.get(TranslationConsent, user.id) is not None}}
 
 
 @router.post("/translation/consent")
-def give_consent(user: User = Depends(current_user), db: Session = Depends(get_db)):
+def give_consent(user: User = Depends(require_chat_user), db: Session = Depends(get_db)):
     if db.get(TranslationConsent, user.id) is None:
         db.add(TranslationConsent(user_id=user.id, consented_at=utcnow()))
         audit.record(db, user.id, "chat.translation.consent")
@@ -81,7 +81,7 @@ def withdraw_consent(user: User = Depends(current_user), db: Session = Depends(g
 
 
 @router.post("/translate")
-async def translate_text(body: TranslateText, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+async def translate_text(body: TranslateText, request: Request, user: User = Depends(require_chat_user), db: Session = Depends(get_db)):
     """Translate a draft the user is writing. Never sends anything on their behalf."""
     tr = _require_ready(request, db, user)
     return {"data": await _run(tr, body.text.strip(), body.target)}

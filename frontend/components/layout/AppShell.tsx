@@ -37,7 +37,13 @@ function Frame({ children }: { children: ReactNode }) {
   const professionalRoute = me?.role === "lawyer" ? "/lawyer/dashboard"
     : me?.role === "psychologist" ? "/psychologist/dashboard"
       : me?.role === "counselor" ? "/counsellor/dashboard" : null;
-  const navigation = professionalRoute ? [...NAV, { href: professionalRoute, label: "dash.title" as Key }] : NAV;
+  const navigation = [...NAV];
+  if (professionalRoute) navigation.push({ href: professionalRoute, label: "dash.title" });
+  if (me && !me.is_demo) {
+    navigation.push(me.role === "admin"
+      ? { href: "/admin", label: "admin.title" }
+      : { href: "/professional-application", label: "professional.title" });
+  }
   useIdleLock(settings?.idle_lock_minutes ?? null, !!settings?.pin_set, () => void lock().catch(() => {}));
 
   const lockButton = settings?.pin_set && (

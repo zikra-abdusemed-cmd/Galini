@@ -1,6 +1,8 @@
 // Keep browser requests same-origin. Next.js proxies /api/* to the backend,
 // which keeps auth cookies on the frontend origin in local and deployed setups.
 
+import { readCookie } from "@/lib/api";
+
 let lockListener: (() => void) | null = null;
 /** The auth provider registers here so ANY request answered with "locked" flips the app to the lock screen. */
 export function onSessionLocked(fn: (() => void) | null) { lockListener = fn; }
@@ -19,13 +21,16 @@ export class ApiError extends Error {
 
 export async function api<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, opts?: { keepalive?: boolean }): Promise<T> {
   let res: Response;
+  const headers = new Headers({ "content-type": "application/json" });
+  const csrf = readCookie("galini_csrf");
+  if (method !== "GET" && csrf) headers.set("x-galini-csrf", csrf);
   try {
     res = await fetch(`/api/v1${path}`, {
       method,
       credentials: "include",
       cache: "no-store",
       keepalive: opts?.keepalive,
-      headers: { "content-type": "application/json", "x-galini-csrf": "1" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

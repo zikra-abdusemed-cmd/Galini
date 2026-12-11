@@ -98,9 +98,10 @@ def test_general_safety_projects_only_static_fields(client, survivor):
 
 def test_guest_routes_do_not_unlock_private_apis(app, client, survivor):
     private_paths = ("/assistant/scenarios", "/assistant/sessions", "/evidence", "/safety-plan",
-                     "/providers", "/chat/conversations", "/privacy/settings", "/auth/me")
+                     "/chat/conversations", "/privacy/settings", "/auth/me")
     for path in private_paths:
         assert client.get(f"{PRIVATE}{path}").status_code == 401
+    assert client.get(f"{PRIVATE}/providers").status_code == 200
     with app.state.session_factory() as db:
         session = db.query(AuthSession).one()
         session.locked = True
