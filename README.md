@@ -38,6 +38,8 @@ npm run dev
 
 App: http://localhost:3000
 
+The public landing and awareness page is the homepage at http://localhost:3000. See the [landing and awareness notes](docs/landing-and-awareness.md) for source checks, translations, and privacy details.
+
 The Next.js dev server proxies `/api/*` to `http://127.0.0.1:8000`.
 
 ### Tests

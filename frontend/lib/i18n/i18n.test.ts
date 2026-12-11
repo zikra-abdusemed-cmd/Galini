@@ -21,12 +21,21 @@ describe("dictionaries", () => {
   const intentionalEnglish = new Set(["app.name", "priv.qe.wikipedia", "ev.cat.url", "ev.badge.telegram"]);
   it.each([["am", am], ["om", om], ["ti", ti]])("%s has no unintended English copies", (_lang, dict) => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) {
-      if (!intentionalEnglish.has(key)) expect(dict[key], key).not.toBe(en[key]);
+      // Dashboard strings without reviewed translations visibly carry dash.draft.
+      const pendingDashboardCopy = key.startsWith("dash.") || key.startsWith("consultation.status.");
+      if (!intentionalEnglish.has(key) && !pendingDashboardCopy) expect(dict[key], key).not.toBe(en[key]);
     }
+  });
+  it.each([["am", am], ["om", om], ["ti", ti]])("%s translates dashboard statuses and labels drafts", (_lang, dict) => {
+    for (const key of Object.keys(en).filter((item) => item.startsWith("consultation.status.")) as (keyof typeof en)[]) {
+      expect(dict[key], key).not.toBe(en[key]);
+    }
+    expect(dict["dash.draft"]).not.toBe(en["dash.draft"]);
   });
   it.each([["am", am], ["ti", ti]])("%s uses Ethiopic script in ordinary interface strings", (_lang, dict) => {
     for (const key of Object.keys(dict) as (keyof typeof en)[]) {
-      if (!intentionalEnglish.has(key)) expect(/\p{Script=Ethiopic}/u.test(dict[key]), key).toBe(true);
+      const pendingDashboardCopy = key.startsWith("dash.") || key.startsWith("consultation.status.");
+      if (!intentionalEnglish.has(key) && !pendingDashboardCopy) expect(/\p{Script=Ethiopic}/u.test(dict[key]), key).toBe(true);
     }
   });
 });

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ConfirmAction, type ConfirmSpec } from "@/components/shared/ConfirmAction";
+import { EmpowermentPathway } from "@/components/shared/EmpowermentPathway";
 import { ContentLanguageNotice } from "@/components/shared/ContentLanguageNotice";
 import { Button } from "@/components/ui/Button";
 import { InlineNotice } from "@/components/ui/InlineNotice";
@@ -84,6 +85,7 @@ export function SafetyPlanPage() {
         </section>
       ))}
 
+      <EmpowermentPathway inPlan />
       <p className="text-xs leading-relaxed text-muted">{t("plan.saved")}</p>
       <Button variant="secondary" onClick={() => setConfirm({
         title: t("plan.resetTitle"), body: t("plan.resetBody"), confirmLabel: t("plan.resetLabel"), danger: true,

@@ -2,8 +2,7 @@
 
 Never put message bodies, evidence content, credentials, or free-text details in `meta`.
 Only opaque ids and short enumerated values.
-NOTE: on PostgreSQL, serialize appends (advisory lock or SERIALIZABLE) so concurrent writers
-cannot fork the chain. The MVP on SQLite is effectively single-writer.
+PostgreSQL appends use a transaction-scoped advisory lock. SQLite serializes writes.
 """
 from __future__ import annotations
 
@@ -11,7 +10,7 @@ import hashlib
 import json
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text, select
+from sqlalchemy import DateTime, Integer, String, Text, select, text
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.core.database import Base, utcnow
@@ -43,6 +42,9 @@ def _digest(prev: str, ts: datetime, actor: str | None, action: str, target: str
 
 def record(db: Session, actor_id: str | None, action: str, target: str | None = None, meta: dict | None = None) -> None:
     """Append an event in the caller's transaction (caller commits)."""
+    if db.get_bind().dialect.name == "postgresql":
+        db.flush()
+        db.execute(text("SELECT pg_advisory_xact_lock(717401637)"))
     last = db.scalars(select(AuditEvent).order_by(AuditEvent.seq.desc()).limit(1)).first()
     prev = last.hash if last else GENESIS
     ts = utcnow()

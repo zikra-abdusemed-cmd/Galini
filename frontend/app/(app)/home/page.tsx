@@ -6,6 +6,9 @@ import { PageContainer } from "@/components/ui/FeatureLayout";
 import { api } from "@/lib/api";
 import { useI18n, type Key } from "@/lib/i18n";
 import { localizeField, type GuidanceCatalog } from "@/lib/i18n/content";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { awarenessLabels, awarenessStats, education } from "@/lib/i18n/awareness";
+import { SurvivorConsultationOverview } from "@/features/survivor-dashboard/SurvivorConsultationOverview";
 import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useState } from "react";
@@ -23,6 +26,7 @@ const areas: { href: string; title: Key; body: Key }[] = [
 
 export default function HomePage() {
   const { t, lang } = useI18n();
+  const { me } = useAuth();
   const [catalog, setCatalog] = useState<GuidanceCatalog | null>(null);
   const scenarios = catalog?.scenarios.map((scenario) => ({ id: scenario.id, ...localizeField(scenario, "title", lang) })) ?? [];
   const companionCopy = {
@@ -99,6 +103,19 @@ export default function HomePage() {
       </section>
 
       <p className="mt-8 max-w-2xl text-xs leading-5 text-muted">{t("home.privacy")}</p>
+
+      {me?.role === "lawyer" && <Link href="/lawyer/dashboard" className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-pink-700 px-4 font-medium text-white">{t("role.lawyer")} · {t("dash.title")}</Link>}
+      {me?.role === "psychologist" && <Link href="/psychologist/dashboard" className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-pink-700 px-4 font-medium text-white">{t("role.psychologist")} · {t("dash.title")}</Link>}
+      {me?.role === "counselor" && <Link href="/counsellor/dashboard" className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-pink-700 px-4 font-medium text-white">{t("role.counselor")} · {t("dash.title")}</Link>}
+      <SurvivorConsultationOverview />
+      {(me?.role === "user" || me?.role === "survivor") && <section aria-labelledby="survivor-awareness" className="mt-10 rounded-2xl border border-line bg-white p-5 sm:p-7">
+        <p className="text-xs font-semibold uppercase tracking-wide text-pink-700">{awarenessLabels[lang].statistics}</p>
+        <h2 id="survivor-awareness" className="mt-2 font-display text-2xl font-semibold">{awarenessLabels[lang].awareness}</h2>
+        {lang !== "en" && <p lang={lang} className="mt-2 text-sm text-muted">{awarenessLabels[lang].draft}</p>}
+        <p lang="en" className="mt-3 max-w-3xl text-sm leading-6 text-muted"><strong className="mr-1 font-display text-xl text-pink-700">{awarenessStats[0]!.value}</strong>{awarenessStats[0]!.detail} <a className="underline" href={awarenessStats[0]!.url} target="_blank" rel="noreferrer">{awarenessStats[0]!.organization} · {awarenessStats[0]!.published}</a></p>
+        <h3 className="mt-5 font-semibold">{awarenessLabels[lang].education}</h3>
+        <ul className="mt-2 grid gap-3 sm:grid-cols-3">{education[lang].slice(0, 3).map((item) => <li key={item.title} lang={lang} className="rounded-xl bg-beige-50 p-3"><p className="font-medium">{item.title}</p><p className="mt-1 text-sm leading-5 text-muted">{item.body}</p></li>)}</ul>
+      </section>}
     </PageContainer>
   );
 }

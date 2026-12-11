@@ -460,6 +460,95 @@ Branch `feature/final-judges-feedback`, assessment baseline `5cc9436`. The judge
 - **REVIEW REQUIRED / PENDING** — Qualified linguistic review of interface drafts and sensitive Amharic, Oromo, and Tigrinya content remains open. Edge verified representative flows at 375px in four languages. A wider responsive, keyboard-only, and screen-reader audit remains pending. Recorded verification is 165 focused backend tests, 31 frontend unit tests, typecheck, and production build passed. ESLint was unavailable. After integration, rerun the backend and frontend suites, typecheck, build and lint when available, and smoke-test guest non-persistence, locale fallback, private guards and lock/logout, email verification, encrypted saved Guidance, referrals, Vault and Telegram. Integrated results are pending.
 - **Shared files** — Review `backend/app/main.py`, `backend/app/core/auth.py`, `backend/app/modules/assistant/router.py`, and `backend/app/modules/support/router.py` with Member 2. Coordinate frontend changes in `middleware.ts`, `lib/api.ts`, `lib/auth/AuthContext.tsx`, login/register, Evidence and Support pages, the public landing, and `lib/i18n/`. Preserve guest statelessness, Guidance locale metadata, private auth/CSRF and referral boundaries, and Telegram's current contract. Keep the merged API contract in `docs/integration-guide.md`.
 
+### Confirmed Backend-Frontend API Agreement
+
+Date: 2026-12-11. These integration decisions were supplied in the frontend task brief and remain subject to reconciliation with the teammate's actual OpenAPI specification.
+
+1. APIs use the existing `/api/v1/` prefix and backend response conventions.
+2. Internal roles are `lawyer`, `psychologist`, and `counselor`; the interface displays **Counsellor**.
+3. Legacy `therapist` functionality remains separate.
+4. Role-specific responses omit unauthorized sensitive fields completely.
+5. Admin data is limited to workflow and assignment metadata, without descriptions, survivor contact information, or confidential notes.
+6. Consent is checked by the backend on every protected consultation access.
+7. Confidential notes are separate, encrypted, and restricted to their authorized author.
+8. Reassignment does not automatically transfer confidential notes.
+9. Existing backend encryption and key-management services are reused; no frontend encryption is introduced.
+10. Full appointment management is deferred until the core consultation workflow is complete.
+11. Guest access to public safety and support resources is preserved.
+12. Supported interface languages are English, Amharic, Afaan Oromo, and Tigrinya.
+13. The backend teammate completed Phase 1 RBAC on `feature/role-based-dashboards` (remote commit observed: `3b3be79`).
+14. The backend teammate is proceeding with professional registration, verification, admin approval, and consultation workflow implementation.
+15. This frontend branch is `feature/professional-dashboards1`.
+16. Actual endpoint specifications and OpenAPI documentation are pending.
+17. Provisional frontend paths and schemas must be reconciled before claiming full integration.
+
+#### Frontend work in this phase
+
+- Added lawyer, psychologist, and counsellor dashboards under `/lawyer/dashboard`, `/psychologist/dashboard`, and `/counsellor/dashboard`. Shared responsive UI covers overview, assigned consultation list/detail, status, optional appointment data, confidential-note boundaries, and read-only professional profile information.
+- Added separate provisional frontend response types for survivor, lawyer, psychologist, counsellor, and workflow-only admin metadata. The UI shows protected descriptions, alias, and contact preference only when the response explicitly reports granted consent. Status controls only appear for server-provided `allowed_actions`.
+- Added a survivor consultation overview and progress display to `/home`. It does not infer assignment, consent, appointment, or successful submission. It exposes cancellation only when the response explicitly includes `allowed_actions: ["cancel"]`, then calls the provisional cancel path. A missing consultation endpoint shows a pending-integration message rather than mock data.
+- Reused the source-backed Ethiopian awareness content present in the working tree on the survivor home. The displayed statistic links to its cited source; other language variants remain marked as drafts for qualified review.
+- Extended the existing four-locale dictionaries and kept English as a visibly flagged fallback for untranslated dashboard copy. New Oromo, Amharic, and Tigrinya wording is draft content and needs qualified review.
+- API paths and response mappings are centralized in `frontend/lib/api/consultations.ts`. All consultation reads use `no-store`; locked-session responses are forwarded to the existing lock handler. These endpoints remain provisional and are not connected to a deployed backend contract.
+- **API integration:** no new consultation endpoint is confirmed or connected. The survivor list and conditional cancel, professional list/detail/status/notes, and professional profile reads are provisional paths. Notes/profile editing and consent updates remain pending actual backend support.
+- No backend files or admin dashboard were added. Profile editing, consent changes, and appointment management await confirmed API support. Cancellation remains provisional until the endpoint is confirmed.
+
+#### Verification and remaining work
+
+- Frontend unit tests, including route-role and API-path checks: 39 passed across four test files.
+- Type checking: passed.
+- Production build: passed with `API_PROXY_TARGET=http://127.0.0.1:8000`; Next.js reported ESLint is not installed, so linting remains unavailable.
+- Existing backend suite: 234 passed, 2 failed. The failures are `test_registration_and_login_need_no_email_verification` (expected 404 for resend-verification, received 403) and `test_guest_routes_do_not_unlock_private_apis` (expected 401 for public `/providers`, received 200). No backend files were changed in this frontend task; the latter expectation also conflicts with the documented public provider route.
+- No browser-based role, responsive, keyboard, or screen-reader audit was performed in this phase. Backend tests and end-to-end consultation/consent/notes checks await the teammate's endpoints and schemas.
+- Reconcile all provisional response fields, status actions, and routes with OpenAPI before integration. Obtain qualified review for dashboard translations and sensitive safety content.
+
+#### Complete file inventory for this branch
+
+- **New routes:** `frontend/app/(app)/lawyer/dashboard/page.tsx`, `frontend/app/(app)/psychologist/dashboard/page.tsx`, `frontend/app/(app)/counsellor/dashboard/page.tsx`.
+- **New dashboard components and checks:** `frontend/features/professional-dashboard/ProfessionalDashboard.tsx`, `frontend/features/professional-dashboard/ProfessionalDashboard.test.ts`, `frontend/features/survivor-dashboard/SurvivorConsultationOverview.tsx`, `frontend/lib/api/consultations.ts`, `frontend/lib/api/consultations.test.ts`.
+- **Modified frontend integration:** `frontend/app/(app)/home/page.tsx`, `frontend/components/layout/AppShell.tsx`, `frontend/lib/api.ts`, `frontend/lib/api/client.ts`, `frontend/middleware.ts`, `frontend/types/chat.ts`.
+- **Modified localization and tests:** `frontend/lib/i18n/en.ts`, `frontend/lib/i18n/am.ts`, `frontend/lib/i18n/om.ts`, `frontend/lib/i18n/ti.ts`, `frontend/lib/i18n/i18n.test.ts`.
+- **Pre-existing awareness work preserved and included by the explicit push request:** `frontend/app/(public)/page.tsx`, `frontend/lib/i18n/awareness.ts`, `docs/landing-awareness-content.md`.
+- **Implementation record:** this appended section in `IMPLEMENTATION_STATUS.md`; no previous entries were removed or replaced.
+
+#### Awareness source review
+
+- The 24% physical-violence statistic shown on the survivor home is attributed to UNICEF's 2024/25 EDHS summary and linked to the source. The older 34% spousal-violence, 10% sexual-violence, 22.5% help-seeking, and 66% non-disclosure figures in the preserved awareness dataset were checked against the UN Women 2016 EDHS analysis and the DHS 2016 report; each remains labeled with its population, measure, and survey year.
+- The 19.8% partner-violence, 65% FGM/C, and 40.3% child-marriage entries were checked against UNFPA's Ethiopia GBV dashboard and retain the original data periods and measures. UNICEF's 2024/25 summary reports newer child-marriage and FGM/C estimates; the preserved older values are explicitly labeled as historical and not directly comparable.
+- The 50% expected-negative-reaction figure was checked against Afrobarometer AD861 (23 September 2024) and remains labeled as public perception, not violence prevalence or survivor experience.
+
+## Role-based dashboards Phase 1 — Backend authorization — 2026-12-11
+
+- Implemented on `feature/role-based-dashboards` at integrated baseline `4b86d73`. Guest Guidance, general safety, emergency contacts, and provider discovery remain public. Consultation submission requires an unlocked survivor account, session CSRF outside demo mode, consent, and an eligible listing under the integrated directory rules. The request owner comes from the session. Consultation text and contact preferences use the existing encrypted storage path.
+- Lawyer, psychologist, counselor, and legacy therapist chat accounts require verification for their current role and assignment to the conversation. HTTP chat and live WebSocket delivery recheck authorization. Survivors control blocking and deletion. Admins retain directory administration and have the same ownership restrictions as other accounts for private Vault records, notes, saved Guidance, and messages. Registration creates survivor accounts.
+- Migration `0005_professional_verification` separates role-specific credentials from account email confirmation. It preserves verified local and demo legacy professional roles, including `therapist`. Operations must review credentials for passwordless, email-linked professional accounts whose old flag could represent email confirmation. Role provisioning, credential review, and revocation remain operational processes. The existing chat interface recognizes the new role values in English, Amharic, Afaan Oromo, and Tigrinya.
+- Verification covered 132 backend tests across the regression run and a rerun of two corrected baseline assertions. The final authorization and WebSocket run passed 14 tests. Frontend typecheck and all 31 frontend tests passed. SQLite upgrades passed on a fresh database and from revision `0004_remove_email_verification` with an existing therapist.
+- PostgreSQL migration and rollout validation remain pending. Consultation delivery, clinician notes as a separate resource, and role-based dashboards are outside this phase. See the [Phase 1 API permissions](docs/integration-guide.md#role-based-dashboard-phase-1-api-permissions).
+
+## Role-based dashboards Phase 2 — Professional applications — 2026-12-11
+
+- Added submission, personal status and pending withdrawal for lawyer, psychologist and counselor applicants. Administrators have a filtered review queue, restricted application details, and approval and rejection actions. Legacy therapists retain their existing role and credential path.
+- Migration `0006_professional_applications` adds a partial unique index for one pending application per account. Decisions use a conditional update of pending state. Approval updates the account role, role-specific verification, application, audit event and session revocations atomically. Revoked WebSockets are closed in the approving process and remain subject to Phase 1 session checks on inbound traffic and delivery.
+- Credential summaries and private review reasons use the existing authenticated encryption service. Summaries and audit events omit sensitive text. The API requires a non-demo administrator for review, rejects self-decisions, and checks the session CSRF token on writes. Existing private record ownership remains account-scoped.
+- Added protected application and review pages and localized the interface in English, Amharic, Afaan Oromo and Tigrinya. See the [Phase 2 API contract](docs/integration-guide.md#role-based-dashboards-phase-2-professional-applications).
+- Verification passed for 137 backend regression tests, six focused Phase 2 tests, 31 frontend tests, TypeScript and the production build. The build reported the existing missing ESLint dependency. A loopback production-route smoke test passed for guest, survivor and administrator access. SQLite passed migration 0005, the upgrade from 0005 to 0006, and a fresh upgrade to 0006. PostgreSQL DDL compiled with the partial unique index. Live PostgreSQL execution and qualified linguistic review remain pending.
+- An administrator verifies credentials independently and records the outcome in Galini. Registry integration, document uploads, consultation delivery and a full admin dashboard remain outside Phase 2.
+
+## Role-based dashboards Phase 3 — Consultation workflow API — 2026-12-11
+
+- Added survivor submission, ownership-scoped status and detail, cancellation, and consent updates. Verified lawyer, psychologist, and counselor accounts opt in through their consultation profile. Administrators can assign and reassign matching active professionals and view workflow metadata. The existing legacy therapist role remains available through Phase 1 chat.
+- Consultation mutations check the last observed version. Appointment scheduling remains deferred. Reassignment immediately removes the former professional's access and clears the consent scopes. The survivor must consent again before the replacement can read the case. Identity is anonymous by default, with separate permissions to share the description, contact and account alias.
+- Consultation descriptions, contact fields and confidential notes use the existing AES-GCM private text service. Notes are visible only to their author within the current authorized assignment. Audit events record state, assignment and consent metadata without private text. Directory-based requests retain their existing encrypted records and consent semantics; they are not imported into the new assignment queue.
+- See the [Phase 3 API contract](docs/integration-guide.md#role-based-dashboards-phase-3-consultation-workflow) for exact bodies, role-specific responses, pagination, state transitions and errors. No dashboard or localization files changed.
+- Verification passed for 110 backend regression tests and seven focused consultation checks, including the legacy endpoint, assignment races and consent withdrawal during note creation. Migration `0007_consultation_workflow` passed on fresh SQLite and from revision 0006 with an unchanged legacy consultation row. PostgreSQL schema DDL compiled; live PostgreSQL migration and concurrency testing remain pending.
+
+## Role-based dashboards Phase 4 — Administrator workspace — 2026-12-11
+
+- Added a responsive administrator workspace at `/admin` with database-backed role, professional, application, consultation and provider counts. The account directory supports search, filtering and pagination and reports current session state. It grants no direct account mutation permissions; professional promotion still uses Phase 2 review.
+- Integrated the Phase 2 credential review page, Phase 3 consultation queue and assignment actions, and the existing provider create/edit workflow with source and verification details. Reassignment confirmation explains fresh consent and loss of access for the former professional. Administrative activity exposes only the action, timestamp and event ID for an explicit allowlist.
+- New reads require an unlocked, non-demo administrator. Provider writes use the session-bound CSRF token. Dashboard and audit responses omit private survivor records and sensitive audit payloads. Localized the interface in English, Amharic, Afaan Oromo and Tigrinya. See the [Phase 4 API contract](docs/integration-guide.md#role-based-dashboards-phase-4-administration).
+- Verification passed for 143 backend regression tests, four focused admin/provider checks, 31 frontend tests, TypeScript and the production build. The build reported the existing missing ESLint dependency. No database migration is required.
+- A local production-build smoke test in Edge at 375 px used fictional accounts to verify the overview, user search, credential approval, consultation assignment and reassignment, provider editing, audit activity and four-language switching. Guest and survivor requests to administrator pages were redirected. Qualified linguistic and broader assistive-technology review remain pending.
 ### AI Chat Translator — Google Cloud NMT — 2026-12-12
 
 - **Branch / worktree** — `feature/ai-chat-translator` in the sibling worktree `Galini-ai-chat-translator`, isolated from `feature/professional-dashboards1`.
