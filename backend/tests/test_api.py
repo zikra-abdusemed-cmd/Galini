@@ -13,11 +13,6 @@ def register(client: TestClient, email: str = "user@example.com"):
         json={"email": email, "password": "correct-horse-battery", "display_name": "Ada"},
     )
     assert response.status_code == 200, response.text
-    from app.core.auth import User
-    with client.app.state.session_factory() as db:
-        account = db.get(User, response.json()["data"]["id"])
-        account.verified = True
-        db.commit()
     return response.json()["data"]
 
 
@@ -27,37 +22,20 @@ def test_health(client: TestClient):
     assert response.json()["data"]["status"] == "ok"
 
 
-def test_email_verification_and_public_assistance(client: TestClient, monkeypatch):
-    from app.core import auth
-    sent = []
-    monkeypatch.setattr(auth, "_send_verification", lambda email, token: sent.append((email, token)))
-    response = client.post("/api/v1/auth/register", json={"email":"pending@example.com", "password":"correct-horse-battery"})
-    assert response.status_code == 200 and response.json()["data"]["verification_pending"]
-    assert sent and sent[0][0] == "pending@example.com"
-    assert client.post("/api/v1/auth/login", json={"email":"pending@example.com", "password":"correct-horse-battery"}).json()["error"]["code"] == "EMAIL_VERIFICATION_REQUIRED"
+def test_registration_and_login_need_no_email_verification(client: TestClient):
+    response = client.post("/api/v1/auth/register", json={"email":"new-user@example.com", "password":"correct-horse-battery"})
+    assert response.status_code == 200
+    assert "verification_pending" not in response.json()["data"]
     headers = auth_headers(response.json()["data"]["csrf_token"])
-    assert client.get("/api/v1/evidence", headers=headers).status_code == 403
+    assert client.get("/api/v1/evidence", headers=headers).status_code == 200
     assert client.get("/api/v1/providers").status_code == 200
     assert client.get("/api/v1/emergency-contacts").json()["data"]["items"]
     assert client.post("/api/v1/assistant/guidance", json={"content":"I need help"}).status_code == 200
-    generic_resend = client.post("/api/v1/auth/resend-verification", json={"email":"not-an-account@example.com"})
-    assert "If an unverified account exists" in generic_resend.json()["data"]["message"]
-    invalid = client.post("/api/v1/auth/verify-email", json={"token":"x" * 40})
-    assert invalid.status_code == 400
-    expired = client.post("/api/v1/auth/register", json={"email":"expired@example.com", "password":"correct-horse-battery"})
-    expired_token = sent[-1][1]
-    from app.core.auth import EmailVerificationToken
-    from app.core.database import utcnow
-    from datetime import timedelta
-    with client.app.state.session_factory() as db:
-        record = db.get(EmailVerificationToken, __import__("hashlib").sha256(expired_token.encode()).hexdigest())
-        record.expires_at = utcnow() - timedelta(seconds=1)
-        db.commit()
-    assert client.post("/api/v1/auth/verify-email", json={"token":expired_token}).status_code == 400
-    assert client.post("/api/v1/auth/verify-email", json={"token":sent[0][1]}).json()["data"]["verified"]
-    assert client.post("/api/v1/auth/verify-email", json={"token":sent[0][1]}).status_code == 400
-    logged_in = client.post("/api/v1/auth/login", json={"email":"pending@example.com", "password":"correct-horse-battery"})
-    assert logged_in.status_code == 200 and logged_in.json()["data"]["verified"]
+    assert client.post("/api/v1/auth/verify-email", json={"token":"x" * 40}).status_code == 404
+    assert client.post("/api/v1/auth/resend-verification", json={"email":"new-user@example.com"}).status_code == 404
+    logged_in = client.post("/api/v1/auth/login", json={"email":"new-user@example.com", "password":"correct-horse-battery"})
+    assert logged_in.status_code == 200
+    assert client.get("/api/v1/evidence").status_code == 200
 
 
 def test_guidance_message_is_encrypted_at_rest(client: TestClient):

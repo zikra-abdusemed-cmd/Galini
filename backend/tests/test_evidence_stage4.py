@@ -39,10 +39,6 @@ def account(name):
     )
     assert response.status_code == 200
     data = response.json()["data"]
-    from app.core.auth import User
-    with app.state.session_factory() as db:
-        db.get(User, data["id"]).verified = True
-        db.commit()
     return client, data["id"], {"X-CSRF-Token": data["csrf_token"]}
 
 

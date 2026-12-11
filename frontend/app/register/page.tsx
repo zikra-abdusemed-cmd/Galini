@@ -6,11 +6,14 @@ import { PrivacyNotice } from "@/components/ui/Feedback";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
 import { errorText, useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth/AuthContext";
+import type { Me } from "@/types/chat";
 import Link from "next/link";
 import { useState } from "react";
 
 export default function RegisterPage() {
   const { t } = useI18n();
+  const { signedIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -27,7 +30,7 @@ export default function RegisterPage() {
     setPending(true);
     setError(null);
     try {
-      await api("/api/v1/auth/register", {
+      const response = await api<{data: Me}>("/api/v1/auth/register", {
         method: "POST",
         body: JSON.stringify({
           email,
@@ -35,6 +38,7 @@ export default function RegisterPage() {
           display_name: displayName || null,
         }),
       });
+      signedIn(response.data);
       setRegistered(true);
     } catch (err) {
       setError(errorText(err, t));
@@ -49,9 +53,9 @@ export default function RegisterPage() {
       <Link href="/emergency" className="mb-4 text-sm text-pink-700 underline">Emergency contacts (no account needed)</Link>
       <h1 className="font-display text-4xl">{t("auth.createTitle")}</h1>
       {registered ? <div className="mt-6 rounded-xl border border-pink-200 bg-pink-50 p-4" role="status">
-        <p className="font-semibold">Check your email to verify your account.</p>
-        <p className="mt-2 text-sm">Open the verification link within 30 minutes. You can still use Get Guidance, Find Support, and emergency information without an account.</p>
-        <Link className="mt-3 inline-block text-pink-700 underline" href="/login">Continue to sign in</Link>
+        <p className="font-semibold">Your account is ready.</p>
+        <p className="mt-2 text-sm">You can sign in with your email and password. You can also use Get Guidance, Find Support, and emergency information without an account.</p>
+        <Link className="mt-3 inline-block text-pink-700 underline" href="/home">Continue to Galini</Link>
       </div> : null}
       <p className="mt-2 text-sm text-muted">{t("auth.createIntro")}</p>
       {!registered ? <form className="mt-8 space-y-4" onSubmit={onSubmit}>

@@ -61,7 +61,7 @@ For a hosted hackathon deployment, see [DEPLOYMENT.md](DEPLOYMENT.md). Hosted ev
 - Do not use real survivor data.
 - The support directory contains source-backed records for EWLA, AWSAD, UNHCR Ethiopia, Menelik II and Gandhi Memorial One-Stop Centres, and Setaweet. A source review is not direct provider confirmation; records disclose pending and inactive status.
 - Guest access is available at `/guidance`, `/support-directory`, and `/emergency` without registration.
-- Email verification uses the existing SMTP settings in `.env.example`; configure the public frontend URL and verified sender before expecting delivery.
+- Password reset emails use the SMTP settings in `.env.example`; account registration and sign-in do not require email verification.
 - Application-level AES-256-GCM encrypts assistant conversation text and consultation request text/contact preference with `GALINI_CHAT_KEY`. Keep this key backed up separately from the database.
 - Quick exit opens Wikipedia by default; it does not wipe history.
 - Hash verification only shows that file bytes match.

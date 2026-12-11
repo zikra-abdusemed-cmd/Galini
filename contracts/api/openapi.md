@@ -13,7 +13,7 @@ Public guest endpoints:
 - `POST /api/v1/assistant/guidance` returns reviewed, scenario-based guidance without saving the submitted text.
 - `GET /api/v1/providers` and `GET /api/v1/providers/{id}` return public directory fields, including verification source and status.
 - `GET /api/v1/emergency-contacts` returns published contact details with source and verification date; pending and inactive numbers have no call link.
-- `POST /api/v1/auth/verify-email` consumes a 30-minute single-use token. `POST /api/v1/auth/resend-verification` uses a generic response.
+- Registration and sign-in do not require email verification. `/forgot-password` and `/reset-password` remain available for account recovery.
 
 Administrator support endpoints (authenticated `admin` role and CSRF header):
 

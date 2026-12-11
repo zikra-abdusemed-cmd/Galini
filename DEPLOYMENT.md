@@ -20,7 +20,7 @@ The active application uses the shared Galini session/auth system and expects th
 - `GALINI_ENV=production`
 - `GALINI_DEMO_AUTH=0` (demo personas are off; startup seeds source-backed support listings and removes legacy demo listings)
 - `GALINI_CHAT_KEY` (required in production; 32 random bytes base64url, protects chat, assistant guidance and consultation text)
-- `GALINI_PUBLIC_URL`, `GALINI_SMTP_HOST`, `GALINI_SMTP_PORT`, `GALINI_SMTP_USER`, `GALINI_SMTP_PASSWORD`, `GALINI_SMTP_FROM`, `GALINI_SMTP_STARTTLS` (SMTP verification and password reset delivery; configure a verified sender and HTTPS frontend URL)
+- `GALINI_PUBLIC_URL`, `GALINI_SMTP_HOST`, `GALINI_SMTP_PORT`, `GALINI_SMTP_USER`, `GALINI_SMTP_PASSWORD`, `GALINI_SMTP_FROM`, `GALINI_SMTP_STARTTLS` (optional SMTP password-reset delivery; configure a verified sender and HTTPS frontend URL)
 - `EVIDENCE_ENCRYPTION_KEY`: a Fernet key
 - `DATABASE_URL`: a PostgreSQL URL; `postgres://` and `postgresql://` are normalized automatically
 - `GEMINI_API_KEY`: optional; enables opt-in Amharic/English translation
@@ -43,7 +43,7 @@ Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotatin
 
 The Blueprint connects the API to Render Postgres using its internal connection string. Back up an existing database before deploying this update, then run `alembic upgrade head` from `backend/` with the production database URL. Startup retains an MVP `create_all` compatibility fallback. Keep the existing `GALINI_CHAT_KEY` so legacy assistant and consultation text can be migrated and decrypted. The first deployment to a new cloud database starts empty; local SQLite accounts and local uploads are not copied automatically. Render Postgres plan availability, storage, expiry, and backup features vary by plan, so confirm the current terms in the Render dashboard before creating the database.
 
-Email verification uses the same SMTP variables as password reset (`GALINI_PUBLIC_URL`, `GALINI_SMTP_*`). Set the public HTTPS frontend origin and a verified sender. The link expires after 30 minutes; resend has a short cooldown and process-local IP limit, so retain an ingress rate limit for multi-worker deployments. A newly registered account is pending verification and cannot use protected modules. Guest `/guidance`, `/support-directory`, and `/emergency` pages remain public.
+New accounts can sign in and use protected modules immediately; account email ownership is not checked. SMTP is only needed if password-reset links should be delivered. Password reset uses `GALINI_PUBLIC_URL` and the `GALINI_SMTP_*` settings. Guest `/guidance`, `/support-directory`, and `/emergency` pages remain public.
 
 ### Optional Galini Telegram bot
 

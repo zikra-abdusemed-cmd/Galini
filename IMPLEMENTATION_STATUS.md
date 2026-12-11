@@ -2,6 +2,29 @@
 
 Last reviewed: 2026-12-11 (security, authentication, and source-backed support directory)
 
+## Current follow-up: remove email verification (2026-12-11)
+
+Implementation is complete on `codex/security-auth-support`.
+
+### Changes made
+
+- Removed the email-verification token model, verification/resend endpoints, registration/login gating, and protected-route email check.
+- Removed the verification page, pending-verification shell, login resend action, and verification registration copy. New registrations can use accounts immediately.
+- Kept SMTP transport and `GALINI_PUBLIC_URL` for password-reset emails only; kept the separate verified-professional flag for chat profiles.
+- Added Alembic revision `0004_remove_email_verification` to remove the token table from upgraded databases.
+- Updated docs, environment comments, API contracts, and tests to explain that email ownership is no longer confirmed.
+
+### Verification
+
+- Backend focused auth/API tests: 17 passed.
+- Full backend suite: 206 passed.
+- Fresh SQLite Alembic upgrade: passed through `0004_remove_email_verification`.
+- Frontend `npm run typecheck`: passed after rebuilding generated route types.
+- Frontend `npm test`: 14 passed.
+- Frontend `npm run build`: passed; `/verify-email` is absent from generated routes. Next.js emitted the existing missing-ESLint warning.
+- `git diff --check`: passed.
+- Changes are ready to commit and push on this branch.
+
 ## Current follow-up: source-backed support directory (2026-12-11)
 
 Implementation is complete on branch `codex/security-auth-support`.
@@ -40,8 +63,7 @@ The security and authentication changes are completed on branch `codex/security-
 
 ### Implemented in this update
 
-- Added Galini-native email verification: 30-minute random single-use tokens, hashed token storage, generic resend responses, a two-minute per-account cooldown, a three-per-15-minute per-IP production limit across registration/resend, pending-registration UI, verification page, and unverified login/protected-route gating. No second auth provider was introduced.
-- Added a pending-verification screen in the shared app shell; it hides protected pages and links back to public assistance until the user verifies.
+- Earlier email-verification work was removed by the current follow-up above. Registration/login now use the shared password/session system without email ownership checks.
 - Preserved guest access through `/guidance`, `/support-directory`, `/emergency`, `GET /api/v1/providers`, `GET /api/v1/providers/{id}`, and `GET /api/v1/emergency-contacts`.
 - Added AES-256-GCM row-bound encryption for assistant messages and consultation message/contact-preference fields using the existing backend-only `GALINI_CHAT_KEY`. Startup migrates legacy plaintext assistant and consultation rows while preserving IDs and text content in ciphertext.
 - Added database fields for provider contact details, eligibility, source, verification date, and verification status. The current directory now uses source-backed Ethiopian provider records; see the follow-up section above. No seeded provider has been directly verified.
@@ -60,9 +82,8 @@ The security and authentication changes are completed on branch `codex/security-
 
 ### Remaining verification and operational work
 
-- Configure production SMTP values and the HTTPS `GALINI_PUBLIC_URL`; delivery cannot be confirmed from this local environment.
+- Configure production SMTP values and HTTPS `GALINI_PUBLIC_URL` if password-reset delivery is required; delivery cannot be confirmed from this local environment.
 - Apply the database migration to a backed-up deployment and keep the existing `GALINI_CHAT_KEY`; legacy storage pages, WAL files and backups can retain plaintext.
-- The resend IP rate limiter is process-local; production ingress/shared rate limiting is still required for multi-worker deployments.
 - Source review supports the listed information; direct provider checks, emergency test calls, and referral arrangements remain pending.
 - Emergency contacts are sourced from published agency pages and have not been confirmed by direct test calls.
 - Actual provider referral transmission is not implemented; consultation requests remain consented, encrypted records stored in Galini only. Administrator APIs exist, but there is no self-service admin UI or automatic review scheduler.
@@ -297,7 +318,7 @@ Never commit any of these values.
 ### Authentication hardening
 
 - Add account recovery without exposing whether an email exists.
-- Add email verification if real accounts are used outside the demo.
+- Email ownership is not verified; communicate this limitation and ensure recovery addresses are entered correctly.
 - Add stronger login/register rate limiting backed by Redis or the database for multi-worker deployments.
 - Add session revocation for all active sessions after password changes.
 - Added secure password-reset workflows from the deployment branch: generic recovery responses, hashed single-use expiring reset tokens, session revocation after reset, and optional SMTP delivery configuration.

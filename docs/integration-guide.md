@@ -10,7 +10,6 @@ Auth: HttpOnly session cookie `galini_session`. State-changing requests must sen
 | Module | Method | Path |
 | --- | --- | --- |
 | Auth | POST | `/auth/register` `/auth/login` `/auth/logout` `/auth/reauthenticate` |
-| Auth | POST | `/auth/verify-email` `/auth/resend-verification` (public; pending accounts) |
 | Auth | GET | `/auth/me` |
 | Assistant | GET | `/assistant/scenarios` (public) |
 | Assistant | POST | `/assistant/guidance` (public, does not persist input) |
@@ -39,7 +38,7 @@ Admin support routes require an authenticated account with role `admin` and a CS
 
 ## Frontend routes
 
-`/`, `/login`, `/register`, `/verify-email`, `/home`, `/assistant`, `/guidance`, `/support`, `/support-directory`, `/emergency`, `/evidence`, `/safety-plan`, `/privacy`
+`/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/home`, `/assistant`, `/guidance`, `/support`, `/support-directory`, `/emergency`, `/evidence`, `/safety-plan`, `/privacy`
 
 ## Assumptions
 

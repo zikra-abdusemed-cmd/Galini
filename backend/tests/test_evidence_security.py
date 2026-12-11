@@ -23,10 +23,6 @@ def signed_in(client: TestClient, name: str) -> dict[str, str]:
         json={"email": f"{name}-{uuid4().hex}@example.com", "password": PASSWORD},
     )
     assert response.status_code == 200
-    from app.core.auth import User
-    with app.state.session_factory() as db:
-        db.get(User, response.json()["data"]["id"]).verified = True
-        db.commit()
     session_cookie = next(
         value for value in response.headers.get_list("set-cookie")
         if value.startswith("galini_session=")

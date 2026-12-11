@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { QuickExit } from "@/components/shared/QuickExit";
 import { DemoSignIn } from "@/features/auth/DemoSignIn";
@@ -25,31 +25,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   if (status === "loading") return <main className="grid min-h-dvh place-items-center text-muted">{t("common.loading")}</main>;
   if (status === "signedOut") return <DemoSignIn />;
-  if (status === "pendingVerification") return <PendingVerification />;
   if (status === "locked") return <LockScreen />; // children are NOT rendered: their data leaves memory
   return <PrivacyProvider><Frame>{children}</Frame></PrivacyProvider>;
-}
-
-function PendingVerification() {
-  const { me, signOut } = useAuth();
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
-  async function resend() {
-    if (!me?.email) return;
-    try {
-      const { api } = await import("@/lib/api");
-      await api("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email: me.email }) });
-      setSent(true); setError("");
-    } catch { setError("The request could not be completed. Please try again shortly."); }
-  }
-  return <main className="mx-auto max-w-xl px-5 py-14"><h1 className="font-display text-3xl">Verify your email</h1>
-    <p className="mt-4">Check {me?.email} for a verification link. Protected account features remain unavailable until verification.</p>
-    {sent ? <p className="mt-4" role="status">If an unverified account exists for that email, instructions will be sent.</p> : null}
-    {error ? <p className="mt-4 text-danger" role="alert">{error}</p> : null}
-    <button className="mt-5 rounded-xl bg-pink-700 px-4 py-3 text-white" onClick={() => void resend()}>Resend verification email</button>
-    <div className="mt-6 flex gap-4 text-sm"><a className="underline" href="/guidance">Get Guidance</a><a className="underline" href="/support-directory">Find Support</a><a className="underline" href="/emergency">Emergency</a></div>
-    <button className="mt-6 text-sm underline" onClick={() => void signOut()}>Sign out</button>
-  </main>;
 }
 
 function Frame({ children }: { children: ReactNode }) {

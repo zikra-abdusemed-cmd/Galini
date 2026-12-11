@@ -25,11 +25,11 @@
 ## Honest limitations
 
 Quick exit and session lock reduce on-screen exposure only. They do not erase browser history, OS logs, DNS, or monitoring software. Hash matches are integrity checks, not legal proof.
-# Email verification and private text storage
+# Account recovery and private text storage
 
-New password accounts remain unverified until a 30-minute, single-use email link is submitted to `POST /api/v1/auth/verify-email`. Tokens are random bearer values; only SHA-256 token hashes are stored. Registration and `POST /api/v1/auth/resend-verification` limit each IP to three verification-email requests per 15 minutes. Resend also returns the same generic response for unknown and unverified addresses and applies a two-minute per-account cooldown. Production should also apply a shared rate limit at the ingress because the in-process IP limiter is not coordinated across workers.
+Email verification is not required. Registration starts a server-side session, and new and existing password accounts can sign in and use protected routes without proving control of the email address. This means a mistyped or inaccessible address can prevent password recovery; use a valid address and password manager. Galini's shared server session auth remains the sole auth system. Public guest guidance, provider browse/detail, and emergency contacts require no account.
 
-SMTP uses the existing `GALINI_SMTP_*` settings and `GALINI_PUBLIC_URL`; configure a verified sender, authenticated SMTP, STARTTLS, and the exact frontend origin. The frontend route is `/verify-email`. The link is consumed by a POST so opening it does not verify the address. No provider-native auth service is used; Galini's shared server session auth remains the sole auth system. Public guest guidance, provider browse/detail, and emergency contacts require no account. Private account routes reject unverified users.
+Password recovery uses the existing `GALINI_SMTP_*` settings and `GALINI_PUBLIC_URL`. Configure a verified sender, authenticated SMTP, STARTTLS, and the exact frontend origin if reset email delivery is needed. Reset tokens are single-use and stored as SHA-256 hashes; account-existence responses are generic. If SMTP is not configured or available, users cannot receive recovery links.
 
 Consultation text and assistant user/response content use AES-256-GCM with a fresh 96-bit random nonce and row-bound associated data, using the existing `GALINI_CHAT_KEY` (32 random bytes, base64url). Chat message bodies already use the same AEAD primitive. The key remains backend-only and separate from database content. Evidence files and evidence metadata continue to use the separate `EVIDENCE_ENCRYPTION_KEY` Fernet format. Never rotate either key without a planned re-encryption and backup procedure.
 

@@ -3,35 +3,36 @@
 import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PublicHeader } from "@/components/layout/QuickExit";
-import { api, ApiClientError } from "@/lib/api";
+import { api } from "@/lib/api";
 import { errorText, useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth/AuthContext";
+import type { Me } from "@/types/chat";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function LoginPage() {
   const { t } = useI18n();
+  const { signedIn } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [verificationRequired, setVerificationRequired] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setPending(true);
     setError(null);
-    setVerificationRequired(false);
     try {
-      await api("/api/v1/auth/login", {
+      const response = await api<{data: Me}>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
+      signedIn(response.data);
       router.replace("/home");
     } catch (err) {
       setError(errorText(err, t));
-      setVerificationRequired(err instanceof ApiClientError && err.body.code === "EMAIL_VERIFICATION_REQUIRED");
     } finally {
       setPending(false);
     }
@@ -69,11 +70,6 @@ export default function LoginPage() {
           />
         </div>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
-        {verificationRequired ? <button type="button" className="text-sm text-pink-700 underline" onClick={async () => {
-          try { await api("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) });
-            setError("If an unverified account exists for that email, instructions will be sent."); }
-          catch { setError("The request could not be completed. Please try again shortly."); }
-        }}>Resend verification email</button> : null}
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? t("auth.signingIn") : t("auth.signIn")}
         </Button>
