@@ -1,0 +1,39 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
+
+export default function AuthCallbackPage() {
+  const router = useRouter();
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const token = params.get("access_token");
+    const query = new URLSearchParams(window.location.search);
+    const tokenHash = query.get("token_hash");
+    const type = query.get("type");
+    const next = params.get("next") || "/home";
+    if (!token && tokenHash && type === "signup") {
+      router.replace("/login?verified=1");
+      return;
+    }
+    if (!token) {
+      router.replace("/login?verified=1");
+      return;
+    }
+    window.history.replaceState(null, "", window.location.pathname);
+    void api("/api/v1/auth/callback", {
+      method: "POST",
+      body: JSON.stringify({ access_token: token }),
+    }).then(() => router.replace(next.startsWith("/") ? next : "/home"))
+      .catch(() => setError(true));
+  }, [router]);
+
+  return <main className="mx-auto flex min-h-screen max-w-md items-center px-4">
+    <p role={error ? "alert" : "status"} className="text-sm text-muted">
+      {error ? "This verification link is invalid or expired. Request a new link, then try again." : "Verifying your email…"}
+    </p>
+  </main>;
+}

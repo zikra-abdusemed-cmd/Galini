@@ -2,6 +2,19 @@
 
 This deployment keeps the existing FastAPI account system. Render hosts the API and PostgreSQL database; Supabase Storage holds encrypted evidence files; Vercel hosts the Next.js frontend. The browser talks to the API through the Next.js rewrite, so session cookies stay on the frontend origin.
 
+## Supabase email authentication (staged rollout)
+
+The API can delegate email/password identity and email verification to Supabase Auth while keeping Galini's server-side session cookie, CSRF protection, privacy lock, and per-user data ownership. Configure these Render variables to enable it:
+
+- `SUPABASE_AUTH_ENABLED=1`
+- `SUPABASE_AUTH_URL` (or reuse `SUPABASE_URL`, already used for evidence storage)
+- `SUPABASE_ANON_KEY` (the publishable/anon key; never use the service role key for auth requests)
+- `GALINI_PUBLIC_URL` set to the public frontend origin
+
+In Supabase, enable email confirmation and add `${GALINI_PUBLIC_URL}/auth/callback` and `${GALINI_PUBLIC_URL}/reset-password` to allowed redirect URLs. The built-in email sender is limited to team addresses and currently 2 messages per hour; configure custom SMTP for real users. Email verification and Supabase Auth are available on the Free plan, but dependable delivery to arbitrary addresses requires an SMTP provider, which may charge separately.
+
+Do not enable this switch against existing production accounts without an account migration plan. Password hashes cannot be imported as Supabase passwords, and existing rows are deliberately rejected with `ACCOUNT_MIGRATION_REQUIRED` rather than automatically joining private data based on an email match. Demo persona login remains separate and controlled by `GALINI_DEMO_AUTH`.
+
 > **Use exactly one API.** The website (Vercel `API_PROXY_TARGET`) and the Telegram webhook must point at the same API, `https://galini-api.onrender.com`, because each API deployment has its own database. Check with `curl -X POST <api>/api/v1/telegram/unlink`: the current API answers `401`. `/api/v1/health` also reports the deployed commit as `version`.
 
 ## 1. Create Supabase Storage

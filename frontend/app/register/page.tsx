@@ -18,6 +18,8 @@ export default function RegisterPage() {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [resent, setResent] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -28,7 +30,7 @@ export default function RegisterPage() {
     setPending(true);
     setError(null);
     try {
-      await api("/api/v1/auth/register", {
+      const result = await api<{ data: { verification_required?: boolean } }>("/api/v1/auth/register", {
         method: "POST",
         body: JSON.stringify({
           email,
@@ -36,6 +38,10 @@ export default function RegisterPage() {
           display_name: displayName || null,
         }),
       });
+      if (result.data.verification_required) {
+        setVerificationPending(true);
+        return;
+      }
       router.replace("/home");
     } catch (err) {
       setError(errorText(err, t));
@@ -48,8 +54,13 @@ export default function RegisterPage() {
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <PublicHeader />
       <h1 className="font-display text-4xl">{t("auth.createTitle")}</h1>
-      <p className="mt-2 text-sm text-muted">{t("auth.createIntro")}</p>
-      <form className="mt-8 space-y-4" onSubmit={onSubmit}>
+      <p className="mt-2 text-sm text-muted">{verificationPending ? "Check your email for a verification link before signing in." : t("auth.createIntro")}</p>
+      {verificationPending ? <p role="status" className="mt-5 text-sm text-muted">Your account is not active until you verify your email. You can return here to sign in after verification.</p> : null}
+      {verificationPending ? <button type="button" className="mt-3 text-sm text-pink-600 underline" onClick={async () => {
+        try { await api("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }); setResent(true); }
+        catch (err) { setError(errorText(err, t)); }
+      }}>{resent ? "Verification email requested." : "Resend verification email"}</button> : null}
+      {!verificationPending ? <form className="mt-8 space-y-4" onSubmit={onSubmit}>
         <div>
           <FieldLabel htmlFor="display">{t("auth.displayName")}</FieldLabel>
           <Input id="display" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
@@ -82,7 +93,7 @@ export default function RegisterPage() {
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? t("auth.creating") : t("auth.createAccount")}
         </Button>
-      </form>
+      </form> : null}
       <p className="mt-6 text-sm text-muted">
         {t("auth.haveAccount")}{" "}
         <Link href="/login" className="text-pink-600">
