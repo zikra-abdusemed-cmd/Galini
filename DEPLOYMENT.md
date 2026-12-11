@@ -56,6 +56,22 @@ Keep `GALINI_CHAT_KEY` and `EVIDENCE_ENCRYPTION_KEY` backed up securely. Rotatin
 
 The Blueprint connects the API to Render Postgres using its internal connection string. Back up an existing database before deploying this update, then run `alembic upgrade head` from `backend/` with the production database URL. Startup retains an MVP `create_all` compatibility fallback. Keep the existing `GALINI_CHAT_KEY` so legacy assistant and consultation text can be migrated and decrypted. The first deployment to a new cloud database starts empty; local SQLite accounts and local uploads are not copied automatically. Render Postgres plan availability, storage, expiry, and backup features vary by plan, so confirm the current terms in the Render dashboard before creating the database.
 
+### Initial administrator account
+
+There is no public or API path to create an administrator. After `alembic upgrade head`, provision the first admin once from a shell with access to the production `DATABASE_URL`:
+
+```bash
+cd backend
+GALINI_ENV=production DATABASE_URL='<production database url>' \
+  GALINI_ADMIN_EMAIL=admin@example.org \
+  GALINI_ADMIN_PASSWORD='<a long random password>' \
+  python -m app.provision_admin
+```
+
+The command prints `Admin account created` or `Admin account ... already exists`; it is safe to rerun and never resets passwords or promotes existing accounts. Sign in at `/login` with the email and password — admin accounts do not require email verification.
+
+Recovery if the admin is locked out: there is no self-service admin recovery by design. Provision a second admin the same way only if the email differs, or reset the password directly in the database with the same `scrypt` hashing used by `app.core.security.hash_password`. Never store admin credentials in the repository or frontend configuration.
+
 New accounts can sign in and use protected modules immediately; account email ownership is not checked. SMTP is only needed if password-reset links should be delivered. Password reset uses `GALINI_PUBLIC_URL` and the `GALINI_SMTP_*` settings. Guest `/guidance`, `/support-directory`, and `/emergency` pages remain public.
 
 ### Optional Galini Telegram bot

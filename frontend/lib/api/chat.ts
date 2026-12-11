@@ -15,8 +15,8 @@ export const authApi = {
 export const chatApi = {
   professionals: () => api<Professional[]>("GET", "/chat/available-professionals"),
   conversations: () => api<Conversation[]>("GET", "/chat/conversations"),
-  start: (professional_id: string, consent: boolean) =>
-    api<Conversation>("POST", "/chat/conversations", { professional_id, consent }),
+  start: (professional_id: string, consent: boolean, consultation_id?: string) =>
+    api<Conversation>("POST", "/chat/conversations", { professional_id, consent, consultation_id }),
   respond: (id: string, action: "accept" | "decline") =>
     api<Conversation>("POST", `/chat/conversations/${id}/respond`, { action }),
   end: (id: string) => api<Conversation>("POST", `/chat/conversations/${id}/end`),

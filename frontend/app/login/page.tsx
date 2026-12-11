@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { FieldLabel, Input } from "@/components/ui/Input";
 import { PublicHeader } from "@/components/layout/QuickExit";
 import { api } from "@/lib/api";
+import { roleHome } from "@/lib/auth/roles";
 import { errorKey, useI18n, type Key } from "@/lib/i18n";
+import type { Me } from "@/types/chat";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,17 +19,21 @@ export default function LoginPage() {
   const [error, setError] = useState<Key | null>(null);
   const [pending, setPending] = useState(false);
   const verified = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("verified") === "1";
+  const nextParam = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
+  const next = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setPending(true);
     setError(null);
     try {
-      await api("/api/v1/auth/login", {
+      const result = await api<{ data: Me }>("/api/v1/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      router.replace("/home");
+      const role = result.data?.role;
+      const verifiedPro = ["lawyer", "psychologist", "counselor", "therapist"].includes(role ?? "") && result.data?.verified;
+      router.replace(next && !(next === "/professional-application" && verifiedPro) ? next : roleHome(role));
     } catch (err) {
       setError(errorKey(err));
     } finally {

@@ -204,8 +204,8 @@ export function useChat() {
   const patchConv = useCallback((c: Conversation) => setConvs((cs) => cs.map((x) => (x.id === c.id ? c : x))), []);
 
   const actions = {
-    async start(professionalId: string, consent: boolean, intro: string) {
-      const conv = await chatApi.start(professionalId, consent);
+    async start(professionalId: string, consent: boolean, intro: string, consultationId?: string) {
+      const conv = await chatApi.start(professionalId, consent, consultationId);
       setConvs((cs) => [conv, ...cs.filter((c) => c.id !== conv.id)]);
       select(conv.id);
       if (intro.trim()) await send(conv.id, intro.trim());

@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/ui/Feedback";
 import { PageContainer } from "@/components/ui/FeatureLayout";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { ApiClientError } from "@/lib/api";
-import { addConfidentialNote, getConfidentialNotes, getProfessionalDetail, getProfessionalList, getProfessionalProfile, setConsultationStatus, type ConsultationNote, type ConsultationStatus, type CounselorConsultation, type LawyerConsultation, type ProfessionalProfile, type PsychologistConsultation } from "@/lib/api/consultations";
+import { addConfidentialNote, getConfidentialNotes, getProfessionalDetail, getProfessionalList, getProfessionalProfile, setConsultationStatus, setProfessionalAvailability, type ConsultationNote, type ConsultationStatus, type CounselorConsultation, type LawyerConsultation, type ProfessionalProfile, type PsychologistConsultation } from "@/lib/api/consultations";
 import { useI18n, type Key } from "@/lib/i18n";
 import type { Role } from "@/types/chat";
 
@@ -45,6 +46,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
   const [detailError, setDetailError] = useState(false);
   const [notesUnavailable, setNotesUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const requestId = useRef(0);
 
   const reload = useCallback(async () => {
@@ -81,7 +83,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
   async function updateStatus(status: ConsultationStatus) {
     if (!selectedId || !detail?.allowed_actions?.includes(status)) return;
     setBusy(true);
-    try { await setConsultationStatus(selectedId, status); await reload(); await openConsultation(items.find((item) => item.id === selectedId) ?? detail); }
+    try { await setConsultationStatus(selectedId, status, detail.version ?? 1); await reload(); await openConsultation(items.find((item) => item.id === selectedId) ?? detail); }
     catch { setDetailError(true); }
     finally { setBusy(false); }
   }
@@ -90,7 +92,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
     event.preventDefault();
     if (!selectedId || detail?.consent_status !== "granted" || !noteText.trim()) return;
     setBusy(true);
-    try { const note = await addConfidentialNote(selectedId, noteText.trim()); setNotes((old) => [...old, note]); setNoteText(""); }
+    try { const note = await addConfidentialNote(selectedId, noteText.trim(), detail.version ?? 1); setNotes((old) => [...old, note]); setNoteText(""); }
     catch { setNotesUnavailable(true); }
     finally { setBusy(false); }
   }
@@ -100,6 +102,14 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
     try { setNotes(await getConfidentialNotes(selectedId)); setNotesUnavailable(false); }
     catch { setNotesUnavailable(true); }
     finally { setBusy(false); }
+  }
+
+  async function toggleAvailability() {
+    if (profile?.active === undefined) return;
+    setAvailabilityBusy(true);
+    try { setProfile(await setProfessionalAvailability(!profile.active)); }
+    catch { setProfileError(true); }
+    finally { setAvailabilityBusy(false); }
   }
 
   if (!me || !permitted(me.role, role)) {
@@ -147,6 +157,7 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
                 {detail.appointment?.starts_at && <div><dt className="font-medium">{t("dash.appointment")}</dt><dd className="text-muted">{safeDate(detail.appointment.starts_at, lang) ?? t("dash.dateUnavailable")}{detail.appointment.timezone ? ` · ${detail.appointment.timezone}` : ""}</dd></div>}
               </dl>
               {detail.consent_status !== "granted" && <p className="mt-4 rounded-xl bg-beige-50 p-3 text-sm text-muted">{t("dash.consentBoundary")}</p>}
+              {["assigned", "accepted", "in_progress"].includes(detail.status) && detail.consent_status === "granted" && <Link href={`/support/chat?consultation=${encodeURIComponent(detail.id)}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-pink-300 px-4 text-sm font-medium text-pink-800 hover:bg-pink-50">{t("dash.openChat")}</Link>}
               {!!actions.length && <div className="mt-4"><label htmlFor="consultation-status" className="block text-sm font-medium">{t("dash.statusUpdate")}</label><select id="consultation-status" disabled={busy} value="" onChange={(event) => { if (event.target.value) void updateStatus(event.target.value as ConsultationStatus); }} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-surface px-3"><option value="">{t("dash.chooseAction")}</option>{actions.map((action) => <option value={action} key={action}>{t(statusLabel(action))}</option>)}</select></div>}
               <section className="mt-6 border-t border-line pt-4"><h3 className="font-semibold">{t("dash.notes")}</h3><p className="mt-1 text-xs leading-5 text-muted">{t("dash.notesBoundary")}</p>
                 {detail.consent_status === "granted" ? notesUnavailable ? <div role="alert" className="mt-3 text-sm text-muted"><p>{t("dash.notesUnavailable")}</p><button type="button" disabled={busy} onClick={() => void retryNotes()} className="mt-2 min-h-11 px-2 underline">{t("dash.retry")}</button></div> : <>
@@ -162,13 +173,24 @@ export function ProfessionalDashboard({ role }: { role: ProRole }) {
     <section aria-labelledby="profile-title" className="mt-8 rounded-2xl border border-line bg-surface p-5">
       <h2 id="profile-title" className="font-display text-xl font-semibold">{t("dash.profile")}</h2>
       {profileError ? <div className="mt-3 text-sm text-muted"><p>{t("dash.profileUnavailable")}</p><button className="mt-2 min-h-11 px-2 underline" onClick={() => void reload()}>{t("dash.retry")}</button></div> : profile ? (
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <div className="mt-3">
+          {profile.active !== undefined && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4">
+            <div>
+              <p className="text-sm font-medium">{t("dash.availability")}</p>
+              <p className="text-sm text-muted">{t(profile.active ? "dash.availableOn" : "dash.availableOff")}</p>
+            </div>
+            <button type="button" disabled={availabilityBusy} onClick={() => void toggleAvailability()} className={`min-h-11 rounded-xl px-4 text-sm font-medium ${profile.active ? "border border-line text-muted" : "bg-pink-700 text-white"}`}>
+              {t(profile.active ? "dash.pauseAvailability" : "dash.resumeAvailability")}
+            </button>
+          </div>}
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
           {profile.display_name && <div><dt className="font-medium">{t("dash.profileName")}</dt><dd className="text-muted">{profile.display_name}</dd></div>}
           {!!profile.languages?.length && <div><dt className="font-medium">{t("dash.languages")}</dt><dd className="text-muted">{profile.languages.join(", ")}</dd></div>}
           {!!profile.specialties?.length && <div><dt className="font-medium">{t("dash.specialties")}</dt><dd className="text-muted">{profile.specialties.join(", ")}</dd></div>}
           {profile.verification_status && <div><dt className="font-medium">{t("dash.verification")}</dt><dd className="text-muted">{profile.verification_status}</dd></div>}
           {profile.biography && <div className="sm:col-span-2"><dt className="font-medium">{t("dash.biography")}</dt><dd className="text-muted">{profile.biography}</dd></div>}
-        </dl>
+          </dl>
+        </div>
       ) : <p className="mt-3 text-sm text-muted">{t("dash.profileUnavailable")}</p>}
     </section>
   </PageContainer>;

@@ -18,6 +18,7 @@ from app.core.database import iso, utcnow
 from app.core.roles import PRO_ROLES, account_verified, is_verified_professional
 from app.core.security import DecryptionError, MessageCipher, new_id
 from app.modules.chat.models import Conversation, Message
+from app.modules.support.consultation_models import Consultation, ConsultationProfile
 from app.shared import audit
 from app.shared.errors import AppError
 
@@ -25,6 +26,10 @@ MAX_PENDING_MESSAGES = 1  # survivor's intro before the professional accepts
 MAX_PENDING_CONVERSATIONS = 5  # anti-spam: open requests per survivor
 ALLOWED_DISAPPEARING = {None, 3600, 86400, 604800}  # off, 1h, 24h, 7d
 PAGE_MAX = 100
+# Consultation statuses where survivor-professional chat may stay open. Anything else
+# (submitted, declined, completed, cancelled, reassignment_required, withdrawn consent)
+# immediately revokes chat access for both participants.
+CHAT_CONSULTATION_STATUSES = ("assigned", "accepted", "in_progress")
 
 
 class ChatService:
@@ -50,9 +55,27 @@ class ChatService:
     def participants(self, conv: Conversation) -> list[str]:
         return [conv.survivor_id, conv.professional_id]
 
+    def consultation_chat_allowed(self, db: Session, conv: Conversation) -> bool:
+        """A consultation-linked conversation stays usable only while the consultation still
+        assigns this professional, consent is granted, the case is chat-eligible, and the
+        professional's consultation profile is active. Checked on every access so reassignment,
+        withdrawal, completion or deactivation revokes access immediately."""
+        if conv.consultation_id is None:
+            return True
+        row = db.get(Consultation, conv.consultation_id)
+        if row is None or row.survivor_id != conv.survivor_id or row.professional_id != conv.professional_id:
+            return False
+        if not row.consent_granted or row.status not in CHAT_CONSULTATION_STATUSES:
+            return False
+        profile = db.get(ConsultationProfile, conv.professional_id)
+        return bool(profile and profile.active)
+
     def get_conversation(self, db: Session, user: User, conv_id: str) -> Conversation:
         conv = db.scalar(select(Conversation).where(Conversation.id == conv_id))
-        if conv is None or self.participant_role(conv, user) is None:
+        denied = conv is not None and (
+            self.participant_role(conv, user) is None or not self.consultation_chat_allowed(db, conv)
+        )
+        if conv is None or denied:
             if conv is not None:
                 audit.record(db, user.id, "access.denied", conv.id, {"area": "chat"})
                 db.commit()
@@ -93,6 +116,7 @@ class ChatService:
         # Deliberately NO message preview: nothing sensitive in list views, notifications or titles.
         return {
             "id": conv.id,
+            "consultation_id": conv.consultation_id,
             "my_role": self.participant_role(conv, viewer),
             "counterpart": {
                 "alias": other.alias if other else "Unknown",
@@ -129,9 +153,15 @@ class ChatService:
             .where(or_(Conversation.survivor_id == user.id, Conversation.professional_id == user.id))
             .order_by(Conversation.updated_at.desc())
         ).all()
-        return [self.conversation_view(db, c, user) for c in convs if self.participant_role(c, user)]
+        return [
+            self.conversation_view(db, c, user)
+            for c in convs
+            if self.participant_role(c, user) is not None and self.consultation_chat_allowed(db, c)
+        ]
 
-    def start_conversation(self, db: Session, user: User, professional_id: str, consent: bool) -> tuple[Conversation, bool]:
+    def start_conversation(
+        self, db: Session, user: User, professional_id: str, consent: bool, consultation_id: str | None = None
+    ) -> tuple[Conversation, bool]:
         if user.role != "survivor":
             raise AppError(403, "FORBIDDEN", "Only people seeking support can start a conversation.")
         if not consent:
@@ -139,6 +169,12 @@ class ChatService:
         pro = db.get(User, professional_id)
         if pro is None or not self._professional_available(pro):
             raise AppError(404, "NOT_FOUND", "This professional is not available.")
+        if consultation_id is not None:
+            case = db.get(Consultation, consultation_id)
+            if case is None or case.survivor_id != user.id:
+                raise AppError(404, "NOT_FOUND", "Consultation not found.")
+            if case.professional_id != pro.id or not case.consent_granted or case.status not in CHAT_CONSULTATION_STATUSES:
+                raise AppError(409, "CONSULTATION_UNAVAILABLE", "Chat is available once this consultation is assigned with consent.")
         existing = db.scalar(
             select(Conversation).where(
                 Conversation.survivor_id == user.id,
@@ -147,6 +183,10 @@ class ChatService:
             )
         )
         if existing is not None:
+            if consultation_id is not None and existing.consultation_id is None:
+                existing.consultation_id = consultation_id
+                existing.updated_at = utcnow()
+                db.commit()
             return existing, False
         open_requests = db.scalar(
             select(func.count()).select_from(Conversation).where(
@@ -158,6 +198,7 @@ class ChatService:
         now = utcnow()
         conv = Conversation(
             id=new_id("cnv"), survivor_id=user.id, professional_id=pro.id,
+            consultation_id=consultation_id,
             status="pending", consent_at=now, created_at=now, updated_at=now,
         )
         db.add(conv)

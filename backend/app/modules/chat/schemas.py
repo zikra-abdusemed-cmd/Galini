@@ -12,6 +12,7 @@ class _Strict(BaseModel):
 class StartConversation(_Strict):
     professional_id: str = Field(min_length=1, max_length=64)
     consent: bool
+    consultation_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class SendMessage(_Strict):

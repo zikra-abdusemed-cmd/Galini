@@ -11,6 +11,7 @@ import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ContentLanguageNotice } from "@/components/shared/ContentLanguageNotice";
+import { ConsultationDirectory } from "@/features/support/ConsultationDirectory";
 import { localizedProviderDescription } from "@/lib/i18n/provider-content";
 
 type Provider = {
@@ -126,6 +127,7 @@ function SupportPageContent() {
           {t("sup.chatOpen")}
         </Link>
       </Card>
+      <ConsultationDirectory />
       <form className="mb-6 flex flex-wrap gap-3" onSubmit={search}>
         <Select value={serviceType} onChange={(event) => setServiceType(event.target.value)} aria-label={t("sup.type")}>
           <option value="">{t("sup.type.all")}</option>
