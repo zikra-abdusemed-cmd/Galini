@@ -33,6 +33,7 @@ from app.modules.evidence.telegram import maintenance_loop as telegram_maintenan
 from app.modules.evidence.telegram import router as telegram_router
 from app.modules.evidence.storage import CustodyWriteLock, check_vault_configuration, migrate_evidence, upload_directory
 from app.modules.support.router import router as support_router
+from app.modules.support.consultations import router as consultations_router
 from app.modules.professional_applications.router import router as professional_applications_router
 from app.modules.safety_plan import models as _plan_models  # noqa: F401  (register tables)
 from app.modules.safety_plan.router import router as plan_router
@@ -152,6 +153,7 @@ def create_app(settings: Settings | None = None, translator: Translator | None =
     app.include_router(evidence_router, prefix="/api/v1")
     app.include_router(telegram_router)
     app.include_router(support_router, prefix="/api/v1")
+    app.include_router(consultations_router, prefix="/api/v1")
     app.include_router(professional_applications_router, prefix="/api/v1")
     app.include_router(privacy_router)
     app.include_router(plan_router)

@@ -13,6 +13,7 @@ from app.modules.chat import models as _chat_models  # noqa: F401
 from app.modules.privacy_mode import models as _privacy_models  # noqa: F401
 from app.modules.professional_applications import models as _application_models  # noqa: F401
 from app.modules.safety_plan import models as _plan_models  # noqa: F401
+from app.modules.support import consultation_models as _consultation_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
