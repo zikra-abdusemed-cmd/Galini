@@ -11,6 +11,7 @@ import { landingCopy } from "@/lib/landing/copy";
 import { education, statMessages } from "@/lib/landing/messages";
 import { learning, statistics, topics } from "@/lib/landing/research";
 import s from "./landing.module.css";
+import ProductShowcase from "./showcase/ProductShowcase";
 import { landingSections, useLandingNavigation } from "./useLandingNavigation";
 
 const paths = {
@@ -163,6 +164,7 @@ export function Landing() {
           </div>
         </section>
         {lang !== "en" && <p className={s.review}>{c.review}</p>}
+        <ProductShowcase />
         <Dashboard />
         <section className={`${s.wrap} ${s.section}`} aria-labelledby="education-heading">
           <div className={s.sectionIntro}><p className={s.label}>{c.education}</p><h2 id="education-heading">{c.educationTitle}</h2><p>{c.educationIntro}</p></div>
