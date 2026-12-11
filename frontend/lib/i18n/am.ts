@@ -603,6 +603,7 @@ export const am: Dict = {
   "err.FILE_UNAVAILABLE": "የተቀመጠው ፋይል አይገኝም።",
   "err.INVALID_CATEGORY": "ትክክለኛ ምድብ ይምረጡ።",
   "err.INVALID_CREDENTIALS": "ኢሜይሉ ወይም የይለፍ ቃሉ ትክክል አይደለም።",
+  "err.ACCOUNT_MIGRATION_REQUIRED": "የመለያዎን ዝውውር ለማጠናቀቅ «የይለፍ ቃልዎን ረስተዋል?» የሚለውን ይምረጡና በጋሊኒ በኩል አዲስ የይለፍ ቃል ያዘጋጁ።",
   "err.INVALID_STATE": "ይህ ተግባር አሁን ሊከናወን አይችልም።",
   "err.NO_HASH": "ይህ መዝገብ የሚረጋገጥ ፋይል የለውም።",
   "err.REAUTH_REQUIRED": "ለመቀጠል የይለፍ ቃልዎን ያስገቡ።",

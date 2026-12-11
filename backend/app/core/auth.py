@@ -12,6 +12,7 @@ import os
 import smtplib
 import secrets
 import urllib.error
+import urllib.parse
 import urllib.request
 import json
 from email.message import EmailMessage
@@ -371,11 +372,8 @@ def _upsert_supabase_user(
         db.add(user)
     elif user.is_demo:
         raise AppError(409, "EMAIL_IN_USE", "An account with that email already exists.")
-    # A verified Supabase identity with the same email proves control of the
-    # mailbox. Preserve the existing Galini user ID and all owned data, while
-    # dropping the legacy password hash so future reauthentication uses Supabase.
     elif user.password_hash:
-        raise AppError(409, "ACCOUNT_MIGRATION_REQUIRED", "This account needs to be migrated before Supabase sign-in.")
+        raise AppError(409, "ACCOUNT_MIGRATION_REQUIRED", "Reset your password through Galini to finish migrating your account.")
     if user.role != "survivor" and not auth_user.get("email_confirmed_at"):
         raise AppError(403, "EMAIL_NOT_VERIFIED", "Verify your email before signing in.")
     # A successful password grant proves Supabase permits survivor sign-in when
@@ -455,9 +453,8 @@ def login(body: LoginBody, request: Request, response: Response, db: Session = D
 def forgot_password(body: ForgotPasswordBody, request: Request, db: Session = Depends(get_db)):
     if request.app.state.settings.supabase_auth_enabled:
         frontend = os.environ.get("GALINI_PUBLIC_URL", "http://localhost:3000").rstrip("/")
-        _supabase_auth(request, "recover", {
-            "email": body.email, "options": {"redirect_to": frontend + "/reset-password"},
-        })
+        query = urllib.parse.urlencode({"redirect_to": frontend + "/reset-password"})
+        _supabase_auth(request, f"recover?{query}", {"email": body.email})
         return {"data": {"message": "If an account exists for that email, password reset instructions will be sent."}}
     # Uniform response for existing and unknown addresses prevents account enumeration.
     user = db.scalar(select(User).where(User.email == body.email))
@@ -508,8 +505,8 @@ def reset_password(body: ResetPasswordBody, request: Request, response: Response
                                      method="PUT", headers={"Content-Type": "application/json", "apikey": settings.supabase_anon_key,
                                                             "Authorization": "Bearer " + access_token})
         try:
-            with urllib.request.urlopen(req, timeout=12) as response:
-                remote_user = json.loads(response.read())
+            with urllib.request.urlopen(req, timeout=12) as provider_response:
+                remote_user = json.loads(provider_response.read())
         except Exception as exc:
             raise AppError(400, "RESET_LINK_INVALID", "This password reset link is invalid or expired. Request a new one.") from exc
         user = db.scalar(select(User).where(User.email == str(remote_user.get("email", "")).lower()))

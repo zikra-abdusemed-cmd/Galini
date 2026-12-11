@@ -579,6 +579,7 @@ export const ti: Dict = {
   "err.FILE_UNAVAILABLE": "እቲ ዝተዓቀበ ፋይል ኣይርከብን።",
   "err.INVALID_CATEGORY": "ቅኑዕ ምድብ ምረጺ።",
   "err.INVALID_CREDENTIALS": "ኢመይል ወይ መሕለፊ ቃል ቅኑዕ ኣይኮነን።",
+  "err.ACCOUNT_MIGRATION_REQUIRED": "ምስግጋር መለያኺ ንምዝዛም፡ «መሕለፊ ቃልኪ ረሲዕክዮ?» ምረጺ እሞ ብጋሊኒ ኣቢልኪ ሓድሽ መሕለፊ ቃል ኣዳልዊ።",
   "err.INVALID_STATE": "እዚ ተግባር ሕጂ ኣይከኣልን።",
   "err.NO_HASH": "እዚ መዝገብ ዝረጋገጽ ፋይል የብሉን።",
   "err.REAUTH_REQUIRED": "ንምቕጻል በጃኺ መሕለፊ ቃልኪ ኣእትዊ።",

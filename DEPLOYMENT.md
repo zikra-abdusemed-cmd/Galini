@@ -13,7 +13,7 @@ The API can delegate email/password identity and email verification to Supabase 
 
 In Supabase, enable email confirmation and add `${GALINI_PUBLIC_URL}/auth/callback` and `${GALINI_PUBLIC_URL}/reset-password` to allowed redirect URLs. The built-in email sender is limited to team addresses and currently 2 messages per hour; configure custom SMTP for real users. Email verification and Supabase Auth are available on the Free plan, but dependable delivery to arbitrary addresses requires an SMTP provider, which may charge separately.
 
-Existing Galini users can migrate when they successfully authenticate with a Supabase account using the same email address. Galini preserves their existing user ID and private records, clears the legacy password hash, and records an account-link audit event; future password checks use Supabase. If Supabase Confirm Email is disabled, a successful signup/login is treated as verified. If it is enabled, signup waits for confirmation and Supabase rejects password login until the link is used. Demo persona login remains separate and controlled by `GALINI_DEMO_AUTH`.
+When sign-in returns `ACCOUNT_MIGRATION_REQUIRED`, request a reset at Galini's `/forgot-password` using the email on the Supabase account. Open the recovery email and set a new password on Galini's `/reset-password` page. Completing this step clears the legacy password hash, revokes existing Galini sessions, and preserves the Galini user ID and role. Sign in again with the new password. Admins need a confirmed Supabase email.
 
 > **Use exactly one API.** The website (Vercel `API_PROXY_TARGET`) and the Telegram webhook must point at the same API, `https://galini-api.onrender.com`, because each API deployment has its own database. Check with `curl -X POST <api>/api/v1/telegram/unlink`: the current API answers `401`. `/api/v1/health` also reports the deployed commit as `version`.
 
@@ -68,9 +68,9 @@ GALINI_ENV=production DATABASE_URL='<production database url>' \
   python -m app.provision_admin
 ```
 
-The command prints `Admin account created` or `Admin account ... already exists`; it is safe to rerun and never resets passwords or promotes existing accounts. Sign in at `/login` with the email and password — admin accounts do not require email verification.
+The command prints `Admin account created` or `Admin account ... already exists`. With Galini password authentication, sign in at `/login` using the provisioned password. With Supabase Auth enabled, confirm the matching email in Supabase and complete the Galini recovery flow above.
 
-Recovery if the admin is locked out: there is no self-service admin recovery by design. Provision a second admin the same way only if the email differs, or reset the password directly in the database with the same `scrypt` hashing used by `app.core.security.hash_password`. Never store admin credentials in the repository or frontend configuration.
+For password recovery, use `/forgot-password` with the admin mailbox. Keep admin credentials outside the repository and frontend configuration.
 
 New accounts can sign in and use protected modules immediately; account email ownership is not checked. SMTP is only needed if password-reset links should be delivered. Password reset uses `GALINI_PUBLIC_URL` and the `GALINI_SMTP_*` settings. Guest `/guidance`, `/support-directory`, and `/emergency` pages remain public.
 

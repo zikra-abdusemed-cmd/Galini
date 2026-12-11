@@ -579,6 +579,7 @@ export const om: Dict = {
   "err.FILE_UNAVAILABLE": "Faayilli kuufame hin argamu.",
   "err.INVALID_CATEGORY": "Ramaddii sirrii filadhu.",
   "err.INVALID_CREDENTIALS": "Iimeeliin yookaan jechi iccitii sirrii miti.",
+  "err.ACCOUNT_MIGRATION_REQUIRED": "Ce'umsa akkaawuntii keetii xumuruuf “Jecha iccitii kee dagattee?” filadhuutii karaa Galini jecha iccitii kee haaromsi.",
   "err.INVALID_STATE": "Tarkaanfiin kun amma hin danda’amu.",
   "err.NO_HASH": "Galmeen kun faayila mirkaneeffamu hin qabu.",
   "err.REAUTH_REQUIRED": "Itti fufuuf maaloo jecha iccitii kee galchi.",

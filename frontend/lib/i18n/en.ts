@@ -654,6 +654,7 @@ export const en = {
   "err.FILE_UNAVAILABLE": "The stored file is not available.",
   "err.INVALID_CATEGORY": "Choose a valid category.",
   "err.INVALID_CREDENTIALS": "The email or password is not correct.",
+  "err.ACCOUNT_MIGRATION_REQUIRED": "Choose “Forgot your password?” and reset your password through Galini to finish moving your account.",
   "err.INVALID_STATE": "This action is not possible right now.",
   "err.NO_HASH": "This record has no file to verify.",
   "err.REAUTH_REQUIRED": "Please enter your password to continue.",
