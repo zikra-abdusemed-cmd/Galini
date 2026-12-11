@@ -49,17 +49,26 @@ export function LandingFrame({ active, children, home = false }: { active?: stri
       </header>
       <main id="main-content" tabIndex={-1}>{children}</main>
       <footer className={s.footer}>
-        {home && (
+        {home ? (
           <ResourceReveal className={s.footerReveal}>
             <Image className={s.footerArt} src="/landing/meadow-footer.webp" alt="" width={1672} height={941} unoptimized />
+            <div className={`${s.wrap} ${s.footerOverlay}`}>
+              <Link href="/" className={s.brand}>
+                <Image src="/landing/galini-wordmark.webp" alt="Galini" width={104} height={32} unoptimized />
+              </Link>
+              <nav aria-label={t("nav.label")}>
+                <Link href="#about">{c.about}</Link>
+                <Link href="/resources">{c.resourcesTitle}</Link>
+                <ProfessionalEntryLink />
+              </nav>
+            </div>
           </ResourceReveal>
+        ) : (
+          <div className={s.wrap}>
+            <p>{c.aboutBody}</p>
+            <nav aria-label={t("nav.label")}><ProfessionalEntryLink /></nav>
+          </div>
         )}
-        <div className={s.wrap}>
-          {!home && <p>{c.aboutBody}</p>}
-          <nav aria-label={t("nav.label")}>
-            <ProfessionalEntryLink />
-          </nav>
-        </div>
       </footer>
     </div>
   );

@@ -223,3 +223,47 @@
   .home .mainNav a { justify-content: center; text-align: center; }
   .homeHero { padding-top: 13rem; }
 }
+
+.homeSolution { padding-block: var(--section); }
+.solutionIntro { max-width: 62ch; }
+.solutionIntro p { margin-top: .65rem; }
+.solutionIntro small { display: block; margin-top: .6rem; color: var(--muted); }
+.solutionGrid {
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 1.25rem .55rem;
+}
+.solutionGrid li {
+  padding: clamp(1rem, 2vw, 1.65rem);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+}
+.solutionGrid p { margin-top: .45rem; max-width: 47ch; font-size: .92rem; color: var(--muted); }
+.solutionGrid small { display: block; margin-top: .65rem; font-size: .8rem; font-weight: 650; color: var(--rose); }
+.homeAbout { border-top: 1px solid var(--line); }
+.home .footer { border: 0; }
+.footer .footerReveal {
+  isolation: isolate;
+  display: grid;
+  align-items: start;
+  min-height: clamp(14rem, 29vw, 25rem);
+  border-radius: clamp(.8rem, 2vw, 2rem);
+  overflow: clip;
+}
+.footer .footerArt { position: absolute; inset: 0; z-index: -1; height: 100%; border-radius: 0; }
+.footerOverlay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .2rem 1rem;
+  padding-block: .85rem;
+  background: linear-gradient(to bottom, var(--cream), color-mix(in srgb, var(--cream) 82%, transparent) 80%, transparent);
+}
+.footerOverlay nav { display: flex; flex-wrap: wrap; gap: .15rem .45rem; }
+@media (max-width: 40rem) {
+  .solutionGrid { grid-template-columns: 1fr; }
+  .footerOverlay nav a { font-size: .79rem; }
+}
