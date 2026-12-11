@@ -162,8 +162,8 @@ export function Landing() {
             <h1 id="hero-heading">{c.hero}<br /><em>{c.heroAccent}</em></h1>
             <p className={s.heroIntro}>{c.intro}</p>
             <div className={s.actions}><CTA href="/guidance">{t("nav.getGuidance")}</CTA><CTA id="find-support" href="/support-directory" secondary>{t("nav.findSupport")}</CTA></div>
-            <p className={s.guest}><Icon name="shield" size={17} />{c.guest}</p>
-            <Link id="emergency-help" href="/emergency" className={s.emergency}>{t("nav.emergency")}<Icon name="external" size={15} /></Link>
+            <div className={s.heroNote}><p className={s.guest}><Icon name="shield" size={17} />{c.guest}</p>
+            <Link id="emergency-help" href="/emergency" className={s.emergency}>{t("nav.emergency")}<Icon name="external" size={15} /></Link></div>
           </div>
           <a className={s.explore} href="#awareness" aria-label={c.awareness}><Icon name="down" size={19} /></a>
         </section>

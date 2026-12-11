@@ -13,8 +13,14 @@ export function useLandingMotion(root: RefObject<HTMLDivElement | null>) {
     const sections = landingSections.map((id) => page.querySelector<HTMLElement>(`#${id}`));
     const header = page.querySelector("header");
     let frame = 0;
+    let scrolled: boolean | undefined;
     const update = () => {
       frame = 0;
+      const nextScrolled = window.scrollY > 24;
+      if (nextScrolled !== scrolled) {
+        scrolled = nextScrolled;
+        header?.toggleAttribute("data-scrolled", scrolled);
+      }
       const readingLine = Math.max(100, (header?.offsetHeight ?? 0) + 48);
       let current: string | undefined;
       for (const section of sections) {
@@ -44,22 +50,21 @@ export function useLandingMotion(root: RefObject<HTMLDivElement | null>) {
 
       const context = gsap.context(() => {}, page);
       const reveal = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const target = entry.target;
+        const entering: Element[] = [];
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
           reveal.unobserve(target);
           if (seen.has(target) || target.contains(document.activeElement)) continue;
           seen.add(target);
-          context.add(() => {
-            const children = target.querySelectorAll(":scope > [data-reveal-item]");
-            gsap.fromTo(children.length ? [...children] : target,
-              { y: 12, opacity: 0.72 },
-              { y: 0, opacity: 1, duration: 0.58, ease: "power2.out", stagger: { each: 0.055, amount: 0.24 }, clearProps: "transform,opacity" });
-          });
+          entering.push(target);
         }
-      }, { rootMargin: "0px 0px -26px" });
-      page.querySelectorAll("[data-reveal]").forEach((node) => {
-        if (!seen.has(node)) reveal.observe(node);
+        if (!entering.length) return;
+        context.add(() => gsap.fromTo(entering,
+          { y: 9, opacity: 0.92 },
+          { y: 0, opacity: 1, duration: 0.5, ease: "power2.out", stagger: { each: 0.045, amount: 0.15 }, clearProps: "transform,opacity" }));
+      }, { rootMargin: "0px 0px -20px" });
+      page.querySelectorAll("[data-reveal], [data-reveal-item]").forEach((node) => {
+        if (!seen.has(node) && !node.querySelector(":scope > [data-reveal-item]")) reveal.observe(node);
       });
       stop = () => { reveal.disconnect(); context.revert(); };
     };
