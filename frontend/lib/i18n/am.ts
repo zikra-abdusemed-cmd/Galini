@@ -20,6 +20,7 @@ export const am: Dict = {
   "nav.home": "መነሻ",
   "nav.guidance": "መመሪያ",
   "nav.evidence": "የማስረጃ ማከማቻ",
+  "nav.resources": "መርጃዎች",
   "public.intro": "መመሪያና አጠቃላይ የደህንነት መረጃን በራስዎ ፍጥነት ይመልከቱ። ለመጀመር መለያ አያስፈልግም።",
   "nav.getGuidance": "መመሪያ ያግኙ",
   "nav.findSupport": "ድጋፍ ያግኙ",

@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/Feedback";
 import { FieldLabel, FileInput, Input, Select, Textarea } from "@/components/ui/Input";
 import { api, apiResponse, ApiClientError } from "@/lib/api";
-import { errorKey, locale, useI18n, type Key } from "@/lib/i18n";
+import { errorKey, useI18n, type Key } from "@/lib/i18n";
+import { formatEATTimestamp } from "@/lib/time";
 import { useCallback, useEffect, useState } from "react";
 
 type RecordItem = {
@@ -87,9 +88,8 @@ function fromTelegram(item: RecordItem): boolean {
 
 function Timestamp({ value }: { value: string }) {
   const { lang } = useI18n();
-  const formatted = new Intl.DateTimeFormat(locale(lang), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })
-    .format(new Date(value));
-  return <time dateTime={value} title={value}>{formatted} UTC</time>;
+  const formatted = formatEATTimestamp(value, lang);
+  return <time dateTime={value} title={formatted ? value : undefined}>{formatted ?? "—"}</time>;
 }
 
 type Verification = {
@@ -107,7 +107,7 @@ function saveDownload(blob: Blob, filename: string) {
 }
 
 function EvidencePageContent() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [items, setItems] = useState<RecordItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [available, setAvailable] = useState(false);
@@ -150,7 +150,7 @@ function EvidencePageContent() {
     await load()
       .catch((err) => setError(errorKey(err)))
       .finally(() => setLoading(false));
-  }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [load]);
 
   useEffect(() => {
     void checkAccess();
@@ -623,7 +623,10 @@ function EvidencePageContent() {
           <div className="max-h-[60vh] space-y-3 overflow-auto text-sm">
             <p>{t(history.data.audit_verification.valid ? "ev.h.chainOk" : "ev.h.chainBad")}</p>
             <p>{t(history.data.audit_verification.checkpoint_verified === true ? "ev.h.cpOk" : history.data.audit_verification.checkpoint_verified === false ? "ev.h.cpBad" : "ev.h.cpNone")}</p>
-            <p>{history.data.custody_start_system_recorded_at_utc ? t("ev.h.custodyStart", { date: history.data.custody_start_system_recorded_at_utc }) : t("ev.h.noCustody")}</p>
+            {(() => {
+              const custodyStart = formatEATTimestamp(history.data.custody_start_system_recorded_at_utc, lang);
+              return <p>{custodyStart ? t("ev.h.custodyStart", { date: custodyStart }) : t("ev.h.noCustody")}</p>;
+            })()}
             <ul className="divide-y divide-border">
               {history.data.events.map((entry) => (
                 <li className="py-2" key={entry.event_id}>

@@ -10,6 +10,7 @@ describe("role-based navigation", () => {
     const hrefs = navigationFor(me("survivor")).map((n) => n.href);
     expect(hrefs).toContain("/home");
     expect(hrefs).toContain("/support/chat");
+    expect(hrefs).toContain("/resources");
     expect(hrefs).toContain("/professional-application");
     expect(hrefs).not.toContain("/admin");
   });
@@ -20,17 +21,18 @@ describe("role-based navigation", () => {
       "/lawyer/dashboard",
       "/lawyer/dashboard#assigned-title",
       "/support/chat",
+      "/resources",
       "/lawyer/dashboard#profile-title",
     ]);
   });
 
-  it("admin gets only the admin workspace link", () => {
-    expect(navigationFor(me("admin")).map((n) => n.href)).toEqual(["/admin"]);
+  it("admin gets the admin workspace and shared resources link", () => {
+    expect(navigationFor(me("admin")).map((n) => n.href)).toEqual(["/admin", "/resources"]);
   });
 
   it("verified therapist gets chat-only navigation, never survivor tools or dashboards", () => {
     const hrefs = navigationFor(me("therapist", true)).map((n) => n.href);
-    expect(hrefs).toEqual(["/support/chat", "/privacy"]);
+    expect(hrefs).toEqual(["/support/chat", "/resources", "/privacy"]);
     expect(hrefs).not.toContain("/home");
     expect(hrefs.some((h) => h.includes("dashboard"))).toBe(false);
   });

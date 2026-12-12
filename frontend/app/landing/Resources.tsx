@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { EmpowermentPathway } from "@/components/shared/EmpowermentPathway";
+import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { useI18n } from "@/lib/i18n";
 import { landingCopy } from "@/lib/landing/copy";
 import { education, statMessages } from "@/lib/landing/messages";
@@ -76,10 +78,11 @@ function Dashboard() {
 
 export function Resources() {
   const { lang, t } = useI18n();
+  const { status } = useAuth();
   const c = landingCopy[lang];
 
-  return (
-    <LandingFrame active="/resources">
+  const content = (
+    <>
       <header className={`${s.wrap} ${s.pageTitle}`}>
         <h1>{c.resourcesTitle}</h1>
         {lang !== "en" && <p>{c.review}</p>}
@@ -95,7 +98,9 @@ export function Resources() {
         </section>
         <section id="learning" className={`${s.wrap} ${s.section}`} aria-labelledby="learning-heading">
           <div className={s.sectionIntro}><p className={s.label}>{c.learning}</p><h2 id="learning-heading">{c.learningTitle}</h2><p>{c.learningNote}</p></div>
-          <div className={s.resourceGrid}>{learning.map((item) => <article className={s.tool} key={item.id}><span className={s.iconTile}><Icon name="book" size={23} /></span><h3 lang="en">{item.name}</h3><p>{c[item.id]}</p><External href={item.url}>{item.name}</External><small>{c.checked} <time dateTime={item.checked}>{item.checked}</time></small></article>)}</div>
+          <div className={s.resourceGrid}>{learning.map((item) => <article className={s.tool} key={item.id}><span className={s.iconTile}><Icon name="book" size={23} /></span><h3 lang="en">{item.name}</h3><p>{c[item.id]}</p><External href={item.url}>{item.name}</External></article>)}
+            <article className={s.tool}><span className={s.iconTile}><Icon name="book" size={23} /></span><h3 lang="en">Digital Ethiopia Learning</h3><p lang="en">Online learning in digital skills, career development, and emerging technologies from Ethiopia’s Ministry of Innovation and Technology.</p><External href="https://learning.gov.et/">Digital Ethiopia Learning</External></article>
+          </div>
         </section>
         <section className={s.future} aria-labelledby="future-heading">
           <div className={`${s.wrap} ${s.futureInner}`}>
@@ -103,6 +108,9 @@ export function Resources() {
             <EmpowermentPathway />
           </div>
         </section>
-    </LandingFrame>
+    </>
   );
+  return status === "ready"
+    ? <AppShell><div className="px-4 py-8 lg:px-10">{content}</div></AppShell>
+    : <LandingFrame active="/resources">{content}</LandingFrame>;
 }

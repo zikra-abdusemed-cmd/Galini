@@ -21,6 +21,7 @@ const NAV: { href: string; label: Key }[] = [
   { href: "/assistant", label: "nav.guidance" },
   { href: "/evidence", label: "nav.evidence" },
   { href: "/support", label: "nav.support" },
+  { href: "/resources", label: "nav.resources" },
   { href: "/safety-plan", label: "nav.safetyPlan" },
   { href: "/privacy", label: "nav.privacy" },
 ];
@@ -34,12 +35,13 @@ const PRO_ROLES: Role[] = ["lawyer", "psychologist", "counselor", "therapist"];
 
 export function navigationFor(me: { role: Role; verified?: boolean; is_demo?: boolean } | null): { href: string; label: Key }[] {
   if (!me) return NAV;
-  if (me.role === "admin") return [{ href: "/admin", label: "admin.title" }];
+  if (me.role === "admin") return [{ href: "/admin", label: "admin.title" }, { href: "/resources", label: "nav.resources" }];
   const dash = PRO_DASHBOARDS[me.role];
   if (me.role === "therapist" && me.verified) {
     // Chat-only professional: no dashboard, consultations, or survivor tools.
     return [
       { href: "/support/chat", label: "nav.messages" },
+      { href: "/resources", label: "nav.resources" },
       { href: "/privacy", label: "nav.privacy" },
     ];
   }
@@ -48,6 +50,7 @@ export function navigationFor(me: { role: Role; verified?: boolean; is_demo?: bo
       { href: dash, label: "dash.title" },
       { href: `${dash}#assigned-title`, label: "dash.assigned" },
       { href: "/support/chat", label: "nav.messages" },
+      { href: "/resources", label: "nav.resources" },
       { href: `${dash}#profile-title`, label: "dash.profile" },
     ];
   }

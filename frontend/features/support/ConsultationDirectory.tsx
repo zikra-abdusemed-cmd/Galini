@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -17,6 +17,11 @@ import { errorKey, useI18n, type Key } from "@/lib/i18n";
 import type { Professional } from "@/types/chat";
 
 const CATEGORIES: ConsultationCategory[] = ["lawyer", "psychologist", "counselor"];
+const STATUS_KEYS: Record<string, Key> = {
+  submitted: "consultation.status.submitted", assigned: "consultation.status.assigned", accepted: "consultation.status.accepted",
+  declined: "consultation.status.declined", scheduled: "consultation.status.scheduled", in_progress: "consultation.status.inProgress",
+  completed: "consultation.status.completed", cancelled: "consultation.status.cancelled", reassignment_required: "consultation.status.reassignment",
+};
 
 /** Verified in-app professionals a survivor can request a consultation from.
  * Distinct from the provider directory below: these are credential-verified accounts. */
@@ -35,6 +40,8 @@ export function ConsultationDirectory() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<Key | null>(null);
   const [done, setDone] = useState(false);
+  const [createdStatus, setCreatedStatus] = useState<string | null>(null);
+  const submissionLock = useRef(false);
 
   const isSurvivor = me?.role === "survivor";
 
@@ -52,14 +59,15 @@ export function ConsultationDirectory() {
   function openRequest(pro: Professional) {
     setSelected(pro); setDescription(""); setContact("");
     setShareDescription(true); setShareContact(false); setShareIdentity(false);
-    setConsent(false); setError(null); setDone(false);
+    setConsent(false); setError(null); setDone(false); setCreatedStatus(null); submissionLock.current = false;
   }
 
   async function submit() {
-    if (!selected || !consent || !description.trim()) return;
+    if (!selected || !consent || !description.trim() || submissionLock.current) return;
+    submissionLock.current = true;
     setSubmitting(true); setError(null);
     try {
-      await createSurvivorConsultation({
+      const created = await createSurvivorConsultation({
         category: selected.role as ConsultationCategory,
         description: description.trim(),
         contact: contact.trim() || null,
@@ -70,10 +78,12 @@ export function ConsultationDirectory() {
           share_identity: shareIdentity,
         },
       });
+      setCreatedStatus(created.status);
       setDone(true);
     } catch (err) {
       setError(errorKey(err));
     } finally {
+      submissionLock.current = false;
       setSubmitting(false);
     }
   }
@@ -109,22 +119,23 @@ export function ConsultationDirectory() {
         )}
       </Card>
 
-      <Modal open={Boolean(selected)} title={t("consult.title")} onClose={() => setSelected(null)}>
+      <Modal open={Boolean(selected)} title={t("consult.title")} onClose={() => { if (!submitting) setSelected(null); }}>
         {done ? (
           <div>
             <p className="text-sm leading-6 text-muted">{t("consult.success")}</p>
+            {createdStatus ? <StatusBadge tone="success">{t(STATUS_KEYS[createdStatus] ?? "consultation.status.submitted")}</StatusBadge> : null}
             <div className="mt-5 flex justify-end">
               <Link href="/home" className="inline-flex min-h-11 items-center rounded-xl bg-pink-700 px-4 text-sm font-medium text-white">{t("consult.viewStatus")}</Link>
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
             <p className="text-sm leading-6 text-muted">
               {t("consult.body", { alias: selected?.alias ?? "", role: selected ? t(`role.${selected.role}` as Key) : "" })}
             </p>
             <div>
               <FieldLabel htmlFor="consult-desc">{t("consult.descLabel")}</FieldLabel>
-              <Textarea id="consult-desc" value={description} maxLength={4000} onChange={(event) => setDescription(event.target.value)} placeholder={t("consult.descPlaceholder")} />
+              <Textarea id="consult-desc" value={description} required maxLength={4000} onChange={(event) => setDescription(event.target.value)} placeholder={t("consult.descPlaceholder")} />
             </div>
             <div>
               <FieldLabel htmlFor="consult-contact">{t("consult.contactLabel")}</FieldLabel>
@@ -136,15 +147,15 @@ export function ConsultationDirectory() {
               <Checkbox id="share-contact" label={t("consult.shareContact")} checked={shareContact} onChange={(event) => setShareContact(event.target.checked)} />
               <Checkbox id="share-identity" label={t("consult.shareIdentity")} checked={shareIdentity} onChange={(event) => setShareIdentity(event.target.checked)} />
             </fieldset>
-            <Checkbox id="consult-consent" label={t("consult.consent")} checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+            <Checkbox id="consult-consent" label={t("consult.consent")} checked={consent} required onChange={(event) => setConsent(event.target.checked)} />
             {error ? <p role="alert" className="text-sm text-danger">{t(error)}</p> : null}
             <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setSelected(null)}>{t("common.cancel")}</Button>
-              <Button onClick={() => void submit()} disabled={!consent || !description.trim() || submitting}>
+              <Button type="button" variant="secondary" disabled={submitting} onClick={() => setSelected(null)}>{t("common.cancel")}</Button>
+              <Button type="submit" disabled={!consent || !description.trim() || submitting}>
                 {submitting ? t("common.loading") : t("consult.submit")}
               </Button>
             </div>
-          </div>
+          </form>
         )}
       </Modal>
     </section>

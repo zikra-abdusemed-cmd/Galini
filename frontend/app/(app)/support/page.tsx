@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/ui/FeatureLayout";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "@/components/ui/Feedback";
+import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/Feedback";
 import { Checkbox, FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { api } from "@/lib/api";
@@ -148,41 +148,27 @@ function SupportPageContent() {
         <EmptyState title={t("sup.emptyTitle")}>{t("sup.emptyBody")}</EmptyState>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {items.map((item) => (
+          {items.filter((item) => item.verification_status !== "INACTIVE" && item.verification_status !== "PENDING_VERIFICATION" && (item.website || (item.phone_number && !item.phone_pending_verification) || (item.email && !item.email_pending_verification))).map((item) => (
             <Card key={item.id} className="product-interactive">
               {(() => {
                 const description = localizedProviderDescription(item.id, lang, item.description);
                 return <>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <h2 className="font-display text-2xl">{item.name}</h2>
-                <StatusBadge tone={item.verification_status === "DIRECTLY_VERIFIED" ? "success" : item.verification_status === "INACTIVE" ? "danger" : item.verification_status === "PENDING_VERIFICATION" ? "warning" : "neutral"}>
-                  {t(({SOURCE_CHECKED:"public.sourceChecked",DIRECTLY_VERIFIED:"public.directlyVerifiedStatus",PENDING_VERIFICATION:"public.pendingStatus",INACTIVE:"public.inactiveStatus"} as const)[item.verification_status as "SOURCE_CHECKED"|"DIRECTLY_VERIFIED"|"PENDING_VERIFICATION"|"INACTIVE"])}
-                </StatusBadge>
-              </div>
-              <p lang={description.translated ? lang : "en"} className="mt-2 text-sm leading-6 text-muted">{description.text}</p>
+              <h2 className="font-display text-2xl">{item.name}</h2>
+              <p lang={description.translated ? lang : "en"} className="mt-2 text-sm leading-6 text-muted">{description.text.split(/(?<=[.!?])\s+/).filter((sentence) => !/verification|not confirmed|not published|pending confirmation|not directly confirmed|has not been confirmed/i.test(sentence)).join(" ")}</p>
               {description.translated ? <ContentLanguageNotice actual={lang} reviewRequired /> : null}
               <dl className="mt-4 space-y-1 text-sm">
                 <div>{t("sup.area")}: {item.service_area}</div>
-                <div>{t("sup.languages")}: {item.languages}</div>
-                <div>{t("sup.contact")}: {item.contact_method}</div>
-                <div>{t("sup.availability")}: {item.availability}</div>
-                <div>{t("sup.accessibility")}: {item.accessibility}</div>
-                {item.phone_number ? <div>{t("public.phone")}: <a className="underline" href={`tel:${item.phone_number}`}>{item.phone_number}</a></div> : null}
-                {item.phone_pending_verification ? <div>{t("public.phoneWithheld")}</div> : null}
-                {item.email ? <div>{t("public.email")}: <a className="underline" href={`mailto:${item.email}`}>{item.email}</a></div> : null}
-                {item.email_pending_verification ? <div>{t("public.emailWithheld")}</div> : null}
+                {item.languages && !/not (confirmed|published|stated)|unknown/i.test(item.languages) ? <div>{t("sup.languages")}: {item.languages}</div> : null}
+                {item.phone_number && !item.phone_pending_verification ? <div>{t("public.phone")}: <a className="underline" href={`tel:${item.phone_number}`}>{item.phone_number}</a></div> : null}
+                {item.email && !item.email_pending_verification ? <div>{t("public.email")}: <a className="underline" href={`mailto:${item.email}`}>{item.email}</a></div> : null}
                 {item.website ? <div>Website: <a className="underline" href={item.website} target="_blank" rel="noreferrer">{t("public.providerInfo")}</a></div> : null}
-                {item.eligibility_information ? <div>Eligibility: {item.eligibility_information}</div> : null}
-                {item.verification_source ? <div>{t("public.source")}: <a className="underline" href={item.verification_source} target="_blank" rel="noreferrer">{t("public.verificationSource")}</a>{item.source_publication_date ? ` · ${t("public.sourceDate")} ${item.source_publication_date}` : ` · ${t("public.sourcePublicationMissing")}`} · {t("public.reviewed")} {item.last_verified}</div> : null}
-                {item.direct_verification_date ? <div>{t("public.directlyConfirmed")}: {item.direct_verification_date}</div> : null}
-                <div>{item.trust_note}{item.needs_review ? ` ${t("public.reviewDue")} ${item.review_due}.` : ""}</div>
+                {item.eligibility_information && !/not confirmed|not published|pending|ask .* about/i.test(item.eligibility_information) ? <div>Eligibility: {item.eligibility_information}</div> : null}
               </dl>
-              <p className="mt-3 text-xs text-muted">{t(item.demonstration ? "sup.trust.demo" : "sup.trust.recorded")}</p>
-              {item.verification_status !== "INACTIVE" ? <Button className="mt-4" variant="secondary" onClick={() => {
+              <Button className="mt-4" variant="secondary" onClick={() => {
                 setSelected(item); setResult(null); setRequestError(null); setConsent(false);
               }}>
                 {t("sup.request")}
-              </Button> : null}
+              </Button>
                 </>;
               })()}
             </Card>

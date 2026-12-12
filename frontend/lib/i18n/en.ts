@@ -67,6 +67,7 @@ export const en = {
   "auth.callbackInvalid": "This verification link is invalid or expired. Request a new link, then try again.",
   "auth.verifying": "Verifying your email…",
   "nav.support": "Find Support",
+  "nav.resources": "Resources",
   "nav.safetyPlan": "Safety Plan",
   "nav.privacy": "Privacy & Security",
   "nav.messages": "Messages",

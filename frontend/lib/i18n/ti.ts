@@ -18,6 +18,7 @@ export const ti: Dict = {
   "nav.home": "መበገሲ",
   "nav.guidance": "መምርሒ",
   "nav.evidence": "መኽዘን መርትዖ",
+  "nav.resources": "ምንጭታት",
   "public.intro": "መምርሕን ሓፈሻዊ ሓበሬታ ድሕነትን ብናትኪ ፍጥነት ርኣዪ። ብዘይ መለያ ክትጅምሪ ትኽእሊ።",
   "nav.getGuidance": "መምርሒ ርኸቢ", "nav.findSupport": "ሓገዝ ድለዪ", "nav.emergency": "ህጹጽ ሓገዝ",
   "public.emergencyTitle": "ርክባት ህጹጽ ሓገዝ", "public.emergencyIntro": "ህዝባዊ ሓበሬታ እዩ፤ መለያ ኣየድልን። ቁጽርታት ከከም ቦታኦም ተበጻሕነቶም ክፈላለ ይኽእል። እቲ ቁጽሪ እንተዘይተራኺቡ፣ ውሑስ እንተኾይኑ ናይ ከባቢ ሓገዝ ድለዪ።", "public.inactive": "ኣይሰርሕን", "public.pendingVerification": "መረጋገጺ ይጽበ", "public.status": "ኩነታት", "public.reviewed": "ዝተገምገመ", "public.sourceDate": "ዕለት ምንጪ", "public.sourceDateMissing": "ዕለት ምንጪ ኣይተገልጸን", "public.source": "ምንጪ", "public.primarySource": "ቀንዲ ምንጪ", "public.additionalSource": "ተወሳኺ ምንጪ", "public.directlyVerified": "ብቐጥታ ዝተረጋገጸ", "public.directCallNotDone": "ብቐጥታ ብምድዋል ምርግጋጽ ኣይተገብረን።",

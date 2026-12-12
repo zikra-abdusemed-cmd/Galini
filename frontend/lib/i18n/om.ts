@@ -18,6 +18,7 @@ export const om: Dict = {
   "nav.home": "Fuula jalqabaa",
   "nav.guidance": "Qajeelfama",
   "nav.evidence": "Kuusaa ragaa",
+  "nav.resources": "Qabeenya",
   "public.intro": "Qajeelfamaa fi odeeffannoo nageenyaa waliigalaa suuta ilaali. Akkaawuntii malee jalqabuu dandeessa.",
   "nav.getGuidance": "Qajeelfama argadhu", "nav.findSupport": "Deeggarsa barbaadi", "nav.emergency": "Hatattamaa",
   "public.emergencyTitle": "Quunnamtiiwwan hatattamaa", "public.emergencyIntro": "Odeeffannoo uummataati; akkaawuntii hin barbaachisu. Lakkoofsi bakka irratti hundaa’uun tajaajila adda addaa qabaachuu danda’a. Yoo hin hojjenne, yoo nageenya qabaatte gargaarsa naannoo barbaadi.", "public.inactive": "hin socho’u", "public.pendingVerification": "mirkaneessa eegaa jira", "public.status": "Haala", "public.reviewed": "kan ilaalame", "public.sourceDate": "Guyyaa madda", "public.sourceDateMissing": "Guyyaan madda hin ibsamne", "public.source": "Madda", "public.primarySource": "Madda ijoo", "public.additionalSource": "Madda dabalataa", "public.directlyVerified": "Kallattiin mirkanaa’e", "public.directCallNotDone": "Bilbilaan kallattiin mirkaneessuun hin raawwatamne.",
